@@ -60,6 +60,9 @@ export interface FieldRow {
   kind: "text" | "link" | "map";
   /** The element's id, when it exists. Absent for a slot the document does not have yet. */
   elementId?: string;
+  /** The element exists and is hidden (rule 3): its box reads empty, and words typed into it
+   * show it again (sprint 42 día 4, `fieldCommitFor`). */
+  hidden: boolean;
   text: string;
   /** A link's destination; for a map, the place written on purpose — `""` while it follows the
    * address its section shows. */
@@ -202,6 +205,7 @@ export function sectionFields(doc: RetorikaDocument, sectionId: string): FieldRo
         label: label(occurrence),
         kind,
         elementId: element.id,
+        hidden: element.hidden,
         text,
         ...(kind !== "text" ? { href: href ?? "" } : {}),
         ...(point ? { point } : {}),
@@ -221,6 +225,7 @@ export function sectionFields(doc: RetorikaDocument, sectionId: string): FieldRo
         role: slot.role,
         label: label(existing.length),
         kind,
+        hidden: false,
         text: "",
         ...(kind !== "text" ? { href: "" } : {}),
         required: slot.min > existing.length,
@@ -272,6 +277,7 @@ export function sectionFields(doc: RetorikaDocument, sectionId: string): FieldRo
           label: label(occurrence),
           kind,
           elementId: element.id,
+          hidden: element.hidden,
           text,
           ...(kind === "link" ? { href: "" } : {}),
           required: slot.min > 0,
@@ -291,6 +297,7 @@ export function sectionFields(doc: RetorikaDocument, sectionId: string): FieldRo
           role: slot.role,
           label: label(existing.length),
           kind,
+          hidden: false,
           text: "",
           ...(kind === "link" ? { href: "" } : {}),
           required: slot.min > existing.length,
@@ -374,6 +381,11 @@ export function fieldCommitFor(row: FieldRow, text: string, href: string): Field
   if (text.trim() === "") return { kind: "clear" };
   // No element yet: there is nothing to edit the text of, and no mark to keep.
   if (row.elementId === undefined) return { kind: "fill" };
+  // **A hidden element written into is filled, which shows it again** (sprint 42 día 4, decision h):
+  // the box read empty because the element was hidden, and editing its text alone left it hidden —
+  // the owner emptied the subtitle, typed it back, and the page stayed without one. `fill` is the
+  // verb a row with no element already takes, and `fillSlot` unhides; nothing new.
+  if (row.hidden) return { kind: "fill" };
   // A link whose destination changed — or a map whose own place did — is a value change, not a text
   // edit. Compared trimmed, because that is what both paths store.
   if (row.kind !== "text" && href.trim() !== (row.href ?? "").trim()) return { kind: "fill" };

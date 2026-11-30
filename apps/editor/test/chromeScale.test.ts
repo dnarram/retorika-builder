@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CHROME_SCALE } from "../src/editor/chromeScale.ts";
+import { CHROME_SCALE, LINE_CHROME, LINE_STEP } from "../src/editor/chromeScale.ts";
 
 /**
  * The chrome has a scale, and it is the only one.
@@ -335,5 +335,28 @@ describe("the panels' shared pieces", () => {
       );
       expect(source, `${file} writes the amber as a hex`).not.toMatch(/#92400E|#FEF3C7/i);
     }
+  });
+});
+
+describe("a line's chrome is a finger's size (sprint 42 día 4)", () => {
+  const SOURCE = readFileSync(join(EDITOR, "questionnaire", "Editor.tsx"), "utf8");
+
+  it("is 24 px, the WCAG 2.5.8 minimum, laid out at 0, 29, 58 and 87 from the line's right", () => {
+    expect(LINE_CHROME).toBe(24);
+    expect([0, LINE_STEP, LINE_STEP * 2, LINE_STEP * 3]).toEqual([0, 29, 58, 87]);
+    expect(SOURCE).toContain("width: ${screenPx(LINE_CHROME)}; height: ${screenPx(LINE_CHROME)}");
+    expect(SOURCE).not.toMatch(/\.rb-line-(remove|move) \{[^`]*screenPx\(20\)/);
+  });
+
+  it("is drawn without a hover on a coarse pointer: whole on the chosen section, at 60 % elsewhere", () => {
+    const at = SOURCE.indexOf(
+      '"@media (hover: none) and (pointer: coarse) {",\n      "  .rb-line-remove',
+    );
+    expect(at, "the coarse-pointer block for the line's chrome").toBeGreaterThan(0);
+    const block = SOURCE.slice(at, SOURCE.indexOf("} }", at) + 3);
+    expect(block).toContain(".rb-line-remove, .rb-line-move { opacity: 0.6; }");
+    expect(block).toContain(
+      ".rb-selected .rb-line-remove, .rb-selected .rb-line-move { opacity: 1; }",
+    );
   });
 });

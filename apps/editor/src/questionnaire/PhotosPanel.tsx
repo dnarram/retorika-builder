@@ -52,7 +52,9 @@ export function PhotosPanel({
   onChangeLogo: () => void;
   /** Show the page this photograph is on and scroll it into view, so the panel is also a way of
    * finding one — or, for the logo, open «Menú», where its block is. */
-  onGoToPhoto: (photo: Pick<PhotoEntry, "kind" | "pageId" | "sectionId">) => void;
+  onGoToPhoto: (
+    photo: Pick<PhotoEntry, "kind" | "pageId" | "sectionId" | "elementId" | "itemNumber">,
+  ) => void;
   /** The point a cropped photograph keeps (ADR 0084), written once a gesture or a run of keys ends. */
   onSetImageFocus: (address: ElementAddress, focus: Focus | undefined) => void;
   /** Object URLs for photographs already uploaded, keyed by the `src` the document carries —
@@ -192,28 +194,34 @@ export function PhotosPanel({
                     </span>
                   </button>
 
-                  <StateChip state={photo.state} />
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      photo.kind === "logo" ? onChangeLogo() : onReplacePhoto(address)
-                    }
-                    className="ui-interactive shrink-0 cursor-pointer rounded-ui-sm px-2 py-1 text-[12px] font-semibold text-ui-brand-deep hover:bg-ui-brand-surface"
-                  >
-                    {es["editor.photos.change"]}
-                  </button>
-                  {photo.crops && (
-                    <SmallButton
-                      label={es["editor.photos.point"]}
-                      name={es["editor.photos.pointLabel"].replace("{where}", where)}
-                      expanded={pointOpen === rowKey}
-                      onClick={() => {
-                        setDraft(null);
-                        setPointOpen(pointOpen === rowKey ? null : rowKey);
-                      }}
-                    />
-                  )}
+                  {/* **One line, the state and the verbs stacked at its right** (sprint 42 día 4,
+                      backlog 38 §8): the chip used to wrap under the photograph's name on a 320 px
+                      panel and push «Cambiar» to a third line, so a row of the list read as three. */}
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <StateChip state={photo.state} />
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          photo.kind === "logo" ? onChangeLogo() : onReplacePhoto(address)
+                        }
+                        className="ui-interactive shrink-0 cursor-pointer rounded-ui-sm px-2 py-1 text-[12px] font-semibold text-ui-brand-deep hover:bg-ui-brand-surface"
+                      >
+                        {es["editor.photos.change"]}
+                      </button>
+                      {photo.crops && (
+                        <SmallButton
+                          label={es["editor.photos.point"]}
+                          name={es["editor.photos.pointLabel"].replace("{where}", where)}
+                          expanded={pointOpen === rowKey}
+                          onClick={() => {
+                            setDraft(null);
+                            setPointOpen(pointOpen === rowKey ? null : rowKey);
+                          }}
+                        />
+                      )}
+                    </div>
+                  </div>
                   {/* **The point that crop keeps, without the design tools** (ADR 0084's close note,
                       sprint 41 — the cut of día 5: on the canvas a photograph is chosen only with the
                       tools on, and a card's photographs are not chosen there at all). The photograph
