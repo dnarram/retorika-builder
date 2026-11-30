@@ -34787,7 +34787,7 @@ describe("sprint 41 día 11 — las secciones se arrastran en el lienzo", () => 
       .locator("[data-section]")
       .evaluateAll((sections) => sections.map((s) => s.getAttribute("data-section") ?? ""));
 
-  it("dos puestos más abajo con el lienzo desplazándose solo; la rueda; Esc no escribe; la portada no se pasa", async () => {
+  it("dos puestos más abajo con el lienzo desplazándose solo; la rueda; Esc no escribe; la portada se pasa (sprint 42 día 3)", async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
     try {
@@ -34800,8 +34800,9 @@ describe("sprint 41 día 11 — las secciones se arrastran en el lienzo", () => 
       if (!target) throw new Error("not enough sections under «Qué ponemos»");
       const serial = await editSerialOf(page);
 
-      // The cover and the footer have no grip; «Qué ponemos» has one, beside «Bajar», and the
-      // keyboard never lands on it.
+      // «Qué ponemos» has a grip beside «Bajar», and the keyboard never lands on it. **The cover has
+      // one too since sprint 42 día 3** (David's answer 6): the grip allows what «Subir» and «Bajar»
+      // allow.
       const services = frame.locator('[data-section="sec-services"]');
       await services.click({ position: { x: 8, y: 8 } });
       const grip = services.locator(".rb-actions .rb-section-grip");
@@ -34818,7 +34819,7 @@ describe("sprint 41 día 11 — las secciones se arrastran en el lienzo", () => 
         .evaluateAll((buttons) => buttons.map((b) => (b as HTMLElement).dataset.action));
       expect(actionsOrder.indexOf("carry")).toBe(actionsOrder.indexOf("move-down") + 1);
       await frame.locator('[data-section="sec-cover"]').click({ position: { x: 8, y: 8 } });
-      await expect(frame.locator('[data-section="sec-cover"] .rb-section-grip')).toHaveCount(0);
+      await expect(frame.locator('[data-section="sec-cover"] .rb-section-grip')).toHaveCount(1);
       await services.click({ position: { x: 8, y: 8 } });
 
       const canvas = await page.locator(PREVIEW).first().boundingBox();
@@ -34841,21 +34842,36 @@ describe("sprint 41 día 11 — las secciones se arrastran en el lienzo", () => 
       expect(await order(frame)).toEqual(before);
       expect(await editSerialOf(page)).toBe(serial);
 
-      // 2. Up past the cover: the line never goes above the cover's bottom, and letting go there
-      //    writes nothing — the gap above the cover does not exist, and the one under it is its own.
+      // 2. Up past the cover (sprint 42 día 3): the gap above the cover exists now, the line is drawn
+      //    at the page's top, and letting go there puts «Qué ponemos» first — one step, and one
+      //    «Deshacer» puts the cover back. Día 11 measured the opposite here, on purpose; David's
+      //    answer 6 changed the rule and this walk with it.
       await services.click({ position: { x: 8, y: 8 } });
       hold = await pointIn(grip);
       await page.mouse.move(hold.x, hold.y);
       await page.mouse.down();
       await page.mouse.move(hold.x, canvas.y + 4, { steps: 10 });
       await expect.poll(scrollY).toBe(0);
-      // «Qué ponemos» is right under the cover, so the only gap up there is its own: no line, and
-      // letting go — not Escape — writes nothing.
-      await expect(line).toBeHidden();
-      await page.mouse.up();
-      await motionSettled(page);
+      await expect(line).toBeVisible();
+      // The line stands on the cover's top edge — under the bar, which is in the flow above it.
+      const zoomNow = (await frameOnScreen(page)).zoom;
+      const onScreen = async (target: Locator) =>
+        canvas.y + (await target.evaluate((el) => el.getBoundingClientRect().top)) * zoomNow;
+      const lineAtTop = await onScreen(line);
+      const coverTop = await onScreen(frame.locator('[data-section="sec-cover"]'));
+      expect(
+        Math.abs(lineAtTop + 2 * zoomNow - coverTop),
+        `the line is drawn above the cover: line ${lineAtTop}, cover ${coverTop}`,
+      ).toBeLessThan(4);
+      await afterTheEdit(page, () => page.mouse.up());
+      expect(await order(frame)).toEqual(["sec-services", "sec-cover", ...before.slice(2)]);
+      expect(await editSerialOf(page)).toBe(serial + 1);
+      await afterTheEdit(page, () =>
+        page.getByRole("button", { name: "Deshacer", exact: true }).click(),
+      );
       expect(await order(frame)).toEqual(before);
-      expect(await editSerialOf(page)).toBe(serial);
+      expect(await editSerialOf(page)).toBe(serial + 2);
+      const serialAfterUndo = await editSerialOf(page);
 
       // 3. For real: held at the bottom of the canvas, the canvas scrolls on its own until the target
       //    section is in sight; the wheel scrolls it further, the line following; let go above the
@@ -34896,7 +34912,7 @@ describe("sprint 41 día 11 — las secciones se arrastran en el lienzo", () => 
       after.splice(from, 1);
       after.splice(from + 2, 0, "sec-services");
       expect(await order(frame)).toEqual(after);
-      expect(await editSerialOf(page)).toBe(serial + 1);
+      expect(await editSerialOf(page)).toBe(serialAfterUndo + 1);
       await expect(line).toHaveCount(0);
 
       // One «Deshacer» puts it back.

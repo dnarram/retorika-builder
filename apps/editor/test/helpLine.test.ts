@@ -14,6 +14,7 @@ import {
   noticeText,
   quietSays,
 } from "../src/editor/helpLine.ts";
+import { boundOrderSentence } from "../src/editor/listReorder.ts";
 import es from "../src/locales/es.json" with { type: "json" };
 
 /**
@@ -28,6 +29,32 @@ function at(patch: Partial<HelpLineState>): HelpLineState {
 }
 
 const NOTICE = { sectionName: "Opiniones", brokenAnchors: 0, persistent: false };
+
+describe("a grip held says where to let go (sprint 42 día 3, ADR 0071's note)", () => {
+  it("says the carry sentence for a section, from the press, over the keys of the place", () => {
+    const says = quietSays(at({ carrying: "section", keyboard: "section" }));
+    expect(says.text).toBe(es["editor.help.gesture.sectionCarry"]);
+    expect(says.text).toContain("Esc: dejarla donde estaba");
+    expect(says.child).toBe("quiet");
+  });
+
+  it("says it for a card too, unless the card is bound — whose own sentence says in how many sections", () => {
+    expect(quietSays(at({ carrying: "card" })).text).toBe(es["editor.help.gesture.sectionCarry"]);
+    expect(
+      quietSays(at({ carrying: "card", gripBound: { places: 2, list: "Servicios" } })).text,
+    ).toBe(boundOrderSentence(2, "Servicios"));
+  });
+
+  it("is said by nothing at rest, and the live child says «Sección movida» once a drop is announced", () => {
+    expect(quietSays(HELP_AT_REST).text).toBe(es["editor.editHint"]);
+    const says = liveSays(
+      at({ announcement: { text: es["editor.help.sectionMoved"], at: 1000 } }),
+      1000,
+    );
+    expect(says.text).toBe("Sección movida");
+    expect(says.child).toBe("live");
+  });
+});
 
 describe("the quiet child, which goes with the focus", () => {
   it("at rest says the idle hint, and nothing in the live child", () => {
@@ -154,6 +181,9 @@ describe("the gesture of the control under the hand, and the panel's instruction
 
   it("says how a page is made while «Páginas» is open and there is room for one, and what to fill in «Campos»", () => {
     expect(quietSays(at({ panel: "pages" })).text).toBe(es["editor.help.panel.pages"]);
+    // The verb on the canvas is «A página» (ADR 0087); the sentence names the button that exists.
+    expect(es["editor.help.panel.pages"]).toContain("«A página»");
+    expect(es["editor.help.panel.pages"]).not.toContain("Hacer página");
     expect(quietSays(at({ panel: "pages", pagesFull: true })).text).toBe(es["editor.editHint"]);
     expect(quietSays(at({ panel: "fields" })).text).toBe(es["editor.help.panel.fields"]);
     expect(quietSays(at({ panel: "fields" })).child).toBe("quiet");

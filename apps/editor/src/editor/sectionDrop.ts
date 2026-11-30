@@ -5,8 +5,10 @@
  *
  * The section does not travel — it is taller than the screen more often than not — so the gesture
  * means «change the order», as it does on a phone (ADR 0049 §7): the section dims and a line marks
- * the gap. **A cover that opens the page and a footer that closes it keep their places**: there is no
- * gap above the cover and none below the footer, so nothing can be let go of where only they belong.
+ * the gap. **Every gap, the one above the first section and the one below the last included** (sprint
+ * 42 día 3, David's answer 6): the grip allows what «Subir» and «Bajar» have always allowed, so the
+ * cover can go second and the footer into the middle — what rested on their places was measured first
+ * (`portada-segunda`). Día 11 had kept the two ends closed; ADR 0087's note records the change.
  */
 export interface SectionBox {
   readonly id: string;
@@ -21,16 +23,10 @@ export interface SectionGap {
   readonly y: number;
 }
 
-/** The gap nearest `y`, among those the page's ends allow. */
-export function sectionGapAt(
-  boxes: readonly SectionBox[],
-  y: number,
-  ends: { readonly coverFirst: boolean; readonly footerLast: boolean },
-): SectionGap | null {
-  const first = ends.coverFirst ? 1 : 0;
-  const last = ends.footerLast ? boxes.length - 1 : boxes.length;
+/** The gap nearest `y`, of the n + 1 a page of n sections has. */
+export function sectionGapAt(boxes: readonly SectionBox[], y: number): SectionGap | null {
   let best: SectionGap | null = null;
-  for (let index = first; index <= last; index += 1) {
+  for (let index = 0; index <= boxes.length; index += 1) {
     const at = index < boxes.length ? boxes[index]?.top : boxes[boxes.length - 1]?.bottom;
     if (at === undefined) continue;
     if (!best || Math.abs(at - y) < Math.abs(best.y - y)) best = { index, y: at };
