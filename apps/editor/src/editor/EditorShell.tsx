@@ -25,7 +25,14 @@ import {
   TOOLS_SPOKE,
   toolsRing,
 } from "./radialMenu.ts";
-import { RAIL_ORDER, type RailItemId, type RailLayout, STUDIO_TOOLS } from "./railLayout.ts";
+import {
+  escapeStaysIn,
+  focusAfterPanelClose,
+  RAIL_ORDER,
+  type RailItemId,
+  type RailLayout,
+  STUDIO_TOOLS,
+} from "./railLayout.ts";
 import { wireRipples } from "./ripple.ts";
 import { fanKeyAction } from "./sectionKeys.ts";
 
@@ -438,6 +445,8 @@ function RailButton({
     <button
       type="button"
       aria-pressed={active}
+      // Which tool, for the keyboard to come back to when its panel closes (sprint 42 día 3).
+      data-tool={icon}
       onClick={onSelect}
       // `group` so the icon's square can answer a hover anywhere on the button, label included —
       // the whole item is one target, and it should feel like one. `relative` and `w-full` are for
@@ -1903,14 +1912,15 @@ export function EditorShell({
   const building = downloadState === "preparing" || downloadState === "downloading";
 
   /**
-   * **In the radial layout, a rail panel closes on Escape and gives the keyboard back to the hub**
-   * (sprint 37 día 3). The hub is where the panel was opened from, and with the fan folded it is the
-   * one way back: a panel left with no key to leave it by would be a place the keyboard can enter and
-   * not get out of except by Tab past every control in it. Only for a rail panel — the fields drawer
-   * has its own Escape, which goes back to the section it was opened from — and only for an Escape
-   * nobody inside took first: not one typed in a field, where Escape belongs to the field, and not
-   * one inside a dialog the panel opened. The fixed rail keeps what it had; aligning it is named in
-   * the backlog.
+   * **A rail panel closes on Escape and gives the keyboard back to where it was opened from**: the
+   * hub in the radial layout (sprint 37 día 3), the panel's own rail button in the fixed rail and on
+   * the phone's bar (sprint 42 día 3 — sprint 37 had left the fixed rail with no Escape and named it
+   * in the backlog). A panel left with no key to leave it by would be a place the keyboard can enter
+   * and not get out of except by Tab past every control in it. Only for a rail panel — the fields
+   * drawer has its own Escape, which goes back to the section it was opened from — and only for an
+   * Escape nobody inside took first: not one typed in a field, where Escape belongs to the field
+   * (`ESCAPE_STAYS_IN`: a radio or a checkbox is not one, so Escape on a segment of «Menú» closes),
+   * and not one inside a dialog the panel opened.
    */
   const railPanelOpen =
     panel !== undefined &&
@@ -1918,33 +1928,39 @@ export function EditorShell({
     panelKey !== "fields" &&
     panelKey !== "sections";
   const closePanelOnEscape = (event: React.KeyboardEvent<HTMLElement>) => {
-    if (railLayout !== "radial" || !railPanelOpen) return;
+    if (!railPanelOpen) return;
     if (event.key !== "Escape" || event.defaultPrevented) return;
     const row = panelRow.current;
     const node = row?.lastElementChild;
     const target = event.target as Element;
     if (!row || !node || node === row.firstElementChild || !node.contains(target)) return;
-    if (target.closest('[aria-modal="true"], input, textarea, select, [contenteditable="true"]')) {
-      return;
-    }
+    if (escapeStaysIn(target)) return;
     event.preventDefault();
     onRailChange("sections");
   };
   /**
    * **And however it closes — Escape, its cross, the pill «Secciones» — the keyboard is not dropped
-   * on the page's body**: if the focus went with the panel, it comes back to the hub, quietly, so
-   * the fan does not open for it. A focus that is somewhere real (the hub already, after a pill) is
-   * left where it is.
+   * on the page's body**: if the focus went with the panel, it comes back to where the panel was
+   * opened from (`focusAfterPanelClose`), quietly, so the hub's fan does not open for it. A focus
+   * that is somewhere real (the hub already, after a pill) is left where it is. The tool is the one
+   * the panel was open for, remembered while it is open: by the time this runs `rail` already says
+   * «sections».
    */
   const lastPanel = useRef(railPanelOpen);
+  const lastRail = useRef(rail);
   useLayoutEffect(() => {
     const was = lastPanel.current;
     lastPanel.current = railPanelOpen;
-    if (!was || railPanelOpen || railLayout !== "radial") return;
+    if (railPanelOpen) lastRail.current = rail;
+    if (!was || railPanelOpen) return;
     const active = document.activeElement;
-    if (active === null || active === document.body || !active.isConnected) {
-      focusQuietly(radialHub.current);
-    }
+    if (active !== null && active !== document.body && active.isConnected) return;
+    const back = focusAfterPanelClose(railLayout, lastRail.current);
+    focusQuietly(
+      back.kind === "hub"
+        ? radialHub.current
+        : (railNav.current?.querySelector<HTMLElement>(`[data-tool="${back.tool}"]`) ?? null),
+    );
   });
 
   /** The two switches at the rail's foot, the same in either layout (ADR 0025 §4, ADR 0072). */

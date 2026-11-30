@@ -8861,12 +8861,14 @@ describe("sprint 39 día 1 — la puerta del interruptor", () => {
       await expect(frame.locator(".rb-header .rb-nav-action")).toHaveText("Qué ponemos");
       await visitor.getByRole("button", { name: "Cerrar el menú" }).click();
       /**
-       * **Lo que «Cerrar» hace hoy con el foco, medido**: el botón se va con el panel y el foco cae
-       * en el documento; el raíl fijo no lo recoge (fila del backlog, sprint 37). Se escribe tal
-       * cual, sin cambiarlo hoy — el día 1 es solo el interruptor —, para que el día que cambie se
-       * vea aquí.
+       * **Lo que «Cerrar» hace con el foco, medido**: hasta el sprint 42 día 3 el botón se iba con
+       * el panel y el foco caía en el documento (la fila del backlog del sprint 37, escrita aquí tal
+       * cual «para que el día que cambie se vea aquí»). Ese día: el raíl fijo lo recoge en el botón
+       * del panel que se cerró, «Menú».
        */
-      expect((await here(visitor)).tag).toBe("BODY");
+      const afterClose = await here(visitor);
+      expect(afterClose.tag).toBe("BUTTON");
+      expect(afterClose.text).toContain("Menú");
 
       // 2. Desde «Páginas», con el teclado: la fila dice la nota del botón, y «Cambiar» deja el foco
       //    en la casilla de esa página en «Menú».

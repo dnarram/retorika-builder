@@ -101,3 +101,30 @@ export function saveRailOfferDismissed(): boolean {
 export function railOfferFor(layout: RailLayout | undefined, dismissed: boolean): boolean {
   return layout === "fixed" && !dismissed;
 }
+
+/**
+ * **Where Escape leaves the keyboard when it closes a rail panel** (sprint 42 día 3). In the radial
+ * layout the hub, where the panel was opened from (sprint 37 día 3); in the fixed rail — and on the
+ * phone, whose bar is the same rail along the foot — the panel's own button, so a hand that opened
+ * «Páginas» with Enter is back on «Páginas» and one Enter reopens it. Sprint 37 left the fixed rail
+ * with no Escape at all and named it in the backlog; this is that row, closed.
+ */
+export function focusAfterPanelClose(
+  layout: RailLayout | undefined,
+  tool: RailItemId,
+): { kind: "hub" } | { kind: "rail"; tool: RailItemId } {
+  return layout === "radial" ? { kind: "hub" } : { kind: "rail", tool };
+}
+
+/**
+ * **What keeps an Escape for itself inside a panel**: a dialog the panel opened, and a field being
+ * written — a text box, a textarea, a select, a contenteditable — where Escape belongs to the field.
+ * **Not a radio or a checkbox** (sprint 42 día 3, the sprint 39 inventory's finding): a segment of
+ * «Menú» is a radio, and Escape on it closes the panel like Escape on a button does.
+ */
+export const ESCAPE_STAYS_IN =
+  '[aria-modal="true"], input:not([type="radio"]):not([type="checkbox"]), textarea, select, [contenteditable="true"]';
+
+export function escapeStaysIn(target: Element): boolean {
+  return target.closest(ESCAPE_STAYS_IN) !== null;
+}
