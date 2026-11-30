@@ -140,3 +140,43 @@ canvas scrolling, and was made a short carry well inside the canvas); Escape ign
 
 The menu audit (`pnpm audit:menus`) reads the header and never the section's cluster (no
 `.rb-actions` in `apps/editor/audit/`); it is run anyway, as the plan says, and its line is in the PR.
+
+## Note — the cover and the footer are not fixed: the grip allows what «Subir» and «Bajar» allow (sprint 42 día 3, 30 November 2026)
+
+**Decided by David on 28 November 2026**, planning sprint 42 (answer 6 to the costed question «Subir/Bajar
+frente al asa»): *«el asa permite lo que los botones permiten»*. Día 11 above kept two gaps closed — none
+above a cover that opens the page, none below a footer that closes it — while the two buttons beside the
+grip had always moved a section past them (`moveSection` clamps to `[0, n]` and nothing else). Two
+rules for one order; this note makes them one. **A note and not a new ADR**: the decision of día 11 is
+amended in its own file, as this ADR's own amendments are.
+
+**Measured before it was freed** (David's adjustment 2 approving the sprint): the fixture
+`portada-segunda` — «Qué hacemos» first, the cover with its photograph behind the words second, the
+footer third and «Cómo llegar» last, under a sticky transparent bar with the sections' menu — proves
+what rested on the cover's place and the footer's. The one `h1` stays on the cover wherever it stands
+(`h1SectionIds`) and the section before it is an `h2`; the outline opens with that `h2` and the `h1` comes
+fifth, climbing by one at most, and axe passes it at every impact (`heading-order` included) at 1280,
+390 and 320; the sections' menu lists the document's order; the footer is drawn once, where it is, and the
+page does not repeat it at the end (`borrowedFooter` only where a page has none); the room under the
+transparent bar goes to whichever section is first (`main > .rb-section:first-child`), so the bar lies
+over the services' `surface` in ink — the pair every palette is proved on — and covers no word; fixed, it
+condenses to glass and the page moves exactly the scroll; and the download gate's warning about a bar
+over a photograph follows the order, not the page (`headerOverPhoto` reads the first section). **One
+consequence named and not changed**: the cover's photograph loads lazily once another section is above
+the fold (`aboveTheFold` is the first section's alone) — recorded here for a decision of its own if a
+cover second ever matters for the first paint.
+
+**What changes.** `sectionGapAt` offers every gap, 0 to n; the grip appears on the cover and the footer,
+on any page with two sections or more (decision *e*); the line is drawn above the cover and below the
+footer, and letting go there puts the section first or last. The two grips say what they move: «Mover
+sección» on the section's cluster and «Mover barra» on the text bar, whose icon is four arrows — the
+six dots stay for what changes an order (decision *f*). While a section or a card is carried, Escape is
+heard on the editor's own window as well as in the canvas: the inventory found it failing with the
+keyboard in a panel.
+
+**Measured** at 1280 on the restaurant: the cover has the grip and it says «Mover sección»; held, the
+help line says where to let go; carried under «Qué ponemos», the line stands on the next section's top,
+letting go makes the cover second in one step and the line says «Sección movida» once; «Deshacer» puts it
+back; with the keyboard on «Páginas», Escape half-way lets go writing nothing. The día 11 walk now
+carries «Qué ponemos» above the cover and back. `portada-segunda`'s golden is the witness; the 28
+others are byte-identical.

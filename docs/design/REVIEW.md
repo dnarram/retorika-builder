@@ -12125,3 +12125,79 @@ caminata anterior ve la barra mínima: un sitio generado nace con cabecera.
 **Lo que deja.** La letra de la barra mínima en el teléfono es la de la marca (`size.body`); una ficha no
 enlaza con la anterior y la siguiente, ni con la lista que la contiene, solo con la primera página. Las
 dos cosas, nombradas en la ADR como lo que no decide.
+
+### Día 3 — «Mover sección» y «Mover barra», Esc en el raíl fijo, la portada y el pie se mueven como los demás (PR de `fix/mover-seccion-y-mover-barra`, notas en ADR 0087 y ADR 0071)
+
+**Primero, la medición (ajuste 2 de David), antes de tocar el asa.** La fixture nueva **`portada-segunda`**:
+«Qué hacemos» primero, la portada con la foto detrás de las palabras segunda, el pie tercero y «Cómo llegar»
+último, bajo una barra transparente fija con el menú de secciones. Lo que descansaba en el sitio de la
+portada y del pie, medido en tres capas: un solo `h1` y en la portada esté donde esté (`h1SectionIds`) y
+«Qué hacemos» en `h2`; el esquema de titulares abre con ese `h2`, el `h1` es el quinto, y ningún nivel sube
+más de uno; axe no encuentra nada **a ningún nivel** (tampoco `heading-order`) a 1280, 390 y 320; el menú de
+secciones lleva el orden del documento («Servicios», «Contacto»); el pie se dibuja una vez y donde está, la
+página no lo repite al final; el hueco bajo la barra transparente lo recibe la sección que sea primera
+(`main > .rb-section:first-child`), así que la barra queda sobre el `surface` de «Qué hacemos» con sus
+palabras en tinta —el par que toda paleta prueba—, no tapa ninguna palabra, y fija se condensa en cristal
+con la página moviéndose exactamente lo desplazado; y la puerta de descarga avisa de la barra sobre la foto
+solo con la portada primera (`headerOverPhoto` lee la primera sección). **Se sostiene**, y el día siguió.
+**Una consecuencia nombrada y no tocada**: la foto de la portada carga perezosa cuando otra sección está
+sobre el pliegue (`aboveTheFold` es solo de la primera); queda en la nota de la ADR 0087 para su propia
+decisión si alguna vez importa para el primer pintado. Dos artefactos del arnés, no del renderer: la sonda
+de `checkCovers` buscaba `main h1` y con la portada segunda sondeaba un titular una pantalla más abajo
+(«nothing lies over» por estar fuera de pantalla) —ahora sonda el titular de la primera sección, el mismo
+elemento en toda web con la portada primera—; y el cristal leído a media transición sale en `oklab(…)`,
+así que se espera al color. `panel.test` cuenta cinco secciones con texto sobre foto.
+
+**Luego, la regla única (respuesta 6).** `sectionGapAt` ofrece todos los huecos, de 0 a n; el asa aparece
+en la portada y en el pie, en toda página con dos secciones o más (decisión *e*); la línea se dibuja encima
+de la portada y debajo del pie. Las dos asas dicen qué mueven (respuesta 5): **«Mover sección»** en la
+sección y **«Mover barra»** en la barra del texto, cuyo icono pasa a cuatro flechas; los seis puntos
+quedan para lo que ordena contenido (decisión *f*). Los `aria-label` se quedan.
+
+**Esc donde esté el teclado.** Mientras una sección o una tarjeta va cogida, Esc se oye también en la
+ventana del editor —el inventario lo encontró fallando con el foco en un panel—. **La línea de ayuda**
+(nota en ADR 0071): `carrying` leído de una clase del `body` del lienzo desde la pulsación hasta soltar; el
+hijo silencioso dice «Suelta donde quieras que vaya · Esc: dejarla donde estaba» y, al soltar, el vivo
+«Sección movida» una vez; una tarjeta vinculada conserva su frase (en cuántos sitios cambia). La
+instrucción de «Páginas» nombra «A página», que es el verbo que hay.
+
+**Esc en el raíl fijo y en la hoja del móvil.** La guarda `railLayout !== "radial"` cae en los dos sitios
+de `EditorShell`; `focusAfterPanelClose` responde el hub en el radial y el **botón del panel en el raíl
+fijo** (por `data-tool`, nuevo en `RailButton`), también en la barra del teléfono; la cruz devuelve el foco
+igual. La exclusión se estrecha a **campos que se escriben** (`ESCAPE_STAYS_IN`: texto, textarea, select,
+contenteditable, y un diálogo): un radio o una casilla no lo son, así que Esc sobre un segmento de «Menú»
+cierra el panel, como pedía el 39. La caminata del 39 día 2 que medía «el foco cae en el documento» tras la
+cruz de «Menú» —escrita tal cual «para que el día que cambie se vea aquí»— cambia hoy: aterriza en «Menú».
+
+**Medido a 1280.** La portada tiene el asa y dice «Mover sección», ninguna acción dice «Arrastrar»;
+cogida, la línea dice dónde soltar; llevada bajo «Qué ponemos», la línea está en el borde superior de la
+siguiente (es donde `sectionGapAt` pone el hueco: la primera versión la midió contra el borde inferior de
+«Qué ponemos», 13 px más arriba por el margen entre secciones); al soltar, la portada es segunda en un
+paso, el vivo dice «Sección movida», «Deshacer» la devuelve; con el teclado en «Páginas», Esc a medio
+arrastre deja la sección donde estaba y no escribe; Esc en «Páginas» cierra y el teclado está en «Páginas»;
+Esc sobre un radio de «Dónde van los enlaces» cierra «Menú» y el teclado está en «Menú». **En la ventana de
+390 × 844**, Esc en la hoja de «Páginas» la cierra y el teclado vuelve a su botón. La caminata del día 11
+lleva ahora «Qué ponemos» por encima de la portada y vuelve.
+
+**Pruebas.** `cover-second.test.ts` (7), `header.browser.test.ts` (+4), `downloadGate.test.ts` (la puerta
+sigue el orden), `panel.test.ts`, `sectionDrop.test.ts` (reescrito: n + 1 huecos), `helpLine.test.ts` (+3),
+`escapeClosesPanel.test.ts` (nuevo, happy-dom: dónde vuelve el foco y qué se queda el Esc). Dos caminatas
+«sprint 42 día 3» y la del día 11 cambiada. **Saboteos**: el `h1` siguiendo a la primera sección (tres
+rojos); la puerta avisando de una portada en cualquier sitio (uno); el hueco bajo la barra solo para la
+portada (dos, a 390 y 320: a 1280 el relleno de la sección ya la salva por 11 px); el pie prestado cuando el
+último no es pie (uno); los extremos cerrados otra vez (la caminata del día 11, roja en la línea sobre la
+portada); el asa negada a la portada (la caminata nueva, roja en el asa); el oyente de `window` quitado
+(roja en Esc con el foco fuera); la guarda radial restaurada (las dos caminatas, rojas en el cierre).
+
+**Lo que corrió.** `pnpm test` 4 789 en verde, `test:invariants` 27, `test:golden` con la fixture nueva (las 29 anteriores
+idénticas), `test:a11y` 2 411, `audit:menus` 918 a cero (la sonda de `checkCovers` cambió y la auditoría no),
+`size` dentro, y el e2e completo en local, solo y con `caffeinate -i`: **401 en verde y una roja**, la del
+sprint 24 día 9 en la vista de móvil: la portada a mano a 320 tenía su titular bajo el cromo, porque el octavo
+verbo de la portada («Mover sección») pasaba la fila de acciones a dos renglones. **Decisión mía, para tu
+veto**: el asa no se dibuja en la vista de móvil (esa vista es para ver la página del teléfono; «Subir» y
+«Bajar» la mueven allí; el asa es la comodidad del puntero de escritorio). Vuelta a correr esa caminata con
+las del día 3 y la del día 11: seis en verde. La de cuentas saltada, como siempre.
+
+**Lo que deja.** La foto de la portada perezosa con la portada segunda, nombrada arriba; la hoja del
+móvil se midió a 390 × 844 con el ratón, el dedo real es la gira del cierre; y un `select` conserva su Esc
+(un Esc no hace dos cosas), que el plan no distinguía de un campo de texto y aquí se decide así.

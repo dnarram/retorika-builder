@@ -3409,6 +3409,13 @@ export function Editor({
      * was measured first (`portada-segunda`, `cover-second.test.ts`).
      */
     function sectionCarrier(host: HTMLElement, sectionId: string): HTMLElement | null {
+      // **Not in the mobile view** (sprint 42 día 3, measured): at 320 the cover's cluster held its
+      // seven verbs on one row with 304 px to spare, and the eighth wrapped it onto a second row that
+      // covered a hand-designed cover's headline — the full suite's sprint 24 walk found the headline
+      // under the chrome. The phone's view is for seeing the phone's page; «Subir» and «Bajar» move
+      // a section there, and the grip is the desktop pointer's convenience. Development's call,
+      // named in the PR for David to veto.
+      if (deviceNow.current === "mobile") return null;
       const found = findSection(docNow.current, sectionId);
       if (!found || found.page.sections.length < 2) return null;
 

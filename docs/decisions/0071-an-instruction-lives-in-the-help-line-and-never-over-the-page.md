@@ -157,3 +157,17 @@ hiding the logo's colours, offered the moment a logo comes in from «Menú» wit
 logo's offer now outranks an open panel's instruction: it is the consequence of what the hand just did
 in that panel. The radial menu's offer, about the editor and not the site, stays under the instruction
 and at the bottom with every offer. Development's call on the day, named in REVIEW for David to veto.
+
+## Note — a pointer's gesture has its sentence while it lasts (30 November 2026, sprint 42 día 3)
+
+The gestures of §3's `gesture` are said while a control has the focus or the mouse — before the hand
+moves. A section or a card **held by its grip** is a gesture already under way, and the sprint 42
+inventory found it mute: the hand carried a section with no word of where to let go or how to leave it
+where it was, and Escape failed with the keyboard outside the canvas. `HelpLineState` gains
+`carrying: "section" | "card" | null`, read like `stretching` from a class the grip puts on the canvas's
+body from the press to the release; while it holds, the quiet child says **«Suelta donde quieras que
+vaya · Esc: dejarla donde estaba»**, over the keys of the place and under a bound card's own sentence
+(sprint 41 día 8: in how many sections the order changes, which has to be read first). On a drop the
+live child says **«Sección movida»** once — news the owner did not see coming in so many words. Still
+nothing over the page: the line is the one place. «Páginas»'s instruction names «A página», the verb the
+canvas has had since ADR 0087 (día 9), where it still said «Hacer página con esta sección».
