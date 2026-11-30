@@ -8,6 +8,7 @@ import {
   headerSettings,
   LOGO_HEIGHTS,
   logoDrawnPx,
+  minimalHeaderDrawn,
   RAIL_FOLD_WIDTH,
   RAIL_WIDTH,
   TWO_RAILS_FOLD_WIDTH,
@@ -145,6 +146,59 @@ describe("a document with no header draws what it always drew", () => {
       sticky: false,
       background: "surface",
     });
+  });
+});
+
+describe("every page but the first has a way back (ADR 0088)", () => {
+  const silenced = { sections: { shown: false }, pages: { shown: false } } as const;
+
+  it("draws the minimal bar on a later page of a site whose owner silenced every menu", () => {
+    // Not a page per entry: the rule is every page after the first, which is the ADR's own title.
+    const doc = site(3, [{ id: "p2", slug: "carta", title: "La carta" }], silenced);
+    expect(headerDrawn(doc)).toBe(false);
+    expect(minimalHeaderDrawn(doc)).toBe(true);
+    expect(draw(doc).querySelector("header")).toBeNull();
+    const later = draw(doc, "p2");
+    const bar = later.querySelector("header.rb-header[data-minimal]");
+    expect(later.body.firstElementChild).toBe(bar);
+    expect([...(bar?.children ?? [])].map((el) => el.outerHTML.replace(/\s+/g, " "))).toEqual([
+      '<a class="rb-brand" href="./index.html"> <span class="rb-brand-name"> Taberna Santo Domingo </span> </a>',
+    ]);
+    expect(later.querySelector(".rb-skip")).toBeNull();
+  });
+
+  it("draws it on no one-page site, and never beside a header", () => {
+    expect(minimalHeaderDrawn(site(2))).toBe(false);
+    const drawn = site(3, [{ id: "p2", slug: "carta", title: "La carta" }]);
+    expect(headerDrawn(drawn)).toBe(true);
+    expect(minimalHeaderDrawn(drawn)).toBe(false);
+    expect(draw(drawn, "p2").querySelector("[data-minimal]")).toBeNull();
+  });
+
+  it("writes the bar's and the brand's rules and the phone's close-set bar, and nothing of a menu", () => {
+    const { css } = render(
+      site(3, [{ id: "p2", slug: "carta", title: "La carta" }], silenced),
+      "html",
+    );
+    expect(css).toContain(".rb-header { position: relative; z-index: 1; display: flex;");
+    expect(css).toContain(".rb-brand { display: flex; align-items: center;");
+    expect(css).toContain(
+      "@media (max-width: 720px) {\n  .rb-header { gap: var(--space-sm); padding: var(--space-sm) var(--space-lg); }\n}",
+    );
+    for (const absent of [".rb-skip", ".rb-nav", ".rb-logo", "--rb-bar-h"]) {
+      expect(css).not.toContain(absent);
+    }
+  });
+
+  it("gives «Menú» its 24 px only on a site that folds pages somewhere", () => {
+    const rule = ".rb-nav-narrow > summary { min-height: 24px;";
+    // The sections' menu alone, on one page: a header, and no «Menú» anywhere.
+    const sectionsOnly = site(3);
+    expect(draw(sectionsOnly).querySelector(".rb-nav-narrow")).toBeNull();
+    expect(render(sectionsOnly, "html").css).not.toContain(rule);
+    const withPages = site(3, [{ id: "p2", slug: "carta", title: "La carta" }]);
+    expect(draw(withPages).querySelector(".rb-nav-narrow")).not.toBeNull();
+    expect(render(withPages, "html").css).toContain(rule);
   });
 });
 

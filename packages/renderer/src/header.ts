@@ -615,6 +615,30 @@ const HAIRLINE = "1px solid color-mix(in srgb, var(--color-ink) 10%, transparent
 /** The strip's navs — the wide bar's two and the row — as against a rail's, a disclosure's or a
  * sheet's copies, which mark their current entry another way. */
 const STRIP_NAV = ":is(.rb-nav-wide, .rb-header) > .rb-nav";
+/**
+ * The bar and the brand, as `headerCss` writes them for every header — and, since ADR 0088, as the
+ * minimal bar of a site with no header writes them too: one set of lines, so the way back on a page
+ * per entry is the same bar a header would have drawn there, never a lookalike.
+ */
+const BAR_RULE = [
+  ".rb-header { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center;",
+  "  gap: var(--space-md) var(--space-xl); padding: var(--space-md)",
+  "    max(var(--space-xl), calc((100% - var(--rb-rail-l, 0px) - var(--rb-rail-r, 0px) - var(--rb-measure)) / 2));",
+  `  background: var(--color-surface); border-bottom: ${HAIRLINE}; line-height: 1.3; }`,
+];
+// The brand never breaks the bar's height: one line, cut with an ellipsis before it wraps
+// (David's adjustment 3, measured with «Taberna Santo Domingo» and a logo at 320px). `min-width:
+// 0` is what lets a flex item shrink below its text; without it the ellipsis never happens.
+// **In ink, not in the primary** (ADR 0063): the primary is written on no glass, measured above.
+const BRAND_RULES = [
+  ".rb-brand { display: flex; align-items: center; gap: var(--space-sm); min-width: 0;",
+  "  max-width: 100%; color: var(--color-ink); font-family: var(--font-heading);",
+  "  font-size: var(--size-body); font-weight: 700; text-decoration: none; }",
+  ".rb-brand-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }",
+];
+/** The phone's bar is close-set: see `headerMobileCss`, where the measure that set it is written. */
+const PHONE_BAR_RULE =
+  "  .rb-header { gap: var(--space-sm); padding: var(--space-sm) var(--space-lg); }";
 
 /** The href that reaches `page` from wherever the visitor is: the entry file for the first page. */
 function hrefTo(doc: RetorikaDocument, page: Page): string {
@@ -673,6 +697,27 @@ export function headerDrawn(doc: RetorikaDocument): boolean {
     return true;
   }
   return false;
+}
+
+/**
+ * **Every page but the first has a way back** (ADR 0088): on a site that draws no header, each page
+ * after the first draws a minimal bar — the business name as a link to `./index.html`, which is what
+ * the brand of a full header already is away from home. Before it, a page per entry of a site with
+ * no menu was an island: twelve dishes, each a file with nothing to press but the browser's back
+ * button, and none at all for a visitor who arrived from a search. One answer for the whole site,
+ * like `headerDrawn`, because the stylesheet that draws the bar is the site's.
+ */
+export function minimalHeaderDrawn(doc: RetorikaDocument): boolean {
+  return !headerDrawn(doc) && doc.pages.length > 1;
+}
+
+/** Whether «Menú» is drawn on any page of the site: the pages are shown and some page has an entry
+ * to fold, «Inicio» included. */
+function narrowDrawn(doc: RetorikaDocument, settings: HeaderSettings): boolean {
+  return (
+    settings.pagesShown &&
+    doc.pages.some((page) => pagesLinks(doc, page, actionEntry(doc, page)).length > 0)
+  );
 }
 
 /** Whether the phone shows the sections as a row under the bar: the row is drawn and not hidden
@@ -828,11 +873,29 @@ function lookAttributes(doc: RetorikaDocument, settings: HeaderSettings): Record
 }
 
 /**
+ * **The minimal bar** (ADR 0088): the business name, linking home, in a `<header>` like any other —
+ * the same bar and brand rules, so it is the header this site would draw with its name on and
+ * nothing else. Nothing on the first page, where the link would reload the page it is on. No skip
+ * link: a link that jumps one link is a second Tab stop to get past the first.
+ */
+function minimalHeaderNodes(doc: RetorikaDocument, current: Page): RenderNode[] {
+  if (!minimalHeaderDrawn(doc) || doc.pages[0]?.id === current.id) return [];
+  return [
+    element("header", { class: "rb-header", "data-minimal": "" }, [
+      element("a", { class: "rb-brand", href: ENTRY_FILE }, [
+        element("span", { class: "rb-brand-name" }, [doc.siteName]),
+      ]),
+    ]),
+  ];
+}
+
+/**
  * The header of one page, and the skip link before it — or nothing, when the site draws no header
- * (`headerDrawn`) or this page has nothing to put in one.
+ * (`headerDrawn`) or this page has nothing to put in one. On a site with no header, a page after
+ * the first draws the minimal bar instead (`minimalHeaderDrawn`).
  */
 export function headerNodes(doc: RetorikaDocument, current: Page): RenderNode[] {
-  if (!headerDrawn(doc)) return [];
+  if (!headerDrawn(doc)) return minimalHeaderNodes(doc, current);
   const settings = headerSettings(doc);
   const action = actionEntry(doc, current);
   const pages = settings.pagesShown ? pagesLinks(doc, current, action) : [];
@@ -1101,7 +1164,8 @@ function brandCss(): string[] {
 /**
  * The header's stylesheet, emitted only for a site that draws one (`headerDrawn`): the eighteen
  * one-page corpus sites with no menu carry none of it, where they used to carry the strip's rules
- * for a strip they never drew.
+ * for a strip they never drew. A site with no header and more than one page carries the bar's and
+ * the brand's rules alone, for the minimal bar its other pages draw (ADR 0088).
  *
  * Every value is a token. `color.primary` on `color.surface` is the one pair every palette is proved
  * against (`packages/tokens/test/contrast.test.ts`), and the three coloured schemes write their
@@ -1110,7 +1174,7 @@ function brandCss(): string[] {
  * current page is marked by a rule under it rather than by hue alone.
  */
 export function headerCss(doc: RetorikaDocument, target: "html" | "dom"): string[] {
-  if (!headerDrawn(doc)) return [];
+  if (!headerDrawn(doc)) return minimalHeaderDrawn(doc) ? [...BAR_RULE, ...BRAND_RULES] : [];
   const widths = headerWidths(doc);
   const settings = headerSettings(doc);
   const fill = fillVars(doc.theme);
@@ -1171,19 +1235,9 @@ export function headerCss(doc: RetorikaDocument, target: "html" | "dom"): string
     // every width. A percentage of padding is a percentage of the containing block, which for the bar
     // is the `<body>` and not the `<main>` a rail narrows, so the rails' widths are taken out
     // (`--rb-rail-l`, `--rb-rail-r`, written where the rails' margins are).
-    ".rb-header { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center;",
-    "  gap: var(--space-md) var(--space-xl); padding: var(--space-md)",
-    "    max(var(--space-xl), calc((100% - var(--rb-rail-l, 0px) - var(--rb-rail-r, 0px) - var(--rb-measure)) / 2));",
-    `  background: var(--color-surface); border-bottom: ${HAIRLINE}; line-height: 1.3; }`,
+    ...BAR_RULE,
     ".rb-header[data-hairline=none] { border-bottom: 0; }",
-    // The brand never breaks the bar's height: one line, cut with an ellipsis before it wraps
-    // (David's adjustment 3, measured with «Taberna Santo Domingo» and a logo at 320px). `min-width:
-    // 0` is what lets a flex item shrink below its text; without it the ellipsis never happens.
-    // **In ink, not in the primary** (ADR 0063): the primary is written on no glass, measured above.
-    ".rb-brand { display: flex; align-items: center; gap: var(--space-sm); min-width: 0;",
-    "  max-width: 100%; color: var(--color-ink); font-family: var(--font-heading);",
-    "  font-size: var(--size-body); font-weight: 700; text-decoration: none; }",
-    ".rb-brand-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }",
+    ...BRAND_RULES,
     ".rb-logo { height: 40px; width: auto; flex: none; }",
     ".rb-nav-wide { display: flex; flex-wrap: wrap; gap: var(--space-xl); margin-left: auto; }",
     // `position: relative` is the indicator's containing block (below). The two groups are told
@@ -1251,6 +1305,18 @@ export function headerCss(doc: RetorikaDocument, target: "html" | "dom"): string
     "  color: var(--color-ink); font-family: var(--font-heading);",
     "  font-size: var(--size-body); cursor: pointer; list-style: none; }",
     ".rb-nav-narrow > summary::-webkit-details-marker { display: none; }",
+    // **24 px for the thumb** (ADR 0088, WCAG 2.5.8): the word's line is 1.3 × its size, 20.8 px at
+    // 16, and the box grows to 24 with a negative margin of what it grew by, so the bar around it
+    // keeps the height it had and every estimate of it (`barEstimate`) stays true. Taken out of the
+    // bar's own padding (8 px on a phone), which nothing else stands in. `min()` keeps the margin at
+    // zero for a letter whose line is already 24. Only on a site that draws «Menú» somewhere, so a
+    // bar with no pages to fold publishes the bytes it did.
+    ...(narrowDrawn(doc, settings)
+      ? [
+          ".rb-nav-narrow > summary { min-height: 24px;",
+          "  margin-block: min(0px, calc((1.3em - 24px) / 2)); }",
+        ]
+      : []),
     // «Menú» closed, «Cerrar» open: `display: none` takes the other word out of the summary's name.
     ".rb-nav-narrow > summary > .rb-when-open, .rb-nav-narrow[open] > summary > .rb-when-closed {",
     "  display: none; }",
@@ -1955,7 +2021,11 @@ function phoneSheet(disclosure: string): string[] {
  * sticky element cannot stick by halves.
  */
 export function headerMobileCss(doc: RetorikaDocument): string[] {
-  if (!headerDrawn(doc)) return [];
+  // The minimal bar's phone is the 720 px every section collapses at (`headerWidths`' answer for
+  // a site with no header), close-set like any bar's so its name lines up with the section's words.
+  if (!headerDrawn(doc)) {
+    return minimalHeaderDrawn(doc) ? [...toPhone(headerWidths(doc), [PHONE_BAR_RULE]), ""] : [];
+  }
   const settings = headerSettings(doc);
   return [
     ".rb-nav-narrow { display: none; }",
@@ -1978,7 +2048,7 @@ export function headerMobileCss(doc: RetorikaDocument): string[] {
       // where they were `space.lg`. Measured at 320 with the teaser: «Dónde estamos» sent «Menú» to a
       // second line (the bar 82 px, over its 72); close-set, it holds the line. A longer button is said
       // in the editor's «Menú» panel and in the download review, past `PHONE_BUTTON_MAX` letters.
-      "  .rb-header { gap: var(--space-sm); padding: var(--space-sm) var(--space-lg); }",
+      PHONE_BAR_RULE,
       "  .rb-nav-action { padding-inline: var(--space-md); }",
       // The brand takes what the button and «Menú» leave and no more: a flex basis of zero means it
       // never asks the line to wrap, and `min-width: 0` (set above) lets the ellipsis do its work.
