@@ -10168,6 +10168,12 @@ export function Editor({
       // Dragged low in its section, a word under the row would be drawn past the section's own
       // edge, or over the top of the next one. `placeActions` decides the side; this draws it.
       `.rb-actions-low .rb-tip { top: auto; bottom: calc(100% + ${screenPx(6)}); }`,
+      // **The last word ends where its button ends** (sprint 42 día 3): the row's last verb is the
+      // bar's own grip, 24 px wide, and its word grew from «Mover» to «Mover barra». Centred under
+      // it at 320 the word ran 5 px past the section's edge in CI's letter (0 in this machine's) —
+      // the sprint 20 probe. Right-aligned to the grip it never passes the cluster's right, at
+      // either corner the bar sits in.
+      ".rb-verb:last-child .rb-tip { left: auto; right: 0; transform: none; }",
       /*
        * **Emphasis inside `@media (hover: hover)`, the rule direction set for the pills.** A touch
        * screen reports a permanent false hover on some engines and never hovers on others, so it

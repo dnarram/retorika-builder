@@ -12196,7 +12196,13 @@ sprint 24 día 9 en la vista de móvil: la portada a mano a 320 tenía su titula
 verbo de la portada («Mover sección») pasaba la fila de acciones a dos renglones. **Decisión mía, para tu
 veto**: el asa no se dibuja en la vista de móvil (esa vista es para ver la página del teléfono; «Subir» y
 «Bajar» la mueven allí; el asa es la comodidad del puntero de escritorio). Vuelta a correr esa caminata con
-las del día 3 y la del día 11: seis en verde. La de cuentas saltada, como siempre.
+las del día 3 y la del día 11: seis en verde. La de cuentas saltada, como siempre. **En CI, dos rojas en el trozo 2/2, las dos de este día**: la sonda del sprint 20 a 320 encontró la palabra
+del último verbo 5 px fuera de la sección —el último verbo es el asa de la propia barra de acciones, de 24 px,
+y su palabra pasó de «Mover» a «Mover barra»; centrada bajo un asa estrecha, con la letra de Linux se sale (0
+px en esta máquina)—: la palabra del último verbo se alinea a la derecha de su botón. Y la caminata nueva
+midió la línea 18 px por encima de la sección siguiente: una foto llegando después del último movimiento de la
+mano mueve las secciones y la línea se queda donde se dibujó; la caminata espera ahora a todas las fotos antes
+de coger. Las seis caminatas afectadas, en verde en local.
 
 **Lo que deja.** La foto de la portada perezosa con la portada segunda, nombrada arriba; la hoja del
 móvil se midió a 390 × 844 con el ratón, el dedo real es la gira del cierre; y un `select` conserva su Esc
