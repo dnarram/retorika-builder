@@ -170,6 +170,8 @@ html { --rb-bar-h: calc(2 * var(--space-md) + max(56px, 1.3 * var(--size-heading
   color: var(--color-ink); font-family: var(--font-heading);
   font-size: var(--size-body); cursor: pointer; list-style: none; }
 .rb-nav-narrow > summary::-webkit-details-marker { display: none; }
+.rb-nav-narrow > summary { min-height: 24px;
+  margin-block: min(0px, calc((1.3em - 24px) / 2)); }
 .rb-nav-narrow > summary > .rb-when-open, .rb-nav-narrow[open] > summary > .rb-when-closed {
   display: none; }
 .rb-nav-narrow[open] > summary > .rb-when-open { display: inline; }

@@ -180,3 +180,14 @@ entry moves it to a page (`apps/editor/src/editor/canvasLinks.ts`).
 
 **§8, measured:** 4 KB per emitted page after the first, on 1.7 KB for a drawn page and 3.1 KB for
 the heaviest page of the generated sample.
+
+## Note — the drawn page has a way back (30 November 2026, sprint 42 día 2, ADR 0088)
+
+§5's «on the drawn page the menu is the site's» left a gap the sprint 42 inventory measured: a site
+under the menu's threshold with no brand and no button draws **no header at all**, so its fichas were
+pages with nothing above their cover — `una-pagina-por-ficha`, twelve files with no way to the first
+page but the browser's back button. Since [ADR 0088](0088-every-downloaded-page-has-a-way-back-and-what-a-phone-presses-is-24-px.md)
+**the drawn page draws the site's header, or, where the site draws none, a minimal bar**: the business
+name as a link to `./index.html`, the brand's own rules. It is drawn on every page after the first of
+such a site, a ficha or not, and on none of a site that draws a header. The page still knows nothing
+about the collection.

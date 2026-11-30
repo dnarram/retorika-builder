@@ -115,8 +115,13 @@ describe("which page render() draws", () => {
   it("draws the named page instead", () => {
     const page = parse(html("p2"));
     expect(page.querySelector("[data-page]")?.getAttribute("data-page")).toBe("p2");
-    expect(page.body.textContent).toContain("Nuestra carta");
-    expect(page.body.textContent).not.toContain("Taberna Santo Domingo");
+    const main = page.querySelector("main")?.textContent;
+    expect(main).toContain("Nuestra carta");
+    expect(main).not.toContain("Taberna Santo Domingo");
+    // Above `<main>`, the business name is the way back (ADR 0088): this site draws no header.
+    expect(page.querySelector("header[data-minimal] a")?.textContent?.trim()).toBe(
+      "Taberna Santo Domingo",
+    );
   });
 
   it("draws only the named page's sections, not both", () => {

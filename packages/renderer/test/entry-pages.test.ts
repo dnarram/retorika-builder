@@ -80,12 +80,39 @@ describe("what links the drawn pages, since they are in no menu", () => {
     expect(home).not.toContain("ficha-de-plato.html");
   });
 
-  it("draws the site's menu on a drawn page with «Inicio» first and no aria-current", () => {
+  it("marks no link of a drawn page as the page the visitor is on", () => {
     // Two anchors on the home page («La carta» and nothing else visible) is under the threshold,
     // so this document has no menu at all; what it must not have is a current-page mark.
     const { html } = render(doc(), "html", { pageId: FICHA, entryId: "entry-2" });
     // The stylesheet names `a[aria-current=page]` on every page; what must be absent is the mark.
     expect(html).not.toMatch(/<a[^>]*aria-current=/);
+  });
+
+  it("gives every drawn page a way back: the business name, linking home, in a minimal bar (ADR 0088)", () => {
+    // The site draws no header — no menu under the threshold, no brand, no button — so before ADR
+    // 0088 each of the twelve files had nothing to press. Every one of them, not the first alone.
+    const entries = doc().collections[0]?.entries ?? [];
+    expect(entries).toHaveLength(12);
+    for (const entry of entries) {
+      const { html } = render(doc(), "html", { pageId: FICHA, entryId: entry.id });
+      expect(html, entry.id).toContain(
+        '<header class="rb-header" data-minimal="">\n  <a class="rb-brand" href="./index.html">\n' +
+          '    <span class="rb-brand-name">\n      Taberna del Puerto\n',
+      );
+      // Before `<main>`, so it is the first thing a keyboard reaches; and alone — no skip link to
+      // jump one link, no script for a bar that is never fixed.
+      expect(html.indexOf("<header"), entry.id).toBeGreaterThan(0);
+      expect(html.indexOf("<header"), entry.id).toBeLessThan(html.indexOf("<main"));
+      expect(html, entry.id).not.toContain("rb-skip");
+      expect(html, entry.id).not.toContain("<script");
+    }
+  });
+
+  it("draws no minimal bar on the first page, where the link would reload the page it is on", () => {
+    const home = render(doc(), "html").html;
+    expect(home).not.toContain("<header");
+    // The site's stylesheet is one for every page: the bar's rules travel with the home page too.
+    expect(home).toContain(".rb-header { position: relative;");
   });
 
   it("links each card's title to its entry's file, derived from the slug and nothing stored", () => {

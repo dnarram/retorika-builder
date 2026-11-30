@@ -35152,3 +35152,80 @@ describe("sprint 42 día 1 — un destino escrito a mano lleva a algún sitio", 
     }
   }, 240_000);
 });
+
+describe("sprint 42 día 2 — la ficha tiene vuelta, y en el lienzo su nombre no es un asa", () => {
+  it("a saved site with no header: its ficha draws the business name linking home, which no drag of the brand reaches", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+      // The corpus's own site with twelve fichas and no header, as it would sit in a session saved
+      // before ADR 0088: nothing in it names the bar, which the renderer derives.
+      const saved = JSON.parse(
+        readFileSync(
+          join(import.meta.dirname, "../../../fixtures/documents/una-pagina-por-ficha.json"),
+          "utf8",
+        ),
+      ) as { header?: unknown };
+      expect(saved.header).toBeUndefined();
+      await page.goto(QUESTIONNAIRE_URL, { waitUntil: "networkidle" });
+      await page.evaluate((document_) => {
+        localStorage.setItem(
+          "retorika.session.v1",
+          JSON.stringify({
+            payloadVersion: 1,
+            savedAt: new Date().toISOString(),
+            answers: { businessName: "Taberna del Puerto" },
+            documents: [document_],
+            openIndex: 0,
+          }),
+        );
+      }, saved);
+      await page.reload({ waitUntil: "networkidle" });
+      await sceneOver(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      await frame.locator("main[data-page]").waitFor();
+      // The home page draws none: its link would reload the page it is on.
+      await expect(frame.locator("header")).toHaveCount(0);
+
+      await page.getByTestId("page-tabs").getByRole("button").nth(1).click();
+      await expect(frame.locator("main")).toHaveAttribute("data-page", "page-ficha-carta");
+      const brand = frame.locator("header.rb-header[data-minimal] > a.rb-brand");
+      await expect(brand).toHaveText("Taberna del Puerto");
+      await expect(brand).toHaveAttribute("href", "./index.html");
+
+      // **Not a grip** (ADR 0070 §5 is about the owner's brand): no open hand over it, and the two
+      // gestures a brand answers to write nothing. Carried along the bar it had no place to settle
+      // already — `brandZonesFor` offers none to a brand that is not shown —, but **its name's right
+      // edge is the name's stretch**, which asks for no brand at all: pulled 80 px, it wrote a size
+      // that nothing on this bar draws. No place, no size, no step of history.
+      expect(await brand.evaluate((el) => getComputedStyle(el).cursor)).not.toBe("grab");
+      const serial = await editSerialOf(page);
+      const name = brand.locator(".rb-brand-name");
+      const from = await pointIn(name, 1, 0.5);
+      await page.mouse.move(from.x - 2, from.y);
+      await page.mouse.down();
+      for (let step = 1; step <= 16; step += 1) {
+        await page.mouse.move(from.x - 2 + step * 5, from.y + step * 2, { steps: 2 });
+        await page.waitForTimeout(16);
+      }
+      await page.mouse.up();
+      // Two frames of the studio, not the canvas's own settling: with the stretch live, the frame
+      // was left with no document to wait on, and the walk read that as a timeout.
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+      expect(await editSerialOf(page), "a pull on the minimal bar's name is no edit").toBe(serial);
+      expect(await storedSession(page)).not.toContain('"header"');
+      await expect(frame.locator("main")).toHaveAttribute("data-page", "page-ficha-carta");
+
+      // The bar is still the header: a press on its own ground, away from the name, chooses it and
+      // opens «Menú», where the owner turns the full bar on.
+      const bar = frame.locator("header.rb-header[data-minimal]");
+      const ground = await pointIn(bar, 0.9, 0.5);
+      await page.mouse.click(ground.x, ground.y);
+      await expect(page.getByRole("complementary", { name: "El menú de tu web" })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+});

@@ -4246,14 +4246,19 @@ export function Editor({
      * the stretch exist. The first click chose the header and opened the panel as before; the second
      * brings the block into view and gives its first radio the keyboard.
      */
-    delegate(iframeDoc, "dblclick", ".rb-header > .rb-brand", (brand, event) => {
-      event.preventDefault();
-      const header = brand.closest<HTMLElement>(".rb-header");
-      if (!header) return;
-      iframeDoc.getSelection()?.removeAllRanges();
-      if (!headerChosen.current) selectHeader(header);
-      openMenuPanelAt.current({ block: "brand" });
-    });
+    delegate(
+      iframeDoc,
+      "dblclick",
+      ".rb-header:not([data-minimal]) > .rb-brand",
+      (brand, event) => {
+        event.preventDefault();
+        const header = brand.closest<HTMLElement>(".rb-header");
+        if (!header) return;
+        iframeDoc.getSelection()?.removeAllRanges();
+        if (!headerChosen.current) selectHeader(header);
+        openMenuPanelAt.current({ block: "brand" });
+      },
+    );
     function selectHeader(header: HTMLElement) {
       record("select", { sectionId: "header", via: "click", serial: serialOf(iframeDoc) });
       for (const section of sectionsNow()) {
@@ -7539,8 +7544,10 @@ export function Editor({
   function wireMenuDrag(iframeDoc: Document) {
     // The label that follows the hand leans the way it goes (sprint 36 día 7, `ghostTilt.ts`).
     const tilt = ghostTilt(iframeDoc.defaultView);
-    // **And the brand, since sprint 35 día 6** (ADR 0070 §5): the bar's own, never a rail's copy.
-    const BRAND_GRIP = ".rb-header > .rb-brand";
+    // **And the brand, since sprint 35 día 6** (ADR 0070 §5): the bar's own, never a rail's copy —
+    // and never the minimal bar's (ADR 0088), whose name is no brand the owner placed or sized: a
+    // drag there would write a place and a size that nothing on the page draws.
+    const BRAND_GRIP = ".rb-header:not([data-minimal]) > .rb-brand";
     const GRIPS = `nav.rb-nav[data-part], .rb-rail[data-side], .rb-nav-row, details.rb-nav-fold > summary, details.rb-nav-narrow > summary, ${BRAND_GRIP}`;
     /**
      * One gesture at a time, of three kinds: a menu to its zone (ADR 0066), the brand to its place
@@ -10381,7 +10388,7 @@ export function Editor({
       "  .rb-header .rb-nav[data-part], .rb-header .rb-rail, .rb-header .rb-nav-row,",
       "  .rb-header .rb-nav-fold > summary, .rb-header .rb-nav-narrow > summary,",
       // **And the brand** (ADR 0070 §5, sprint 35 día 6): the bar's own, never a rail's copy.
-      "  .rb-header > .rb-brand { cursor: grab; }",
+      "  .rb-header:not([data-minimal]) > .rb-brand { cursor: grab; }",
       "  .rb-header .rb-nav[data-part] a { cursor: pointer; } }",
       /*
        * **The logo stretched by its edge** (ADR 0069, sprint 35 día 6): the edge's own cursor on the

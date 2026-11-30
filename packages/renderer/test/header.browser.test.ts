@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import AxeBuilder from "@axe-core/playwright";
 import {
   type Browser,
   type BrowserContextOptions,
@@ -2175,4 +2176,99 @@ describe("the fold's estimate is never under the width the bar breaks at (sprint
       await sabotaged.context().close();
     }
   });
+});
+
+/**
+ * **Every page has a way back, and «Menú» takes a thumb** (ADR 0088, sprint 42 día 2). The two
+ * changes to published bytes this sprint makes, measured where they have to hold: the summary at
+ * 24 px on the six corpus sites that draw one, with the bar exactly as tall as it was — the rule
+ * undone on the same page is the «before» — and the page per entry of a site with no header, whose
+ * first Tab stop is now the business name taking the visitor home.
+ */
+describe("every page has a way back, and «Menú» takes a thumb (ADR 0088)", () => {
+  /** The bar and the summary as drawn, then again with ADR 0088's rule undone on the same page. */
+  async function summaryAndBar(page: Page) {
+    const measure = () =>
+      page.evaluate(() => {
+        const summary = document.querySelector(".rb-nav-narrow > summary") as HTMLElement;
+        const bar = document.querySelector("header.rb-header") as HTMLElement;
+        const s = summary.getBoundingClientRect();
+        return { height: s.height, width: s.width, bar: bar.getBoundingClientRect().height };
+      });
+    const drawn = await measure();
+    await page.addStyleTag({
+      content: ".rb-nav-narrow > summary { min-height: 0 !important; margin-block: 0 !important; }",
+    });
+    return { drawn, before: await measure() };
+  }
+
+  for (const name of [
+    "menu-y-paginas",
+    "menu-curado",
+    "cabecera-con-marca",
+    "logo-amarillo",
+    "marca-grande",
+    "capas",
+  ]) {
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+    ] as const) {
+      it(`${name}: «Menú» is 24 px tall and the bar no taller than it was, at ${width}`, async () => {
+        const page = await open(fixture(name), width, height);
+        try {
+          const { drawn, before } = await summaryAndBar(page);
+          const facts = JSON.stringify({ drawn, before });
+          expect(drawn.height, facts).toBeGreaterThanOrEqual(24);
+          expect(drawn.width, facts).toBeGreaterThanOrEqual(24);
+          // The «before» is the 20.8 px line the audit measured: the rule is what made the 24.
+          expect(before.height, facts).toBeLessThan(24);
+          expect(Math.abs(drawn.bar - before.bar), facts).toBeLessThan(0.5);
+        } finally {
+          await page.context().close();
+        }
+      });
+    }
+  }
+
+  it("makes the business name the first Tab stop of a page per entry, and takes it home, at 1280", async () => {
+    const page = await open(fixture("una-pagina-por-ficha"), 1280, 900, "page-ficha-carta");
+    try {
+      const first = await tab(page);
+      expect([first.text, first.href, first.cls]).toEqual([
+        "Taberna del Puerto",
+        "./index.html",
+        "rb-brand",
+      ]);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  for (const width of [1280, 390]) {
+    it(`lines the minimal bar's name up with the page per entry's words, and axe finds nothing serious, at ${width}`, async () => {
+      const page = await open(fixture("una-pagina-por-ficha"), width, 900, "page-ficha-carta");
+      try {
+        const e = await page.evaluate(() => {
+          const brand = document.querySelector(".rb-header[data-minimal] > .rb-brand");
+          const section = document.querySelector<HTMLElement>("main > .rb-section:first-child");
+          if (!brand || !section) throw new Error("no minimal bar or no first section");
+          return {
+            brand: brand.getBoundingClientRect().left,
+            contentLeft:
+              section.getBoundingClientRect().left +
+              Number.parseFloat(getComputedStyle(section).paddingLeft),
+          };
+        });
+        expect(Math.abs(e.brand - e.contentLeft), JSON.stringify(e)).toBeLessThanOrEqual(1);
+        const results = await new AxeBuilder({ page }).analyze();
+        const serious = results.violations
+          .filter((r) => r.impact === "serious" || r.impact === "critical")
+          .map((r) => `${r.id}: ${r.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+        expect(serious).toEqual([]);
+      } finally {
+        await page.context().close();
+      }
+    });
+  }
 });

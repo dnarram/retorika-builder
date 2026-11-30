@@ -12065,3 +12065,63 @@ porque con la puerta del cliente delante ningún camino del editor llega hoy a e
 **Lo que deja.** La caja de «A dónde lleva» enseña el `href` que se publicará (`tel:612345678`), no «Teléfono:
 612 345 678»: el día 6 le da a la caja sus cinco formas y esa palabra. El botón de la cabecera muerto sigue
 diciéndose con su propia fila («El botón de la barra de arriba») y «Ir a «Campos»» lo lleva a «Menú».
+
+### Día 2 — la ficha tiene vuelta y el «Menú» del teléfono mide 24 px (PR de `fix/la-ficha-vuelve-y-el-menu-se-pulsa`, ADR 0088, nota en ADR 0040)
+
+**Los dos defectos, medidos antes de escribir.** El corpus construido desde `main` y abierto desde disco a
+390 × 844: el «Menú» mide **20,8 px** de alto en su línea de 21,19 en las 17 páginas que lo dibujan (la
+línea de una palabra de 16 px a `line-height: 1.3`), bajo los 24 de WCAG 2.5.8; y los 13 ficheros de
+`una-pagina-por-ficha` no tienen `<header>`: la web no llega al umbral del menú y no tiene marca ni botón, así
+que `headerDrawn` es falso para toda la web y cada ficha empezaba en su portada, sin nada que pulsar para
+volver salvo el botón atrás del navegador.
+
+**Lo que hay ahora.** En una web sin cabecera, **toda página tras la primera dibuja una barra mínima**: el
+nombre del negocio como enlace a `./index.html`, en un `<header class="rb-header" data-minimal>` con las
+mismas reglas de barra y marca que escribe una cabecera (compartidas, no copiadas), recogida en el teléfono
+como cualquier barra, sin enlace de salto y sin script. En la primera página no, porque recargaría la página
+en la que está. **Más ancha que la decisión *c* del plan, para tu veto**: *c* decía «la ficha»; esto la
+dibuja en toda página tras la primera de una web sin cabecera, que es el mismo islote en una segunda página
+cuyo dueño apagó los menús, y es el título de la ADR. En el corpus no cambia un byte más. El «Menú» gana
+`min-height: 24px` y **devuelve lo que creció como margen negativo** (`min(0px, calc((1.3em - 24px) / 2))`),
+sacado del relleno de la barra: la barra no crece y `barEstimate` sigue siendo verdad. **Distinto de la
+decisión *d***, que decía «el relleno vertical»: un relleno hace la barra 3,2 px más alta donde el «Menú» es
+lo más alto de ella; el margen negativo es la misma caja sin altura. La regla solo sale en una web que dibuja
+«Menú» en alguna página. En el editor, el nombre de la barra mínima **no es el asa de la marca**: ni la mano
+abierta, ni el estirón de su borde, ni el doble clic al bloque de la marca de «Menú»; una pulsación en el
+suelo de la barra sigue eligiéndola y abre «Menú».
+
+**El ZIP del corpus contra `main` d992d2a: 7 webs, 30 ficheros**, y nada más: las 17 páginas con «Menú» (6
+webs) por las mismas dos líneas, y los 13 HTML de `una-pagina-por-ficha` —las 12 fichas con la barra y sus
+reglas, `index.html` con las reglas solas, porque la hoja es de la web—. **El plan decía 29 páginas en 7
+webs**: medido, el «Menú» está en 6 webs, y la primera página de la web de fichas cambia también. Corregido
+aquí y en la ADR, no arrastrado al cierre. Goldens: las siete cambian, el diff leído línea a línea: solo altas,
+las reglas de la ADR.
+
+**Medido después.** El «Menú» a 24 px en las 17 páginas y cada barra a 0,02 px de su altura de antes
+(redondeo); la barra de las fichas 37,8 px a 390 con el nombre en x = 24, el relleno de la sección.
+
+**Pruebas.** `header.test.ts` (la barra mínima en una página posterior de una web con los menús apagados,
+nunca en una web de una página ni junto a una cabecera, sus reglas sin salto, sin `nav` y sin `--rb-bar-h`;
+la regla de 24 px solo donde hay «Menú»); `entry-pages.test.ts` (las doce fichas con la barra antes de
+`<main>`, sin salto ni script; la primera página sin ella; y el título de la prueba vieja dice ahora lo que
+asevera); `pages.test.ts` lee las palabras de la página en `<main>`, porque el nombre encima es ahora la
+vuelta; `header.browser.test.ts` (las seis webs a 320 y 390: «Menú» ≥ 24 y la barra a menos de 0,5 px de la
+misma página con la regla deshecha; a 1280 el primer Tab de la ficha es «Taberna del Puerto» a
+`./index.html`; a 1280 y 390 el nombre alineado con las palabras de la sección y axe sin nada grave). Una
+caminata, «sprint 42 día 2», abre la web de fichas desde una sesión guardada. **Saboteos**, cinco rojos: la
+mínima solo donde hay cabecera (seis); sin `min-height` (doce); sin el margen negativo (seis, la barra 2,81 px
+más alta); la regla en toda cabecera (una); el asa de vuelta en el nombre mínimo (la caminata). **Lo que el
+saboteo enseñó**: la caminata arrastraba el nombre a lo largo de la barra y **no se ponía roja con el asa
+viva**, porque `brandZonesFor` no ofrece sitio a una marca que no se ve; el gesto que sí escribía era el
+estirón del borde del nombre, que no pregunta por la marca y dejaba el lienzo sin documento. La caminata tira
+ahora de ese borde y espera dos fotogramas del estudio, para que el rojo sea su aserción y no un tiempo
+agotado.
+
+**Lo que corrió.** `pnpm test` 4 762 en verde, `test:invariants` 27, `test:a11y` 2 406, `lighthouse` 27,
+`audit:menus` 918 a cero, `size` dentro (el script 0,8 KB, sin cambio), y el e2e completo en local, solo y con
+`caffeinate -i`: 400 en verde y la de cuentas saltada, como siempre (pide `RETORIKA_E2E_ACCOUNT`). Ninguna
+caminata anterior ve la barra mínima: un sitio generado nace con cabecera.
+
+**Lo que deja.** La letra de la barra mínima en el teléfono es la de la marca (`size.body`); una ficha no
+enlaza con la anterior y la siguiente, ni con la lista que la contiene, solo con la primera página. Las
+dos cosas, nombradas en la ADR como lo que no decide.

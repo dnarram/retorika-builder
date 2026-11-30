@@ -94,11 +94,23 @@ html { --rb-ease: cubic-bezier(0.2, 0, 0, 1); --rb-fast: 200ms; --rb-base: 400ms
   .rb-section [role=button]:hover { transform: translateY(-1px); box-shadow: 0 8px 24px -16px var(--color-ink); }
 }
 
+.rb-header { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--space-md) var(--space-xl); padding: var(--space-md)
+    max(var(--space-xl), calc((100% - var(--rb-rail-l, 0px) - var(--rb-rail-r, 0px) - var(--rb-measure)) / 2));
+  background: var(--color-surface); border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent); line-height: 1.3; }
+.rb-brand { display: flex; align-items: center; gap: var(--space-sm); min-width: 0;
+  max-width: 100%; color: var(--color-ink); font-family: var(--font-heading);
+  font-size: var(--size-body); font-weight: 700; text-decoration: none; }
+.rb-brand-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 720px) {
   .rb-section { grid-template-columns: 1fr; padding: var(--space-lg); }
   .rb-section > * { grid-column: 1 / -1 !important; grid-row: auto !important; }
   .rb-section > img { order: -1; }
   .rb-panel { display: none; }
+}
+
+@media (max-width: 720px) {
+  .rb-header { gap: var(--space-sm); padding: var(--space-sm) var(--space-lg); }
 }
 </style>
 </head>
