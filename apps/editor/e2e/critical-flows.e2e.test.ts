@@ -7221,7 +7221,13 @@ describe("sprint 14 día 6 — enlazar, avisar y desenlazar", () => {
         nodes.map((node) => (node as HTMLElement).innerText.replace(/\s+/g, " ").trim()),
       );
 
-      await frame.locator('[data-section="sec-services"] li.rb-item h3').first().click();
+      // On the title's words, where a person presses: the heading's box is the card's whole width,
+      // and its middle is under the card's grip since the line's chrome grew to 24 px (sprint 42
+      // día 4) — the grip, the arrows and the cross take the right 111 px of the card's first line.
+      await frame
+        .locator('[data-section="sec-services"] li.rb-item h3')
+        .first()
+        .click({ position: { x: 12, y: 10 } });
       await frame.locator(".rb-toolbar").waitFor();
       // **Per section, and the words say so** — there is no per-card exit, by design.
       await expect(
@@ -7378,7 +7384,11 @@ describe("sprint 14 día 7 — el recorrido completo del sprint", () => {
       await expect(frame.locator('[data-preset="services"] li.rb-item')).toHaveCount(12);
 
       // ---- day 6: the exit is the section's, and the cards stay ----------------------------------
-      await frame.locator('[data-section="sec-services"] li.rb-item h3').first().click();
+      // On the title's words (sprint 42 día 4): the heading's middle is under the card's grip.
+      await frame
+        .locator('[data-section="sec-services"] li.rb-item h3')
+        .first()
+        .click({ position: { x: 12, y: 10 } });
       await frame.locator(".rb-toolbar").waitFor();
       await frame.getByRole("button", { name: "Quitar la lista de esta sección" }).click();
       await expect(walk.getByText("Guardado en este navegador")).toBeVisible();
