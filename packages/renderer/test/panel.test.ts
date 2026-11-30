@@ -121,7 +121,7 @@ describe("the panel behind text over an image", () => {
     );
   });
 
-  it("appears exactly in the three sections of the corpus where text overlaps an image", () => {
+  it("appears exactly in the five sections of the corpus where text overlaps an image", () => {
     const panels: string[] = [];
     for (const { name, document } of corpus) {
       const page = parse(render(document, "html").html);
@@ -144,6 +144,8 @@ describe("the panel behind text over an image", () => {
       "fondo-con-motivos/sec-cover-full",
       "hidden-and-embed/sec-cover",
       "image-background-full/sec-cover-full",
+      // `portada-segunda` (sprint 42 día 3) is the same cover standing second on its page.
+      "portada-segunda/sec-cover",
     ]);
   });
 
