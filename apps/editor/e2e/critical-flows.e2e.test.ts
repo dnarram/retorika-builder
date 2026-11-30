@@ -35193,21 +35193,28 @@ describe("sprint 42 día 2 — la ficha tiene vuelta, y en el lienzo su nombre n
       await expect(brand).toHaveText("Taberna del Puerto");
       await expect(brand).toHaveAttribute("href", "./index.html");
 
-      // **Not a grip** (ADR 0070 §5 is about the owner's brand): no open hand over it, and a press
-      // carried 120 px along the bar — past every threshold, over the bar's other places — writes
-      // nothing: no place, no size, no step of history.
+      // **Not a grip** (ADR 0070 §5 is about the owner's brand): no open hand over it, and the two
+      // gestures a brand answers to write nothing. Carried along the bar it had no place to settle
+      // already — `brandZonesFor` offers none to a brand that is not shown —, but **its name's right
+      // edge is the name's stretch**, which asks for no brand at all: pulled 80 px, it wrote a size
+      // that nothing on this bar draws. No place, no size, no step of history.
       expect(await brand.evaluate((el) => getComputedStyle(el).cursor)).not.toBe("grab");
       const serial = await editSerialOf(page);
-      const from = await pointIn(brand);
-      await page.mouse.move(from.x, from.y);
+      const name = brand.locator(".rb-brand-name");
+      const from = await pointIn(name, 1, 0.5);
+      await page.mouse.move(from.x - 2, from.y);
       await page.mouse.down();
-      for (let step = 1; step <= 12; step += 1) {
-        await page.mouse.move(from.x + step * 10, from.y, { steps: 2 });
+      for (let step = 1; step <= 16; step += 1) {
+        await page.mouse.move(from.x - 2 + step * 5, from.y + step * 2, { steps: 2 });
         await page.waitForTimeout(16);
       }
       await page.mouse.up();
-      await frameMotionSettled(frame);
-      expect(await editSerialOf(page), "a drag of the minimal bar's name is no edit").toBe(serial);
+      // Two frames of the studio, not the canvas's own settling: with the stretch live, the frame
+      // was left with no document to wait on, and the walk read that as a timeout.
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+      expect(await editSerialOf(page), "a pull on the minimal bar's name is no edit").toBe(serial);
       expect(await storedSession(page)).not.toContain('"header"');
       await expect(frame.locator("main")).toHaveAttribute("data-page", "page-ficha-carta");
 
