@@ -35247,3 +35247,152 @@ describe("sprint 42 día 2 — la ficha tiene vuelta, y en el lienzo su nombre n
     }
   }, 180_000);
 });
+
+/**
+ * **Sprint 42 día 3 — «Mover sección» y «Mover barra», Esc en el raíl fijo, la portada y el pie se
+ * mueven como los demás** (David's answers 5 and 6; ADR 0087's note, ADR 0071's note). The cover has
+ * a grip now and goes under «Qué ponemos» by it; the help line says where to let go while the hand
+ * holds, and «Sección movida» once it lets go; Escape leaves the section where it was with the
+ * keyboard outside the canvas; Escape closes a fixed-rail panel and lands on its button, on a radio of
+ * «Menú» too; and on a phone's window the sheet closes the same way.
+ */
+describe("sprint 42 día 3 — «Mover sección», Esc en el raíl fijo, la portada se mueve como los demás", () => {
+  const order = (frame: FrameLocator) =>
+    frame
+      .locator("[data-section]")
+      .evaluateAll((sections) => sections.map((s) => s.getAttribute("data-section") ?? ""));
+
+  it("la portada baja por su asa y «Deshacer» la devuelve; la línea de ayuda durante y al soltar; Esc con el foco en «Páginas» no escribe; Esc cierra «Páginas» y un radio de «Menú»", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await intoTheCanvas(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      const before = await order(frame);
+      expect(before[0]).toBe("sec-cover");
+      expect(before[1]).toBe("sec-services");
+      const quiet = page.getByTestId("help-line-quiet");
+      const live = page.getByTestId("help-line-live");
+      const line = frame.locator(".rb-section-line");
+      const canvas = await page.locator(PREVIEW).first().boundingBox();
+      if (!canvas) throw new Error("no canvas");
+      const zoom = (await frameOnScreen(page)).zoom;
+      const onScreen = async (target: Locator, edge: "top" | "bottom") =>
+        canvas.y + (await target.evaluate((el, e) => el.getBoundingClientRect()[e], edge)) * zoom;
+
+      // 1. The cover has the grip, and it says what it moves: «Mover sección», never «Arrastrar».
+      const cover = frame.locator('[data-section="sec-cover"]');
+      await cover.click({ position: { x: 8, y: 8 } });
+      const grip = cover.locator(".rb-actions .rb-section-grip");
+      await expect(grip).toHaveCount(1);
+      await expect(grip).toHaveAttribute(
+        "aria-label",
+        "Mover esta sección a otro sitio de la página",
+      );
+      await expect(cover.locator(".rb-actions [data-action=carry]").locator("..")).toContainText(
+        "Mover sección",
+      );
+      await expect(frame.locator(".rb-actions")).not.toContainText("Arrastrar");
+
+      // 2. Held: the quiet child says where to let go, from the press. Carried under «Qué ponemos»:
+      //    the line stands on its bottom edge; let go, the cover is second — one step — and the live
+      //    child says «Sección movida» once. «Deshacer» puts it back.
+      const serial = await editSerialOf(page);
+      let hold = await pointIn(grip);
+      await page.mouse.move(hold.x, hold.y);
+      await page.mouse.down();
+      await expect(quiet).toHaveText("Suelta donde quieras que vaya · Esc: dejarla donde estaba");
+      const services = frame.locator('[data-section="sec-services"]');
+      // The gap under «Qué ponemos» is drawn at the top of the section below it (`sectionGapAt`).
+      const third = before[2];
+      if (!third) throw new Error("the generated site has fewer than three sections");
+      // The hand goes just under «Qué ponemos» — well inside the canvas, where it does not scroll
+      // on its own — and both edges are read after the move, since a carry may scroll the canvas.
+      await page.mouse.move(hold.x, (await onScreen(services, "bottom")) - 3, { steps: 12 });
+      await expect(cover).toHaveClass(/rb-section-lifted/);
+      await expect(line).toBeVisible();
+      const nextTop = await onScreen(frame.locator(`[data-section="${third}"]`), "top");
+      expect(
+        Math.abs((await onScreen(line, "top")) + 2 * zoom - nextTop),
+        `line ${await onScreen(line, "top")}, next section ${nextTop}`,
+      ).toBeLessThan(4);
+      await afterTheEdit(page, () => page.mouse.up());
+      expect(await order(frame)).toEqual(["sec-services", "sec-cover", ...before.slice(2)]);
+      expect(await editSerialOf(page)).toBe(serial + 1);
+      await expect(live).toHaveText("Sección movida");
+      await expect(quiet).not.toContainText("Suelta donde quieras");
+      await afterTheEdit(page, () =>
+        page.getByRole("button", { name: "Deshacer", exact: true }).click(),
+      );
+      expect(await order(frame)).toEqual(before);
+      const settled = await editSerialOf(page);
+
+      // 3. Escape with the keyboard outside the canvas: «Páginas» opened from the rail keeps the
+      //    focus on its button in the editor's document; a carry begun on the canvas and Escape
+      //    pressed there lets go writing nothing — the inventory found this failing.
+      await page.getByRole("button", { name: "Páginas", exact: true }).click();
+      const pagesPanel = page.getByRole("region", { name: "Páginas de tu web" });
+      await expect(pagesPanel).toBeVisible();
+      // The section chosen — its chrome drawn — and the keyboard put back on the panel: the grip's
+      // press keeps it there (`preventDefault`), so the Escape is typed in the editor's document.
+      await services.click({ position: { x: 8, y: 8 } });
+      await pagesPanel.getByRole("button").first().focus();
+      const servicesGrip = services.locator(".rb-actions .rb-section-grip");
+      hold = await pointIn(servicesGrip);
+      await page.mouse.move(hold.x, hold.y);
+      await page.mouse.down();
+      await page.mouse.move(hold.x, hold.y + 60, { steps: 8 });
+      await expect(line).toHaveCount(1);
+      expect((await here(page)).tag, "the keyboard is in the editor's document").toBe("BUTTON");
+      await page.keyboard.press("Escape");
+      await expect(line).toHaveCount(0);
+      await page.mouse.up();
+      await motionSettled(page);
+      expect(await order(frame)).toEqual(before);
+      expect(await editSerialOf(page)).toBe(settled);
+
+      // 4. Escape in «Páginas» (the fixed rail): the panel closes and the keyboard is on «Páginas».
+      const pages = page.getByRole("region", { name: "Páginas de tu web" });
+      await expect(pages).toBeVisible();
+      await pages.getByRole("button").first().focus();
+      await page.keyboard.press("Escape");
+      await expect(pages).toHaveCount(0);
+      let landed = await here(page);
+      expect([landed.tag, landed.text]).toEqual(["BUTTON", "Páginas"]);
+
+      // 5. Escape on a radio of «Menú» closes the panel: a segment is no field being written.
+      await page.keyboard.press("Enter");
+      await expect(pages).toBeVisible();
+      await page.getByRole("button", { name: "Menú", exact: true }).click();
+      const menu = page.getByRole("complementary", { name: "El menú de tu web" });
+      const align = menu.getByRole("radiogroup", { name: "Dónde van los enlaces" });
+      await align.scrollIntoViewIfNeeded();
+      await align.getByRole("radio").first().focus();
+      expect((await here(page)).type).toBe("radio");
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      landed = await here(page);
+      expect([landed.tag, landed.text]).toEqual(["BUTTON", "Menú"]);
+    } finally {
+      await context.close();
+    }
+  }, 300_000);
+
+  it("en la ventana de 390 × 844, Esc en la hoja de «Páginas» la cierra y el teclado vuelve a su botón", async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    try {
+      await intoTheCanvas(page);
+      await page.getByRole("button", { name: "Páginas", exact: true }).click();
+      const pages = page.getByRole("region", { name: "Páginas de tu web" });
+      await expect(pages).toBeVisible();
+      await pages.getByRole("button").first().focus();
+      await page.keyboard.press("Escape");
+      await expect(pages).toHaveCount(0);
+      const landed = await here(page);
+      expect([landed.tag, landed.text]).toEqual(["BUTTON", "Páginas"]);
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+});
