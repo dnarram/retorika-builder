@@ -30,6 +30,7 @@ import {
 } from "../src/editor/downloadGate.ts";
 import { NEARLY_PAST_THE_MEASURE } from "../src/editor/headerState.ts";
 import { countPhotos, type PhotoCounts } from "../src/editor/photoInventory.ts";
+import { headerOverPhoto, reviewTheme } from "../src/editor/styleReview.ts";
 
 /**
  * `downloadGateFor` — what pressing «Descargar» does, and `MAX_PHOTOS` — the number that used to
@@ -467,6 +468,44 @@ describe("the gate with a transparent bar over a photograph", () => {
       expect(gate.findings).toEqual([]);
       expect(gate.overPhoto).toEqual([overCover.pages[0]?.title]);
     }
+  });
+
+  it("says nothing when the cover stands second, and warns again the moment it is first (sprint 42 día 3)", () => {
+    // `portada-segunda`: «Qué hacemos» first, the cover with its photograph second, the footer in
+    // the middle — the order «Subir» and «Bajar» allowed and the carry is about to allow. The bar
+    // lies over the services' surface, a pair every palette is proved on, so there is nothing to
+    // warn about; the same document with the cover put back first warns, so the gate follows the
+    // order and not the page.
+    const second = withLiveLinks(
+      parseDocument(
+        JSON.parse(
+          readFileSync(
+            join(
+              import.meta.dirname,
+              "..",
+              "..",
+              "..",
+              "fixtures",
+              "documents",
+              "portada-segunda.json",
+            ),
+            "utf8",
+          ),
+        ),
+      ),
+    );
+    expect(second.header?.look?.background).toBe("transparent");
+    expect(headerOverPhoto(second)).toEqual([]);
+    expect(reviewTheme(second)).toEqual([]);
+    const gate = gateOf(second);
+    expect(gate.kind).not.toBe("lowContrast");
+    const [services, cover, ...rest] = second.pages[0]?.sections ?? [];
+    if (!services || !cover) throw new Error("the fixture lost its first two sections");
+    const coverFirst = parseDocument({
+      ...second,
+      pages: [{ ...second.pages[0], sections: [cover, services, ...rest] }],
+    });
+    expect(headerOverPhoto(coverFirst)).toEqual([second.pages[0]?.title]);
   });
 
   it("says nothing over an `image-right` cover, whose photograph is beside the words", () => {

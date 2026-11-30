@@ -72,6 +72,9 @@ export interface HelpLineState {
   dragRefused: boolean;
   /** «Estirando» (sprint 41 día 6): the chosen element's arrows change its size, until E or Escape. */
   stretching: boolean;
+  /** A section or a card held by its grip (sprint 42 día 3, ADR 0071's note): a pointer's gesture has
+   * its sentence while it lasts — where to let go, and that Escape leaves it where it was. */
+  carrying: "section" | "card" | null;
   keyboard: KeyboardPlace;
   /** A popup with a note of its own open over a section. */
   menuNote: "composition" | "escalate" | "escalateHeld" | null;
@@ -235,6 +238,10 @@ export function quietSays(state: HelpLineState): HelpLineSays {
   });
   if (state.dragRefused) return quiet(es["editor.drag.order"]);
   if (state.stretching) return quiet(es["editor.help.keys.stretch"]);
+  // A bound card held keeps its own sentence — in how many sections the order changes — below.
+  if (state.carrying === "section" || (state.carrying === "card" && !state.gripBound)) {
+    return quiet(es["editor.help.gesture.sectionCarry"]);
+  }
   // The keys of a control the focus is on — a section, the bar, its grip — before anything else;
   // the keys of a text being written *after* the bound sentence, because «si lo cambias, cambia en
   // todos» is what has to be read before the first keystroke, and the bar's badge already says it
@@ -304,6 +311,7 @@ export const HELP_AT_REST: HelpLineState = {
   photoError: null,
   dragRefused: false,
   stretching: false,
+  carrying: null,
   keyboard: null,
   menuNote: null,
   bound: null,

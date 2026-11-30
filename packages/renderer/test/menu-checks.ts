@@ -539,7 +539,11 @@ export async function checkCovers(page: Page): Promise<string[]> {
       }
     };
     probe(".rb-brand", "brand");
-    probe("main h1", "first heading");
+    // The first section's own heading, whatever its level: `main h1` assumed the cover opened the
+    // page, and with the cover second (sprint 42 día 3, `portada-segunda`) it probed a heading a
+    // screen below the bar — off-screen, so «nothing» lay over it. On every page whose cover is
+    // first the two selectors name the same element.
+    probe("main > .rb-section:first-child :is(h1, h2, h3)", "first heading");
     return out;
   });
 }

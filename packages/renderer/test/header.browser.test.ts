@@ -27,7 +27,7 @@ import { PHONE_BAR_MAX, SCROLLBAR_LANE } from "../src/header.ts";
 import { headerWidths, render, SHIPPABLE_FAMILIES } from "../src/index.ts";
 import { headerCase, openHtml } from "./browser-fixtures.ts";
 import { ASSETS_DIR, DOCUMENTS_DIR, loadCorpus } from "./corpus.ts";
-import { checkHoldsItsLines } from "./menu-checks.ts";
+import { checkCovers, checkHoldsItsLines } from "./menu-checks.ts";
 
 /**
  * **The header, in the browser that has to hold it** (ADR 0057).
@@ -2271,4 +2271,118 @@ describe("every page has a way back, and «Menú» takes a thumb (ADR 0088)", ()
       }
     });
   }
+});
+
+/**
+ * **The cover second under a transparent fixed bar, in Chromium** (sprint 42 día 3, David's adjustment
+ * 2): before the canvas's grip lets the cover and the footer move like any section, `portada-segunda`
+ * proves what rested on their places. The bar lies over «Qué hacemos» on `surface` — ink on surface,
+ * the pair every palette is proved on — and covers none of its words; axe finds nothing at any
+ * impact; fixed, it condenses to glass and the page moves exactly the scroll; the footer stands where
+ * the document put it. `cover-second.test.ts` holds the outline and the menu.
+ */
+describe("the cover second under a transparent fixed bar (sprint 42 día 3)", () => {
+  for (const [width, height] of [
+    [1280, 900],
+    [390, 844],
+    [320, 568],
+  ] as const) {
+    it(`lies over the first section's surface, covers no word, one h1, axe clean, at ${width}`, async () => {
+      const page = await open(fixture("portada-segunda"), width, height);
+      try {
+        expect(await checkCovers(page)).toEqual([]);
+        const m = await page.evaluate(() => {
+          const bar = document.querySelector<HTMLElement>("header.rb-header");
+          if (!bar) throw new Error("no bar");
+          const box = bar.getBoundingClientRect();
+          // What lies under the bar's centre, the bar itself stepped out of the way.
+          bar.style.pointerEvents = "none";
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          bar.style.pointerEvents = "";
+          const section = hit?.closest<HTMLElement>("[data-section]");
+          const main = document.querySelector("main");
+          return {
+            underBar: section?.dataset["section"] ?? null,
+            underBg: section ? getComputedStyle(section).backgroundColor : null,
+            bodyBg: getComputedStyle(document.body).backgroundColor,
+            brandColour: getComputedStyle(bar.querySelector(".rb-brand") as Element).color,
+            h1: document.querySelectorAll("h1").length,
+            firstId: (main?.firstElementChild as HTMLElement | null)?.dataset["section"],
+            mainChildren: [...(main?.children ?? [])].map((el) => el.tagName),
+            footers: document.querySelectorAll("footer").length,
+          };
+        });
+        expect(m.underBar, JSON.stringify(m)).toBe("sec-services");
+        // The section paints nothing of its own: what shows through the bar is the body's surface.
+        expect(m.underBg).toBe("rgba(0, 0, 0, 0)");
+        expect(m.bodyBg).toBe("rgb(255, 255, 255)");
+        expect(m.brandColour).toBe("rgb(15, 23, 42)");
+        expect(m.h1).toBe(1);
+        expect(m.firstId).toBe("sec-services");
+        expect(m.mainChildren).toEqual(["SECTION", "SECTION", "FOOTER", "SECTION"]);
+        expect(m.footers).toBe(1);
+        const results = await new AxeBuilder({ page }).analyze();
+        expect(
+          results.violations.map(
+            (r) => `${r.impact}: ${r.id} @ ${r.nodes.map((n) => n.target.join(" ")).join(", ")}`,
+          ),
+        ).toEqual([]);
+      } finally {
+        await page.context().close();
+      }
+    });
+  }
+
+  it("fixed at 1280: condenses to glass over the first section and the page moves exactly −400", async () => {
+    const page = await open(fixture("portada-segunda"), 1280, 900, undefined, true);
+    try {
+      const before = await page.evaluate(() => {
+        const first = document.querySelector("main > .rb-section") as HTMLElement;
+        return { firstTop: first.getBoundingClientRect().top };
+      });
+      await page.mouse.wheel(0, 400);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400);
+      // The condensing is a transition under motion: polled until the bar says it has scrolled and
+      // its glass has arrived, rather than read at once.
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const bar = document.querySelector("header.rb-header") as HTMLElement;
+            return bar.hasAttribute("data-scrolled") && getComputedStyle(bar).backdropFilter;
+          }),
+        )
+        .toBe("blur(12px)");
+      // Read once the background's transition has ended, not at an interpolated `oklab(…)`: polled
+      // on the colour itself, since the bar's reading line is a scroll-driven animation that never
+      // finishes.
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              getComputedStyle(document.querySelector("header.rb-header") as Element)
+                .backgroundColor,
+          ),
+        )
+        .toMatch(/\/ 0\.88\)$/);
+      const after = await page.evaluate(() => {
+        const bar = document.querySelector("header.rb-header") as HTMLElement;
+        const first = document.querySelector("main > .rb-section") as HTMLElement;
+        const s = getComputedStyle(bar);
+        return {
+          position: s.position,
+          background: s.backgroundColor,
+          backdrop: s.backdropFilter,
+          scrolled: bar.hasAttribute("data-scrolled"),
+          firstTop: first.getBoundingClientRect().top,
+        };
+      });
+      expect(after.position).toBe("fixed");
+      expect(after.scrolled).toBe(true);
+      expect(after.background).toMatch(/\/ 0\.88\)$/);
+      expect(after.backdrop).toBe("blur(12px)");
+      expect(after.firstTop - before.firstTop).toBe(-400);
+    } finally {
+      await page.context().close();
+    }
+  });
 });

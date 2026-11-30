@@ -1151,7 +1151,14 @@ export function Editor({
   const [help, setHelp] = useState<
     Pick<
       HelpLineState,
-      "keyboard" | "menuNote" | "bound" | "gripBound" | "chosen" | "dragRefused" | "stretching"
+      | "keyboard"
+      | "menuNote"
+      | "bound"
+      | "gripBound"
+      | "chosen"
+      | "dragRefused"
+      | "stretching"
+      | "carrying"
     >
   >({
     keyboard: null,
@@ -1161,6 +1168,7 @@ export function Editor({
     chosen: null,
     dragRefused: false,
     stretching: false,
+    carrying: null,
   });
   const patchHelp = (patch: Partial<typeof help>) =>
     setHelp((current) => {
@@ -3395,18 +3403,21 @@ export function Editor({
      *
      * **A pointer's convenience, out of the keyboard's way**: `tabindex="-1"` and `aria-hidden`, so
      * every Tab count in the walks stays what it was, and the alternative WCAG 2.5.7 asks for is the
-     * two buttons it stands beside. Absent on the cover and the footer, which keep their places, and
-     * where there is no other gap to go to.
+     * two buttons it stands beside. **On the cover and the footer too** (sprint 42 día 3, David's
+     * answer 6: the grip allows what «Subir» and «Bajar» allow — ADR 0087's note): one rule, a page
+     * with two sections or more, and no gap the hand cannot reach. What rested on the cover's place
+     * was measured first (`portada-segunda`, `cover-second.test.ts`).
      */
     function sectionCarrier(host: HTMLElement, sectionId: string): HTMLElement | null {
+      // **Not in the mobile view** (sprint 42 día 3, measured): at 320 the cover's cluster held its
+      // seven verbs on one row with 304 px to spare, and the eighth wrapped it onto a second row that
+      // covered a hand-designed cover's headline — the full suite's sprint 24 walk found the headline
+      // under the chrome. The phone's view is for seeing the phone's page; «Subir» and «Bajar» move
+      // a section there, and the grip is the desktop pointer's convenience. Development's call,
+      // named in the PR for David to veto.
+      if (deviceNow.current === "mobile") return null;
       const found = findSection(docNow.current, sectionId);
-      if (!found) return null;
-      const kinds = found.page.sections.map((section) => section.preset.catalogId);
-      const own = found.section.preset.catalogId;
-      if (own === COVER_ID || own === FOOTER_ID) return null;
-      const ends = { coverFirst: kinds[0] === COVER_ID, footerLast: kinds.at(-1) === FOOTER_ID };
-      const movable = kinds.length - (ends.coverFirst ? 1 : 0) - (ends.footerLast ? 1 : 0);
-      if (movable < 2) return null;
+      if (!found || found.page.sections.length < 2) return null;
 
       const wrapper = action(
         "carry",
@@ -3441,7 +3452,7 @@ export function Editor({
           const box = section.getBoundingClientRect();
           return { id: section.dataset.section ?? "", top: box.top, bottom: box.bottom };
         });
-        const gap = sectionGapAt(boxes, held.y, ends);
+        const gap = sectionGapAt(boxes, held.y);
         held.drop = gap ? sectionDropIndex(held.index, gap) : null;
         if (!gap || held.drop === null) {
           held.line.hidden = true;
@@ -3474,12 +3485,17 @@ export function Editor({
         if (grip.hasPointerCapture(done.pointerId)) grip.releasePointerCapture(done.pointerId);
         win?.removeEventListener("scroll", onScroll);
         iframeDoc.removeEventListener("keydown", onKey, true);
+        window.removeEventListener("keydown", onKey, true);
         done.line?.remove();
         host.classList.remove("rb-section-lifted");
         iframeDoc.documentElement.classList.remove("rb-dragging");
+        iframeDoc.body.classList.remove("rb-carrying-section");
         flushQueuedPatch.current();
         if (write && done.dragging && done.drop !== null) {
           propsNow.current.onMoveSection(sectionId, done.drop);
+          // News the owner did not see coming in so many words — the order changed under the hand
+          // — so the live child says it once (ADR 0071's note, sprint 42 día 3).
+          announce(es["editor.help.sectionMoved"]);
         }
       };
       const onKey = (event: KeyboardEvent) => {
@@ -3505,6 +3521,9 @@ export function Editor({
           line: null,
           frame: 0,
         };
+        // From the press, not the first move: the help line says where to let go while the hand is
+        // on the grip (`watchCanvasHelp` reads the class).
+        iframeDoc.body.classList.add("rb-carrying-section");
       });
       grip.addEventListener("pointermove", (event) => {
         if (!held) return;
@@ -3522,7 +3541,11 @@ export function Editor({
           iframeDoc.body.appendChild(line);
           held.line = line;
           win?.addEventListener("scroll", onScroll);
+          // Escape wherever the keyboard is: in the canvas, or in the editor's own document — a
+          // panel left open, the rail — which a key pressed there never reaches the frame from
+          // (sprint 42 día 3; the inventory found Esc failing with the focus outside the canvas).
           iframeDoc.addEventListener("keydown", onKey, true);
+          window.addEventListener("keydown", onKey, true);
         }
         update();
         if (!held.frame && win) held.frame = win.requestAnimationFrame(scrollLoop);
@@ -3571,7 +3594,9 @@ export function Editor({
         es["editor.verb.grip"],
         "grip",
         false,
-        `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="1.7"/><circle cx="15" cy="5" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="19" r="1.7"/><circle cx="15" cy="19" r="1.7"/></svg>`,
+        // Four arrows (sprint 42 día 3, decision f): the bar goes to a corner, in any direction; the
+        // six dots are kept for what changes an order — a section, a card, a row of «Páginas».
+        `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>`,
         () => {
           if (justDragged) {
             justDragged = false;
@@ -4893,6 +4918,15 @@ export function Editor({
       }
     };
     button.addEventListener("click", (event) => event.stopPropagation());
+    // Escape while the pointer carries the card, wherever the keyboard is: in the canvas or in the
+    // editor's own document (sprint 42 día 3) — the button's own `keydown` below only hears it with
+    // the focus on the grip.
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !carrying) return;
+      event.preventDefault();
+      event.stopPropagation();
+      end(false);
+    };
     button.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
@@ -4901,6 +4935,9 @@ export function Editor({
       carrying = { target: indexNow() };
       grip.li.classList.add("rb-line-lifted");
       iframeDoc.documentElement.classList.add("rb-dragging");
+      iframeDoc.body.classList.add("rb-carrying-card");
+      iframeDoc.addEventListener("keydown", onEscape, true);
+      window.addEventListener("keydown", onEscape, true);
       hold(true);
     });
     button.addEventListener("pointermove", (event) => {
@@ -4915,6 +4952,9 @@ export function Editor({
       mark(null);
       grip.li.classList.remove("rb-line-lifted");
       iframeDoc.documentElement.classList.remove("rb-dragging");
+      iframeDoc.body.classList.remove("rb-carrying-card");
+      iframeDoc.removeEventListener("keydown", onEscape, true);
+      window.removeEventListener("keydown", onEscape, true);
       hold(false);
       flushQueuedPatch.current();
       if (write && done) move(done.target);
@@ -9804,6 +9844,12 @@ export function Editor({
         dragRefused: iframeDoc.querySelector(".rb-ghost-no") !== null,
         // On the body, which is what this watcher observes; the root's classes it does not see.
         stretching: iframeDoc.body.classList.contains("rb-key-stretching"),
+        // A grip held (sprint 42 día 3): the section's or a card's, from the press to the release.
+        carrying: iframeDoc.body.classList.contains("rb-carrying-section")
+          ? "section"
+          : iframeDoc.body.classList.contains("rb-carrying-card")
+            ? "card"
+            : null,
         bound: badge
           ? { places: Number(badge.dataset["places"] ?? "1"), list: badge.dataset["list"] ?? "" }
           : null,
@@ -10122,6 +10168,12 @@ export function Editor({
       // Dragged low in its section, a word under the row would be drawn past the section's own
       // edge, or over the top of the next one. `placeActions` decides the side; this draws it.
       `.rb-actions-low .rb-tip { top: auto; bottom: calc(100% + ${screenPx(6)}); }`,
+      // **The last word ends where its button ends** (sprint 42 día 3): the row's last verb is the
+      // bar's own grip, 24 px wide, and its word grew from «Mover» to «Mover barra». Centred under
+      // it at 320 the word ran 5 px past the section's edge in CI's letter (0 in this machine's) —
+      // the sprint 20 probe. Right-aligned to the grip it never passes the cluster's right, at
+      // either corner the bar sits in.
+      ".rb-verb:last-child .rb-tip { left: auto; right: 0; transform: none; }",
       /*
        * **Emphasis inside `@media (hover: hover)`, the rule direction set for the pills.** A touch
        * screen reports a permanent false hover on some engines and never hovers on others, so it
