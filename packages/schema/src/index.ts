@@ -42,6 +42,10 @@ export {
 } from "./conversion.ts";
 export type { DeadDestination } from "./destinations.ts";
 export {
+  composeDestination,
+  type DestinationKind,
+  destinationKind,
+  destinationText,
   fixDestinations,
   hideLinks,
   hrefForPage,
@@ -71,6 +75,7 @@ export {
   collectionSchema,
   contentElementSchema,
   documentSchema,
+  EXTERNAL_HREF,
   FINE_COLUMNS,
   FINE_PER_COLUMN,
   FORBIDDEN_DOCUMENT_KEYS,

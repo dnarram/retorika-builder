@@ -87,6 +87,87 @@ export function normaliseDestination(raw: string): string | null {
 }
 
 /**
+ * **The five things a button can lead to outside the site, and one more** (ADR 0089, sprint 42 día
+ * 6): what «Campos» offers as its «Lleva a» — a call, a WhatsApp chat, an SMS, an e-mail, a web
+ * page elsewhere — and `other` for whatever is none of them: a section or a page of this site, which
+ * the canvas's bar chooses, or something the schema cannot read. Read from the href alone, so a saved
+ * link opens on its own option.
+ */
+export type DestinationKind = "phone" | "whatsapp" | "sms" | "email" | "external" | "other";
+
+const WHATSAPP = /^https:\/\/wa\.me\/(\d+)\/?$/i;
+
+export function destinationKind(href: string): DestinationKind {
+  const text = href.trim();
+  if (/^tel:/i.test(text)) return "phone";
+  if (/^sms:/i.test(text)) return "sms";
+  if (/^mailto:/i.test(text)) return "email";
+  if (WHATSAPP.test(text)) return "whatsapp";
+  if (/^https?:\/\//i.test(text)) return "external";
+  return "other";
+}
+
+/** What the box of that option shows for a saved href: the number, the address, the web. */
+export function destinationText(href: string): string {
+  const text = href.trim();
+  switch (destinationKind(text)) {
+    case "phone":
+    case "sms":
+    case "email":
+      return text.slice(text.indexOf(":") + 1);
+    case "whatsapp":
+      return `+${WHATSAPP.exec(text)?.[1] ?? ""}`;
+    default:
+      return text;
+  }
+}
+
+/**
+ * The href an option writes from what was typed in its box. Spaces, dots, dashes and brackets in a
+ * number go; a call and an SMS keep the number as written (no country is invented, as day 1 does
+ * for a call). **WhatsApp needs the country** — `wa.me` takes nothing else — so a nine-digit number
+ * written without one is a Spanish number, which is who this product is for: «612 345 678» →
+ * `https://wa.me/34612345678`; `+` or `00` before a number says its own country. A web address
+ * without its scheme gets `https://`. Empty in, empty out: a cleared box is a button that leads
+ * nowhere, which «Campos» then says in red, as it does today.
+ *
+ * **What does not fit the option is kept as typed, never dressed as it**: «#nada» in the phone's box
+ * is not `tel:#nada` — which the closed list of day 1 would call alive, a scheme with something after
+ * it — but «#nada», which that list calls dead and the download stops. And a web box given a phone
+ * or an address reads it as day 1's normaliser does (`tel:`, `mailto:`), so the panel can move the
+ * select to what was really written.
+ */
+export function composeDestination(kind: Exclude<DestinationKind, "other">, typed: string): string {
+  const text = typed.trim();
+  if (text === "") return "";
+  const number = text.replace(/[\s().-]/g, "");
+  const isNumber = /^\+?\d{6,15}$/.test(number);
+  switch (kind) {
+    case "phone":
+      return isNumber ? `tel:${number}` : text;
+    case "sms":
+      return isNumber ? `sms:${number}` : text;
+    case "email": {
+      const address = text.replace(/^mailto:/i, "");
+      return /^[^\s@/]+@[^\s@/]+\.[^\s@/.]+$/.test(address) ? `mailto:${address}` : text;
+    }
+    case "whatsapp": {
+      if (!isNumber) return text;
+      const international = number.startsWith("+")
+        ? number.slice(1)
+        : number.startsWith("00")
+          ? number.slice(2)
+          : /^\d{9}$/.test(number)
+            ? `34${number}`
+            : number;
+      return `https://wa.me/${international.replace(/\D/g, "")}`;
+    }
+    case "external":
+      return /^https?:\/\//i.test(text) ? text : (normaliseDestination(text) ?? text);
+  }
+}
+
+/**
  * A link from one published page to another: `./precios.html`, optionally with a fragment.
  *
  * The shape is not ours to widen — `docs/tasks/publisher.md` calls the bundle layout "decided — do

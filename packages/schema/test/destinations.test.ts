@@ -3,6 +3,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  composeDestination,
+  destinationKind,
+  destinationText,
   fixDestinations,
   hideLinks,
   listAnchorsTo,
@@ -625,5 +628,53 @@ describe("a page per entry (ADR 0040)", () => {
   it("lists links into any of its entries as links to the page, before it is deleted", () => {
     expect(listLinksTo(withEntryPage("./mecanica.html"), "page-ficha-servicios")).toHaveLength(1);
     expect(listLinksTo(withEntryPage("./otra.html"), "page-ficha-servicios")).toHaveLength(0);
+  });
+});
+
+describe("the five destinations of «Campos» (sprint 42 día 6, ADR 0089)", () => {
+  it("reads which option a saved href is", () => {
+    expect(destinationKind("tel:+34612345678")).toBe("phone");
+    expect(destinationKind("https://wa.me/34612345678")).toBe("whatsapp");
+    expect(destinationKind("sms:612345678")).toBe("sms");
+    expect(destinationKind("mailto:hola@ejemplo.es")).toBe("email");
+    expect(destinationKind("https://reservas.example.com")).toBe("external");
+    expect(destinationKind("http://reservas.example.com")).toBe("external");
+    for (const other of ["#sec-contact", "./carta.html", "", "612 345 678", "geo:36.7,-5.1"]) {
+      expect(destinationKind(other), other).toBe("other");
+    }
+  });
+
+  it("composes each from what is typed in its box, and back", () => {
+    expect(composeDestination("phone", "612 345 678")).toBe("tel:612345678");
+    expect(composeDestination("sms", "+34 612-345-678")).toBe("sms:+34612345678");
+    expect(composeDestination("email", "hola@ejemplo.es")).toBe("mailto:hola@ejemplo.es");
+    expect(composeDestination("external", "reservas.example.com")).toBe(
+      "https://reservas.example.com",
+    );
+    expect(composeDestination("external", "http://x.example")).toBe("http://x.example");
+    expect(composeDestination("phone", "  ")).toBe("");
+    // What does not fit is kept as typed — dead, and stopped by the download — never dressed as it.
+    expect(composeDestination("phone", "#nada")).toBe("#nada");
+    expect(composeDestination("whatsapp", "mi número")).toBe("mi número");
+    expect(composeDestination("email", "hola")).toBe("hola");
+    // A web box given a phone or an address reads it as day 1 does.
+    expect(composeDestination("external", "612 345 678")).toBe("tel:612345678");
+    expect(composeDestination("external", "hola@ejemplo.es")).toBe("mailto:hola@ejemplo.es");
+    expect(composeDestination("external", "no es nada")).toBe("no es nada");
+    for (const href of ["tel:612345678", "sms:+34612345678", "mailto:hola@ejemplo.es"]) {
+      const kind = destinationKind(href);
+      if (kind === "other") throw new Error(href);
+      expect(composeDestination(kind, destinationText(href)), href).toBe(href);
+    }
+  });
+
+  it("gives WhatsApp its country: a bare nine-digit number is Spanish, + and 00 say their own", () => {
+    expect(composeDestination("whatsapp", "612 345 678")).toBe("https://wa.me/34612345678");
+    expect(composeDestination("whatsapp", "+351 912 345 678")).toBe("https://wa.me/351912345678");
+    expect(composeDestination("whatsapp", "0033 6 12 34 56 78")).toBe("https://wa.me/33612345678");
+    expect(destinationText("https://wa.me/34612345678")).toBe("+34612345678");
+    expect(composeDestination("whatsapp", destinationText("https://wa.me/34612345678"))).toBe(
+      "https://wa.me/34612345678",
+    );
   });
 });
