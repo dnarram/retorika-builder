@@ -8921,7 +8921,12 @@ describe("sprint 39 día 1 — la puerta del interruptor", () => {
       await frame.getByRole("button", { name: /Campos de esta sección/ }).click();
       const drawer = visitor.getByRole("complementary", { name: "Portada" });
       await expect(drawer).toContainText("Es la portada.");
-      await expect(drawer.locator('input[type="checkbox"]')).toHaveCount(0);
+      // No menu switch: the drawer's only checkbox since sprint 42 día 6 is a link's «Abrir en una
+      // pestaña nueva» (ADR 0089), which is not the menu's.
+      await expect(drawer.getByRole("checkbox")).toHaveCount(1);
+      await expect(
+        drawer.getByRole("checkbox", { name: "Abrir en una pestaña nueva" }),
+      ).toHaveCount(1);
       await drawer.getByRole("button", { name: "Ver «Portada» en «Menú»" }).click();
       const coverRow = menu.locator('li[data-menu-row="section:sec-cover"]');
       await expect(coverRow).toBeFocused();
