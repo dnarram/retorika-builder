@@ -77,8 +77,9 @@ function urlAttributes(html: string): { name: "href" | "src"; value: string }[] 
 }
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
-/** Outbound navigation that works identically from file:// and from a server. */
-const OUTBOUND_SCHEMES = ["https:", "mailto:", "tel:"];
+/** Outbound navigation that works identically from file:// and from a server. `sms:` since sprint
+ * 42 día 6 (ADR 0089): the phone's messages, handed to the device like `tel:`. WhatsApp is `https:`. */
+const OUTBOUND_SCHEMES = ["https:", "mailto:", "tel:", "sms:"];
 const INTERNAL_PAGE = /^\.\/([a-z0-9][a-z0-9-]*\.html)(#.*)?$/;
 
 /** Every broken promise in one page, as readable strings; empty means double-click safe. */

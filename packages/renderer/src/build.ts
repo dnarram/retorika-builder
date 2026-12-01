@@ -31,6 +31,7 @@ import { fillVars } from "./fill.ts";
 import { fontFaceCss } from "./fonts.ts";
 import { headerCss, headerDrawn, headerMobileCss, headerNodes } from "./header.ts";
 import { h1SectionIds } from "./headings.ts";
+import es from "./locales/es.json" with { type: "json" };
 import { commentNode, element, inlineElement, type RenderNode } from "./nodes.ts";
 import type { ResolvedRenderOptions } from "./options.ts";
 import { textElement } from "./runs.ts";
@@ -341,7 +342,24 @@ function elementNode(
     case "link":
       return textElement(
         "a",
-        { ...base, href: safeUrl(value.href), ...(el.role === "button" ? { role: "button" } : {}) },
+        {
+          ...base,
+          href: safeUrl(value.href),
+          ...(el.role === "button" ? { role: "button" } : {}),
+          // **A new tab, and the visitor told** (ADR 0089, sprint 42 día 6): `noopener` so the page
+          // opened cannot reach back into this one, and the words said to whoever cannot see the
+          // tab appear. As an `aria-label` that begins with the visible words (WCAG 2.5.3) and not
+          // a hidden `<span>`, for the reason the avance's link gives below: the canvas edits a
+          // link by its `textContent`, and a hidden child would be swallowed into the stored words.
+          // Absent `target`, not a byte of the link changes.
+          ...(value.target === "blank"
+            ? {
+                target: "_blank",
+                rel: "noopener",
+                "aria-label": `${value.text} ${es["link.newTab"]}`,
+              }
+            : {}),
+        },
         value.text,
         // ADR 0027 §6: the schema allows marks on a link's text, so the renderer splits it the same
         // way as any other. **One path through the code that escapes a string in pieces** is the
