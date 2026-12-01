@@ -35334,14 +35334,33 @@ describe("sprint 42 día 3 — «Mover sección», Esc en el raíl fijo, la port
       if (!third) throw new Error("the generated site has fewer than three sections");
       // The hand goes just under «Qué ponemos» — well inside the canvas, where it does not scroll
       // on its own — and both edges are read after the move, since a carry may scroll the canvas.
-      await page.mouse.move(hold.x, (await onScreen(services, "bottom")) - 3, { steps: 12 });
+      const target = (await onScreen(services, "bottom")) - 3;
+      await page.mouse.move(hold.x, target, { steps: 12 });
       await expect(cover).toHaveClass(/rb-section-lifted/);
       await expect(line).toBeVisible();
-      const nextTop = await onScreen(frame.locator(`[data-section="${third}"]`), "top");
-      expect(
-        Math.abs((await onScreen(line, "top")) + 2 * zoom - nextTop),
-        `line ${await onScreen(line, "top")}, next section ${nextTop}`,
-      ).toBeLessThan(4);
+      // The line and the section read **in one frame**, and after one more move of the hand: CI's
+      // slower machine read them in two awaits with the layout settling between them (18 px apart
+      // twice). The line follows the hand and the scroll; a hand that has stopped is a hand that
+      // moves a pixel again, which is what a person's does.
+      const gapAgainst = () =>
+        frame.locator("body").evaluate((body, next) => {
+          const lineEl = body.querySelector(".rb-section-line");
+          const nextEl = body.querySelector(`[data-section="${next}"]`);
+          if (!lineEl || !nextEl) return Number.POSITIVE_INFINITY;
+          const zoom =
+            Number.parseFloat(
+              getComputedStyle(document.documentElement).getPropertyValue("--rb-zoom"),
+            ) || 1;
+          return (
+            Math.abs(
+              lineEl.getBoundingClientRect().top + 2 / zoom - nextEl.getBoundingClientRect().top,
+            ) * zoom
+          );
+        }, third);
+      await page.mouse.move(hold.x, target + 1, { steps: 2 });
+      await expect
+        .poll(gapAgainst, { message: "the line stands on the next section's top" })
+        .toBeLessThan(4);
       await afterTheEdit(page, () => page.mouse.up());
       expect(await order(frame)).toEqual(["sec-services", "sec-cover", ...before.slice(2)]);
       expect(await editSerialOf(page)).toBe(serial + 1);
