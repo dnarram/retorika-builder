@@ -35568,6 +35568,18 @@ describe("sprint 42 día 4 — el cromo de línea para el dedo, «Fotos» lleva 
       expect(await scrollY()).toBeGreaterThan(0);
       // A card's photograph is not chosen on the canvas; its section is.
       await expect(second).not.toHaveClass(/rb-chosen/);
+      // **The grip is over the «Foto de ejemplo» badge**, its whole box and not just its middle: at
+      // 24 px the two overlap, and in CI's wider letter the badge took the press (sprint 42 día 4).
+      const covered = await gallery.evaluate((sec) =>
+        [...sec.querySelectorAll(".rb-list > [data-item]")].flatMap((li) => {
+          const grip = li.querySelector(".rb-line-grip");
+          if (!grip) return [];
+          const g = grip.getBoundingClientRect();
+          const hit = document.elementFromPoint(g.left + 3, g.top + g.height / 2);
+          return hit && grip.contains(hit) ? [] : [`${(hit as HTMLElement | null)?.className}`];
+        }),
+      );
+      expect(covered, "something lies over a card's grip").toEqual([]);
 
       // The cover's own photograph: the canvas goes back up and the photograph itself is chosen.
       await panel

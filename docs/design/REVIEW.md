@@ -12244,3 +12244,10 @@ desde la derecha) cae en ese centro en una tarjeta estrecha. Una persona pulsa l
 izquierda: las dos pulsaciones de esa caminata pasan a la palabra, y las 20 caminatas del sprint 14 en verde.
 **Lo que deja**: el cromo ocupa ahora los 111 px de la derecha de la primera línea de una tarjeta (antes 95);
 un título largo en una tarjeta estrecha queda bajo él con el ratón encima.
+**En CI, una roja más, también del día**: la caminata del sprint 41 día 8 cogía la tercera foto de la galería
+por su asa y no movía nada. La etiqueta «Foto de ejemplo» (`z-index: 6`, 144 px desde la esquina izquierda de
+la foto) y el asa a 24 px (de 87 a 111 px desde la derecha de una tarjeta de 284) se pisan 14 px; aquí el
+centro del asa se libraba por un píxel, con la letra de Linux la etiqueta lo tapaba y la pulsación caía en
+ella. El cromo de línea va ahora sobre la etiqueta (`z-index: 7`), como el grupo de verbos de la sección; la
+caminata de «Fotos» comprueba que bajo el borde izquierdo de cada asa de la galería está el asa (roja sin el
+arreglo).

@@ -10620,6 +10620,12 @@ export function Editor({
       // The card's grip (sprint 41 día 8): left of the two arrows, the same chrome, and the cursor
       // that says it is carried. The card it is held over is outlined; the one carried is lifted.
       `.rb-line-grip { right: ${screenPx(LINE_STEP * 3)}; cursor: grab; touch-action: none; }`,
+      // **Over the «Foto de ejemplo» badge** (sprint 42 día 4, measured): the badge stands at the
+      // photograph's top-left at `z-index: 6` and is 144 px wide; at 24 px the grip starts 111 px
+      // from a 284 px card's right, so the two overlap — by 14 px here, enough to cover the grip's
+      // centre in CI's wider letter, where the press landed on the badge and nothing was carried.
+      // The control somebody reaches for wins over the standing label, as the section's verbs do.
+      ".rb-line-remove, .rb-line-move { z-index: 7; }",
       // **A finger has no hover** (sprint 42 día 4, decision g): on a coarse pointer the line's
       // chrome is always drawn — whole over the chosen section's cards, at 60 % over the rest, so
       // the words of a page full of cards are not buried under crosses. Before, the dedo saw
