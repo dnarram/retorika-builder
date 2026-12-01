@@ -153,3 +153,13 @@ export const VERB_SCALE = {
    */
   grip: 24,
 } as const;
+
+/**
+ * **A line's own chrome — «Quitar», the two arrows, the card's grip** (sprint 42 día 4): 24 screen
+ * pixels each, the WCAG 2.5.8 minimum, where they were 20 and only drawn under a hovering mouse. A
+ * finger has no hover, so on a coarse pointer they are always drawn (`Editor.tsx`, decision g).
+ * `LINE_STEP` is one button and the 5 px between two: the cross at 0, the arrows at 29 and 58, the
+ * grip at 87 from the line's right.
+ */
+export const LINE_CHROME = 24;
+export const LINE_STEP = LINE_CHROME + 5;

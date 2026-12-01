@@ -12207,3 +12207,47 @@ de coger. Las seis caminatas afectadas, en verde en local.
 **Lo que deja.** La foto de la portada perezosa con la portada segunda, nombrada arriba; la hoja del
 móvil se midió a 390 × 844 con el ratón, el dedo real es la gira del cierre; y un `select` conserva su Esc
 (un Esc no hace dos cosas), que el plan no distinguía de un campo de texto y aquí se decide así.
+
+### Día 4 — el dedo ve «antes», «después» y «Quitar»; «Fotos» lleva a la foto; una fila vaciada vuelve (PR de `fix/el-cromo-de-linea-para-el-dedo`, nota en ADR 0053)
+
+**Lo que el inventario encontró.** En el iPad, el cromo de una tarjeta («Quitar», las dos flechas y el asa)
+medía 20 px y solo se dibujaba con el ratón encima: el dedo no lo veía hasta haber tocado ya la tarjeta. Una
+fila de «Fotos» con la foto en la página abierta no hacía nada: cambiaba a la página en la que ya estaba y
+recordaba la sección sin llevar el lienzo a ella. Y un subtítulo vaciado en «Campos» y escrito de nuevo se
+quedaba oculto: la caja se leía vacía porque el elemento estaba oculto, y escribir en ella editaba el texto
+de un elemento que nadie veía.
+
+**Lo que hay ahora.** El cromo de línea mide **24 px de pantalla** (`LINE_CHROME`, `LINE_STEP` en
+`chromeScale.ts`; la cruz a 0, las flechas a 29 y 58, el asa a 87) y con un puntero grueso sin hover se
+dibuja siempre: entero sobre las tarjetas de la sección elegida y al 60 % sobre las demás (decisión *g*).
+«Fotos» lleva a su foto: en la página abierta elige la sección como «Ir a…», trae la foto al centro y, si
+es de la propia sección y no de una tarjeta, la elige también (una foto de tarjeta no se elige en el
+lienzo); en otra página la abre y baja a la sección. La fila cabe en una línea, con el estado y los verbos
+apilados a la derecha (backlog 38 §8). `FieldRow` gana `hidden` y una fila oculta en la que se escribe
+hace `fill`, que la muestra (decisión *h*): el verbo que ya usa una fila sin elemento.
+
+**Medido.** En un iPad emulado (1024 × 1366, toque): los botones de una tarjeta a 24 × 24 en pantalla y al
+60 % sin tocar nada, al 100 % tras elegir la sección con un toque, y «Quitar» quita la tarjeta con el dedo
+donde está dibujado. A 1280: el subtítulo vaciado desaparece del lienzo, escrito de nuevo vuelve con sus
+palabras; «Fotos» → «Foto 2» elige la galería y la trae a la vista sin elegir la foto de la tarjeta, y
+«Portada» vuelve arriba y elige la foto de la portada.
+
+**Pruebas.** `chromeScale.test.ts` (+2), `sectionFields.test.ts` (+1, y la fila oculta dice `hidden`),
+tres caminatas «sprint 42 día 4». **Saboteos**, tres rojos: `text` en vez de `fill` (la unitaria y la
+caminata: sigue oculto); opacidad 0 en grueso (el iPad); «Fotos» como antes (el lienzo no baja).
+
+**Lo que corrió.** `pnpm test` 4 792 en verde, `test:invariants` 27, `lint` y `typecheck` limpios; el día no toca el renderer,
+así que ni golden ni a11y. El e2e completo en local, solo y con `caffeinate -i`: 404 en verde, la de cuentas
+saltada, y **una roja que es consecuencia del día**: la caminata del sprint 14 día 7 pulsaba el centro de la
+caja del título de una tarjeta, y la caja ocupa toda la tarjeta; con el cromo a 24 px, el asa (de 87 a 111 px
+desde la derecha) cae en ese centro en una tarjeta estrecha. Una persona pulsa las palabras, que empiezan a la
+izquierda: las dos pulsaciones de esa caminata pasan a la palabra, y las 20 caminatas del sprint 14 en verde.
+**Lo que deja**: el cromo ocupa ahora los 111 px de la derecha de la primera línea de una tarjeta (antes 95);
+un título largo en una tarjeta estrecha queda bajo él con el ratón encima.
+**En CI, una roja más, también del día**: la caminata del sprint 41 día 8 cogía la tercera foto de la galería
+por su asa y no movía nada. La etiqueta «Foto de ejemplo» (`z-index: 6`, 144 px desde la esquina izquierda de
+la foto) y el asa a 24 px (de 87 a 111 px desde la derecha de una tarjeta de 284) se pisan 14 px; aquí el
+centro del asa se libraba por un píxel, con la letra de Linux la etiqueta lo tapaba y la pulsación caía en
+ella. El cromo de línea va ahora sobre la etiqueta (`z-index: 7`), como el grupo de verbos de la sección; la
+caminata de «Fotos» comprueba que bajo el borde izquierdo de cada asa de la galería está el asa (roja sin el
+arreglo).

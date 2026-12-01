@@ -134,6 +134,8 @@ import {
 import { CANVAS_STILLNESS } from "../editor/canvasStillness.ts";
 import {
   CHROME_SCALE,
+  LINE_CHROME,
+  LINE_STEP,
   PILL_REST_BORDER,
   screenIcon,
   screenPx,
@@ -227,7 +229,12 @@ import {
   patchCanvas,
   takeHistoryText,
 } from "../editor/patchCanvas.ts";
-import { countPhotos, listPhotos, type PhotoState } from "../editor/photoInventory.ts";
+import {
+  countPhotos,
+  listPhotos,
+  type PhotoEntry,
+  type PhotoState,
+} from "../editor/photoInventory.ts";
 import type { PreparedBackground } from "../editor/photos.ts";
 import { canvasHtml, withFontUrls, withPhotoUrls } from "../editor/previewDocument.ts";
 import { record, serialOf } from "../editor/probe.ts";
@@ -2396,6 +2403,33 @@ export function Editor({
     section.scrollIntoView({ block: "start" });
     chooseSectionNow.current(section);
     section.focus({ preventScroll: true });
+  }
+
+  /**
+   * **A row of «Fotos» goes to its photograph** (sprint 42 día 4). It used to change the page and
+   * remember the section, which did nothing at all when the photograph was on the page already open —
+   * the inventory's finding, pressed on «Foto 2» of the gallery. Now, on the open page: the section is
+   * chosen the way «Ir a…» and the radial rail choose one, the photograph is brought to the middle of
+   * the canvas, and a photograph of the section's own (not a card's, which the canvas never chooses) is
+   * chosen too, so the arrows and the hint are there for it. On another page the page opens and the
+   * section is chosen and scrolled to once it is drawn, as a menu link into another page does.
+   */
+  function goToPhoto(photo: Pick<PhotoEntry, "pageId" | "sectionId" | "elementId" | "itemNumber">) {
+    const current = pageIdNow.current ?? docNow.current.pages[0]?.id;
+    if (photo.pageId !== current) {
+      onSelectPage(docNow.current.pages[0]?.id === photo.pageId ? undefined : photo.pageId);
+      selectedSection.current = photo.sectionId;
+      scrollToSectionAfterPatch.current = photo.sectionId;
+      return;
+    }
+    chooseFromRail(photo.sectionId);
+    const live = liveDoc();
+    const image = live?.querySelector<HTMLElement>(
+      `[data-section="${CSS.escape(photo.sectionId)}"] [data-id="${CSS.escape(photo.elementId)}"]`,
+    );
+    if (!live || !image) return;
+    image.scrollIntoView({ block: "center" });
+    if (photo.itemNumber === undefined) markChosen(live, image);
   }
 
   function redrawChrome(iframeDoc: Document): number {
@@ -10564,7 +10598,7 @@ export function Editor({
       // On the line itself, and only visible while the pointer is over it: a cross on every row
       // at all times would draw the eye away from the words, which are the thing being written.
       ".rb-line { position: relative; }",
-      `.rb-line-remove { position: absolute; top: ${screenPx(2)}; right: 0; width: ${screenPx(20)}; height: ${screenPx(20)};`,
+      `.rb-line-remove { position: absolute; top: ${screenPx(2)}; right: 0; width: ${screenPx(LINE_CHROME)}; height: ${screenPx(LINE_CHROME)};`,
       "  display: flex; align-items: center; justify-content: center; background: #DC2626;",
       `  border: ${screenPx(2)} solid #FFFFFF; border-radius: ${screenPx(999)}; cursor: pointer; opacity: 0;`,
       `  box-shadow: 0 ${screenPx(2)} ${screenPx(6)} rgba(15,23,42,0.28); }`,
@@ -10572,20 +10606,33 @@ export function Editor({
       // The two arrows, in the same corner and on the same hover as the cross, to the left of it:
       // one cluster on a line rather than controls scattered around it. White on a light grey so
       // they read as chrome and not as part of the photograph underneath.
-      `.rb-line-move { position: absolute; top: ${screenPx(2)}; width: ${screenPx(20)}; height: ${screenPx(20)}; display: flex;`,
+      `.rb-line-move { position: absolute; top: ${screenPx(2)}; width: ${screenPx(LINE_CHROME)}; height: ${screenPx(LINE_CHROME)}; display: flex;`,
       "  align-items: center; justify-content: center; background: #FFFFFF;",
       `  border: ${screenPx(1)} solid #D5DEE9; border-radius: ${screenPx(999)}; cursor: pointer; opacity: 0;`,
       `  box-shadow: 0 ${screenPx(2)} ${screenPx(6)} rgba(15,23,42,0.18); }`,
-      // 20px wide each, 5px apart: the cross at 0, the second arrow at 25, the first at 50.
-      // Measured rather than eyeballed — the first spacing put them 3px and 5px apart, which looks
-      // like a mistake at this size even though nothing overlapped.
-      `.rb-line-up { right: ${screenPx(50)}; }`,
-      `.rb-line-down { right: ${screenPx(25)}; }`,
+      // 24px wide each since sprint 42 día 4 (WCAG 2.5.8; they were 20), 5px apart: the cross at 0,
+      // the second arrow at 29, the first at 58, the grip at 87. The 5 px were measured rather than
+      // eyeballed — the first spacing put them 3px and 5px apart, which looks like a mistake.
+      `.rb-line-up { right: ${screenPx(LINE_STEP * 2)}; }`,
+      `.rb-line-down { right: ${screenPx(LINE_STEP)}; }`,
       ".rb-line:hover .rb-line-move, .rb-line-move:focus { opacity: 1; }",
       ".rb-line-move:hover { border-color: #156FE7; background: #F2F7FE; }",
       // The card's grip (sprint 41 día 8): left of the two arrows, the same chrome, and the cursor
       // that says it is carried. The card it is held over is outlined; the one carried is lifted.
-      `.rb-line-grip { right: ${screenPx(75)}; cursor: grab; touch-action: none; }`,
+      `.rb-line-grip { right: ${screenPx(LINE_STEP * 3)}; cursor: grab; touch-action: none; }`,
+      // **Over the «Foto de ejemplo» badge** (sprint 42 día 4, measured): the badge stands at the
+      // photograph's top-left at `z-index: 6` and is 144 px wide; at 24 px the grip starts 111 px
+      // from a 284 px card's right, so the two overlap — by 14 px here, enough to cover the grip's
+      // centre in CI's wider letter, where the press landed on the badge and nothing was carried.
+      // The control somebody reaches for wins over the standing label, as the section's verbs do.
+      ".rb-line-remove, .rb-line-move { z-index: 7; }",
+      // **A finger has no hover** (sprint 42 día 4, decision g): on a coarse pointer the line's
+      // chrome is always drawn — whole over the chosen section's cards, at 60 % over the rest, so
+      // the words of a page full of cards are not buried under crosses. Before, the dedo saw
+      // nothing until it had already pressed the line, and «Quitar» was a guess.
+      "@media (hover: none) and (pointer: coarse) {",
+      "  .rb-line-remove, .rb-line-move { opacity: 0.6; }",
+      "  .rb-selected .rb-line-remove, .rb-selected .rb-line-move { opacity: 1; } }",
       `.rb-line-target { outline: ${screenPx(2)} dashed #156FE7; outline-offset: ${screenPx(2)}; }`,
       ".rb-line-lifted { opacity: 0.55; }",
 
@@ -11614,8 +11661,7 @@ export function Editor({
                 showRail("menu");
                 return;
               }
-              onSelectPage(doc.pages[0]?.id === photo.pageId ? undefined : photo.pageId);
-              selectedSection.current = photo.sectionId;
+              goToPhoto(photo);
             }}
             onClose={() => showRail("sections")}
           />

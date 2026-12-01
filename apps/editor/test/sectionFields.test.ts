@@ -123,6 +123,10 @@ describe("sectionFields", () => {
     const row = sectionFields(hidden, "sec-cover").find((candidate) => candidate.slot === "body");
     expect(row).toBeDefined();
     expect(row?.text).toBe("");
+    // Marked as hidden, so words typed into it fill it and show it again (sprint 42 día 4); the
+    // same row before it was emptied is not.
+    expect(row?.hidden).toBe(true);
+    expect(sectionFields(doc, "sec-cover").find((r) => r.slot === "body")?.hidden).toBe(false);
     // And it is the same row, not a new sibling offered beside the hidden one.
     expect(sectionFields(hidden, "sec-cover").filter((r) => r.slot === "body")).toHaveLength(1);
   });
@@ -238,6 +242,7 @@ describe("fieldValueFor — a destination typed without its scheme (sprint 42 d�
     label: "Botón",
     kind: "link",
     elementId: "el-cta",
+    hidden: false,
     text: "Llamar",
     href: "",
     required: false,
@@ -279,6 +284,7 @@ describe("fieldCommitFor — which of the three things a box's blur means", () =
     label: "Titular",
     kind: "text",
     elementId: "el-headline",
+    hidden: false,
     text: "pan y aceite",
     required: true,
     ...over,
@@ -293,6 +299,18 @@ describe("fieldCommitFor — which of the three things a box's blur means", () =
       href: "#contacto",
       ...over,
     });
+
+  it("a hidden field written into is filled, which shows it again (sprint 42 día 4)", () => {
+    // The subtitle emptied in «Campos» is hidden (rule 3), and its box reads empty. Typed back, a
+    // text edit would have changed the words of an element nobody sees; `fill` unhides it.
+    expect(fieldCommitFor(text({ hidden: true, text: "" }), "pan y aceite", "")).toEqual({
+      kind: "fill",
+    });
+    // A visible one keeps the text edit that carries its marks.
+    expect(fieldCommitFor(text({ hidden: false }), "pan, aceite y sal", "").kind).toBe("text");
+    // And a hidden one left empty stays cleared.
+    expect(fieldCommitFor(text({ hidden: true, text: "" }), "  ", "")).toEqual({ kind: "clear" });
+  });
 
   it("a words-only change is a text edit, which is what carries the marks over", () => {
     expect(fieldCommitFor(text(), "pan y aceite de oliva", "")).toEqual({

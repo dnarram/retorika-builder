@@ -7221,7 +7221,13 @@ describe("sprint 14 día 6 — enlazar, avisar y desenlazar", () => {
         nodes.map((node) => (node as HTMLElement).innerText.replace(/\s+/g, " ").trim()),
       );
 
-      await frame.locator('[data-section="sec-services"] li.rb-item h3').first().click();
+      // On the title's words, where a person presses: the heading's box is the card's whole width,
+      // and its middle is under the card's grip since the line's chrome grew to 24 px (sprint 42
+      // día 4) — the grip, the arrows and the cross take the right 111 px of the card's first line.
+      await frame
+        .locator('[data-section="sec-services"] li.rb-item h3')
+        .first()
+        .click({ position: { x: 12, y: 10 } });
       await frame.locator(".rb-toolbar").waitFor();
       // **Per section, and the words say so** — there is no per-card exit, by design.
       await expect(
@@ -7378,7 +7384,11 @@ describe("sprint 14 día 7 — el recorrido completo del sprint", () => {
       await expect(frame.locator('[data-preset="services"] li.rb-item')).toHaveCount(12);
 
       // ---- day 6: the exit is the section's, and the cards stay ----------------------------------
-      await frame.locator('[data-section="sec-services"] li.rb-item h3').first().click();
+      // On the title's words (sprint 42 día 4): the heading's middle is under the card's grip.
+      await frame
+        .locator('[data-section="sec-services"] li.rb-item h3')
+        .first()
+        .click({ position: { x: 12, y: 10 } });
       await frame.locator(".rb-toolbar").waitFor();
       await frame.getByRole("button", { name: "Quitar la lista de esta sección" }).click();
       await expect(walk.getByText("Guardado en este navegador")).toBeVisible();
@@ -35414,6 +35424,179 @@ describe("sprint 42 día 3 — «Mover sección», Esc en el raíl fijo, la port
       await expect(pages).toHaveCount(0);
       const landed = await here(page);
       expect([landed.tag, landed.text]).toEqual(["BUTTON", "Páginas"]);
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+});
+
+/**
+ * **Sprint 42 día 4 — el dedo ve «antes», «después» y «Quitar»; «Fotos» lleva a la foto; una fila
+ * vaciada vuelve.** Three findings of the sprint's inventory, each walked where it was found: on an
+ * iPad the line's chrome was invisible until the finger had already pressed; a row of «Fotos» on the
+ * open page did nothing; and a subtitle emptied in «Campos» and typed back stayed hidden.
+ */
+describe("sprint 42 día 4 — el cromo de línea para el dedo, «Fotos» lleva a la foto, una fila vaciada vuelve", () => {
+  it("en un iPad, los tres botones de una tarjeta se ven sin tocarla y «Quitar» se pulsa con el dedo", async () => {
+    const context = await browser.newContext({
+      viewport: { width: 1024, height: 1366 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await context.newPage();
+    try {
+      // Three services, so «Qué ponemos» has three cards: the site the plan's iPad walk reads.
+      await page.goto(QUESTIONNAIRE_URL, { waitUntil: "networkidle" });
+      await page.fill("#nombre", "Taberna Santo Domingo");
+      await page.getByRole("button", { name: "Siguiente" }).click();
+      await page.getByText("Restaurante y bar", { exact: true }).click();
+      await page.getByRole("button", { name: "Siguiente" }).click();
+      for (const service of ["Comidas", "Cenas", "Terraza"]) {
+        await page.getByText(service, { exact: true }).click();
+      }
+      await page.getByRole("button", { name: "Siguiente" }).click();
+      await page.fill("#direccion", "Cta. de Santo Domingo, 2, Ronda");
+      await page.getByRole("button", { name: "Siguiente" }).click();
+      await page.getByText("Que reserven", { exact: true }).click();
+      await page.fill("#enlace", "https://reservas.example.com/taberna");
+      await page.getByRole("button", { name: "Crear mi web" }).click();
+      await page.getByText("Ver a tamaño real →").first().click();
+      await sceneOver(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      await frame.locator('[data-section="sec-cover"]').waitFor();
+      expect(
+        await frame
+          .locator("body")
+          .evaluate(() => matchMedia("(hover: none) and (pointer: coarse)").matches),
+        "the emulated iPad is a coarse pointer with no hover",
+      ).toBe(true);
+      const cards = frame.locator('[data-section="sec-services"] [data-item]');
+      await expect(cards.first()).toBeVisible();
+      const count = await cards.count();
+      expect(count).toBeGreaterThan(1);
+      const card = cards.nth(1);
+      await card.scrollIntoViewIfNeeded();
+
+      // Untouched: the section is not chosen, and the chrome is drawn at 60 %, 24 px a button.
+      const chrome = async () =>
+        card.locator(".rb-line-remove, .rb-line-move").evaluateAll((buttons) =>
+          buttons.map((b) => {
+            const box = b.getBoundingClientRect();
+            return {
+              cls: b.className,
+              opacity: getComputedStyle(b).opacity,
+              w: box.width,
+              h: box.height,
+            };
+          }),
+        );
+      const rest = await chrome();
+      expect(rest.length, JSON.stringify(rest)).toBeGreaterThanOrEqual(3);
+      // 24 pixels of the screen: the frame is drawn at a zoom, and the chrome divides by it.
+      const zoom = (await frameOnScreen(page)).zoom;
+      for (const b of rest) {
+        expect(b.opacity, b.cls).toBe("0.6");
+        expect(Math.round(b.w * zoom), b.cls).toBe(24);
+        expect(Math.round(b.h * zoom), b.cls).toBe(24);
+      }
+
+      // The section chosen by a tap on its ground: whole.
+      const ground = await pointIn(frame.locator('[data-section="sec-services"]'), 0.5, 0.02);
+      await page.touchscreen.tap(ground.x, ground.y);
+      await expect(frame.locator('[data-section="sec-services"]')).toHaveClass(/rb-selected/);
+      await expect
+        .poll(async () => (await chrome()).map((b) => b.opacity))
+        .toEqual(rest.map(() => "1"));
+
+      // «Quitar» pressed by the finger, where it is drawn: one card fewer.
+      const remove = await pointIn(card.locator(".rb-line-remove"));
+      await afterTheEdit(page, () => page.touchscreen.tap(remove.x, remove.y));
+      await expect(cards).toHaveCount(count - 1);
+    } finally {
+      await context.close();
+    }
+  }, 240_000);
+
+  it("a 1280, el subtítulo vaciado en «Campos» y escrito de nuevo vuelve al lienzo con sus palabras", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await intoTheCanvas(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      const sub = frame.locator('[data-section="sec-cover"] [data-slot="subheadline"]');
+      await expect(sub).toBeVisible();
+
+      await frame.locator('[data-section="sec-cover"]').click({ position: { x: 8, y: 8 } });
+      await frame.getByRole("button", { name: "Campos de esta sección" }).click();
+      const box = page.getByLabel("Subtítulo");
+      await afterTheEdit(page, async () => {
+        await box.fill("");
+        await box.blur();
+      });
+      await expect(sub).toHaveCount(0);
+      await expect(box).toHaveValue("");
+
+      await afterTheEdit(page, async () => {
+        await box.fill("Cocina de mercado desde 1987");
+        await box.blur();
+      });
+      await expect(sub).toBeVisible();
+      await expect(sub).toHaveText("Cocina de mercado desde 1987");
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+
+  it("a 1280, «Fotos» → «Foto 2» lleva el lienzo a la galería y la elige; la portada elige su foto", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await intoTheCanvas(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      await waitForBankPhoto(frame);
+      const scrollY = () => frame.locator("body").evaluate(() => Math.round(window.scrollY));
+      expect(await scrollY()).toBe(0);
+      const gallery = frame.locator('[data-section="sec-gallery"]');
+      const inView = (target: Locator) =>
+        target.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return box.top >= 0 && box.bottom <= window.innerHeight;
+        });
+
+      await page.getByRole("button", { name: "Fotos", exact: true }).click();
+      const panel = page.getByRole("region", { name: "Fotos de tu web" });
+      await panel
+        .getByRole("button", { name: /^Foto 2 de/ })
+        .first()
+        .click();
+      await expect(gallery).toHaveClass(/rb-selected/);
+      const second = gallery.locator("img").nth(1);
+      await expect.poll(() => inView(second)).toBe(true);
+      expect(await scrollY()).toBeGreaterThan(0);
+      // A card's photograph is not chosen on the canvas; its section is.
+      await expect(second).not.toHaveClass(/rb-chosen/);
+      // **The grip is over the «Foto de ejemplo» badge**, its whole box and not just its middle: at
+      // 24 px the two overlap, and in CI's wider letter the badge took the press (sprint 42 día 4).
+      const covered = await gallery.evaluate((sec) =>
+        [...sec.querySelectorAll(".rb-list > [data-item]")].flatMap((li) => {
+          const grip = li.querySelector(".rb-line-grip");
+          if (!grip) return [];
+          const g = grip.getBoundingClientRect();
+          const hit = document.elementFromPoint(g.left + 3, g.top + g.height / 2);
+          return hit && grip.contains(hit) ? [] : [`${(hit as HTMLElement | null)?.className}`];
+        }),
+      );
+      expect(covered, "something lies over a card's grip").toEqual([]);
+
+      // The cover's own photograph: the canvas goes back up and the photograph itself is chosen.
+      await panel
+        .getByRole("button", { name: /^Portada/ })
+        .first()
+        .click();
+      const coverPhoto = frame.locator('[data-section="sec-cover"] [data-slot="image"]');
+      await expect(frame.locator('[data-section="sec-cover"]')).toHaveClass(/rb-selected/);
+      await expect(coverPhoto).toHaveClass(/rb-chosen/);
+      await expect.poll(() => inView(coverPhoto)).toBe(true);
     } finally {
       await context.close();
     }

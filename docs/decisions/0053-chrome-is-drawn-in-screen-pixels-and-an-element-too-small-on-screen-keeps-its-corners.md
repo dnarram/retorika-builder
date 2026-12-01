@@ -336,3 +336,13 @@ guarded. After the fix every one of the nine measures has `--rb-zoom` equal to t
 verb at 32 × 32 on screen.
 
 Nothing in `packages/` changes; the published page does not move by a byte.
+
+## Note — a line's chrome is 24 screen pixels, and a finger sees it (30 November 2026, sprint 42 día 4)
+
+A card's «Quitar», its two arrows and its grip were 20 screen pixels and drawn only under a hovering
+mouse: on an iPad they were not there until the finger had already pressed the card. They are now
+`LINE_CHROME` = 24 screen pixels (WCAG 2.5.8), 5 apart (`LINE_STEP` = 29), and on a coarse pointer with no
+hover they are always drawn — whole over the chosen section's cards, at 60 % over the rest (sprint 42's
+decision *g*: 44 px would cover a small card's photograph). Measured in an emulated iPad (1024 × 1366,
+touch): 24 × 24 on screen at the canvas's zoom, 0.6 untouched, 1 once the section is chosen by a tap, and
+«Quitar» removes the card by a tap where it is drawn. Sabotaged at opacity 0, the walk is red.
