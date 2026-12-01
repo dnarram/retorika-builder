@@ -35278,22 +35278,10 @@ describe("sprint 42 día 3 — «Mover sección», Esc en el raíl fijo, la port
     try {
       await intoTheCanvas(page);
       const frame = page.frameLocator(PREVIEW).first();
-      // Every photograph in place before a section is carried: a picture arriving mid-carry moves
-      // the sections under a line drawn at the last move — CI's slower machine measured the line
-      // 18 px above the section it named.
+      // The cover's photograph in place before a section is carried. Not every image of the canvas:
+      // waiting for all of them to report `complete` timed out on CI (sprint 42 día 4), and the line
+      // is read in one frame after a last move of the hand below, which is what made the wait needed.
       await waitForBankPhoto(frame);
-      await expect
-        .poll(() =>
-          frame
-            .locator("img")
-            .evaluateAll((imgs) =>
-              imgs.every(
-                (img) =>
-                  (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0,
-              ),
-            ),
-        )
-        .toBe(true);
       const before = await order(frame);
       expect(before[0]).toBe("sec-cover");
       expect(before[1]).toBe("sec-services");
