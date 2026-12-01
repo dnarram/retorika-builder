@@ -8,9 +8,11 @@ import {
   chosenHint,
   HELP_AT_REST,
   type HelpLineState,
+  type HelpNotice,
   helpLineFor,
   keysFor,
   liveSays,
+  namedLinksSentence,
   noticeText,
   quietSays,
 } from "../src/editor/helpLine.ts";
@@ -28,7 +30,42 @@ function at(patch: Partial<HelpLineState>): HelpLineState {
   return { ...HELP_AT_REST, ...patch };
 }
 
-const NOTICE = { sectionName: "Opiniones", brokenAnchors: 0, persistent: false };
+const NOTICE: HelpNotice = {
+  sectionName: "Opiniones",
+  links: [],
+  headerRemoved: false,
+  persistent: false,
+};
+
+describe("the buttons a delete leaves with nowhere to go, named (sprint 42 día 5)", () => {
+  const where = (n: number) => `«Botón ${n}» en Sección ${n}`;
+  const links = (count: number) => Array.from({ length: count }, (_, i) => where(i + 1));
+
+  it("names one, two, and the first two «y n más» from three, so seven is still one line", () => {
+    expect(namedLinksSentence([])).toBe("");
+    expect(namedLinksSentence(links(1))).toBe(
+      "«Botón 1» en Sección 1 llevaba aquí y ahora no lleva a ningún sitio.",
+    );
+    expect(namedLinksSentence(links(2))).toBe(
+      "«Botón 1» en Sección 1 y «Botón 2» en Sección 2 llevaban aquí y ahora no llevan a ningún sitio.",
+    );
+    expect(namedLinksSentence(links(3))).toBe(
+      "«Botón 1» en Sección 1, «Botón 2» en Sección 2 y 1 más llevaban aquí y ahora no llevan a ningún sitio.",
+    );
+    expect(namedLinksSentence(links(7))).toBe(
+      "«Botón 1» en Sección 1, «Botón 2» en Sección 2 y 5 más llevaban aquí y ahora no llevan a ningún sitio.",
+    );
+  });
+
+  it("offers «Quitar esos enlaces» beside «Deshacer» only while it names a button", () => {
+    const named = liveSays(at({ notice: { ...NOTICE, links: links(2) } }), 0);
+    expect(named.notice).toEqual({ dismiss: false, unlink: true });
+    expect(liveSays(at({ notice: NOTICE }), 0).notice).toEqual({ dismiss: false });
+    expect(liveSays(at({ notice: { ...NOTICE, headerRemoved: true } }), 0).notice).toEqual({
+      dismiss: false,
+    });
+  });
+});
 
 describe("a grip held says where to let go (sprint 42 día 3, ADR 0071's note)", () => {
   it("says the carry sentence for a section, from the press, over the keys of the place", () => {
@@ -277,10 +314,13 @@ describe("the live child, which says what nobody saw coming", () => {
   });
 
   it("adds the broken buttons to the notice, one or many", () => {
-    expect(noticeText({ ...NOTICE, brokenAnchors: 1 })).toContain(
-      "Un botón de tu web llevaba aquí",
+    expect(noticeText({ ...NOTICE, links: ["«Reservar» en Portada"] })).toBe(
+      "Has borrado la sección «Opiniones». «Reservar» en Portada llevaba aquí y ahora no lleva a ningún sitio.",
     );
-    expect(noticeText({ ...NOTICE, brokenAnchors: 3 })).toContain("3 botones de tu web");
+    // The header's button is said apart: the delete took it away, it does not lead nowhere.
+    expect(noticeText({ ...NOTICE, headerRemoved: true })).toBe(
+      "Has borrado la sección «Opiniones». El botón de la barra llevaba aquí y se ha quitado.",
+    );
   });
 
   it("lets a fresh announcement speak over the notice, and gives the notice back after its time", () => {

@@ -50,7 +50,13 @@ export type PanelHint = "pages" | "fields" | "menu";
 
 export interface HelpNotice {
   sectionName: string;
-  brokenAnchors: number;
+  /**
+   * The buttons that led to the deleted section and now lead nowhere, each already said as the
+   * owner reads it — «Reservar» en Portada — counted before the delete (sprint 42 día 5). The
+   * header's own button is not among them: the delete took it away, and `headerRemoved` says so.
+   */
+  links: readonly string[];
+  headerRemoved: boolean;
   persistent: boolean;
 }
 
@@ -105,8 +111,9 @@ export interface HelpLineSays {
   child: HelpChild;
   text: string;
   tone: "info" | "warn" | "error";
-  /** Drawn beside the text only for the delete notice: «Deshacer», and the cross if it stays. */
-  notice?: { dismiss: boolean };
+  /** Drawn beside the text only for the delete notice: «Deshacer», the cross if it stays, and
+   * «Quitar esos enlaces» while buttons it named still lead nowhere (sprint 42 día 5). */
+  notice?: { dismiss: boolean; unlink?: true };
   /** Drawn beside the quiet text only for an offer: a cross that answers it. */
   offer?: true;
 }
@@ -181,14 +188,41 @@ export function chosenHint(
     .join(" · ");
 }
 
+/**
+ * **The buttons named, for one, two, and «y n más» from three** (sprint 42 día 5): the first two
+ * by their words and their place, the rest counted, so a sentence about seven buttons is still one
+ * line. Shared by the delete notice and «Páginas»'s delete dialog, which say the same list.
+ */
+export function linkList(links: readonly string[]): string {
+  const [first, second] = links;
+  if (first === undefined) return "";
+  if (second === undefined) return first;
+  if (links.length === 2) {
+    return es["editor.toast.linkList.two"].replace("{first}", first).replace("{second}", second);
+  }
+  return es["editor.toast.linkList.more"]
+    .replace("{first}", first)
+    .replace("{second}", second)
+    .replace("{count}", String(links.length - 2));
+}
+
+/** The delete notice's sentence about them: empty for none, singular for one. */
+export function namedLinksSentence(links: readonly string[]): string {
+  if (links.length === 0) return "";
+  return es[
+    links.length === 1
+      ? "editor.toast.deletedAnchors.named.one"
+      : "editor.toast.deletedAnchors.named.many"
+  ].replace("{links}", linkList(links));
+}
+
 export function noticeText(notice: HelpNotice): string {
   const deleted = es["editor.toast.deleted"].replace("{name}", notice.sectionName);
-  if (notice.brokenAnchors === 0) return deleted;
-  const anchors =
-    notice.brokenAnchors === 1
-      ? es["editor.toast.deletedAnchors.one"]
-      : es["editor.toast.deletedAnchors.many"].replace("{count}", String(notice.brokenAnchors));
-  return `${deleted}. ${anchors}`;
+  const parts = [
+    namedLinksSentence(notice.links),
+    notice.headerRemoved ? es["editor.toast.headerActionRemoved"] : "",
+  ].filter((part) => part !== "");
+  return parts.length === 0 ? deleted : `${deleted}. ${parts.join(" ")}`;
 }
 
 /** The live child: what the person did not see coming, newest first. Empty when nothing is. */
@@ -202,7 +236,10 @@ export function liveSays(state: HelpLineState, now: number): HelpLineSays {
       child: "live",
       text: noticeText(state.notice),
       tone: "info",
-      notice: { dismiss: state.notice.persistent },
+      notice: {
+        dismiss: state.notice.persistent,
+        ...(state.notice.links.length > 0 ? { unlink: true as const } : {}),
+      },
     };
   }
   // The colours a late logo applied: the same shape as the delete notice — a sentence and «Deshacer»,

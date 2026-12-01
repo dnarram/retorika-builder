@@ -141,7 +141,11 @@ import {
   screenPx,
   VERB_SCALE,
 } from "../editor/chromeScale.ts";
-import { collectionCandidates, sectionDisplayName } from "../editor/collectionCandidates.ts";
+import {
+  collectionCandidates,
+  linkWhere,
+  sectionDisplayName,
+} from "../editor/collectionCandidates.ts";
 import { cornerMeaning } from "../editor/cornerMeaning.ts";
 import { delegate } from "../editor/delegate.ts";
 import type { SwitchNotice } from "../editor/designTools.ts";
@@ -358,9 +362,13 @@ const ARRIVES = "rb-arrives";
 export interface DeleteToast {
   sectionName: string;
   persistent: boolean;
-  /** How many visible buttons pointed at the deleted section by its anchor, counted before the
-   * delete. Zero for a section nothing linked to, which is every section until this sprint. */
-  brokenAnchors: number;
+  /**
+   * The visible buttons that pointed at the deleted section, read before the delete — each by its
+   * address, for «Quitar esos enlaces» to hide, and by the words the help line says it with
+   * (sprint 42 día 5). The header's button is not here: the delete took it away (`headerRemoved`).
+   */
+  links: readonly { sectionId: string; elementId: string; where: string }[];
+  headerRemoved: boolean;
   /**
    * Which page the section was on, and where among that page's sections — both read **before** the
    * delete, because afterwards there is nothing left to ask.
@@ -777,6 +785,7 @@ export function Editor({
   onSaveToAccount,
   toast,
   onDismissToast,
+  onUnlinkToast,
   onBack,
   onCanvasPainted,
   arrivedByScene = false,
@@ -1041,6 +1050,8 @@ export function Editor({
   onSaveToAccount?: (() => void) | undefined;
   toast: DeleteToast | null;
   onDismissToast: () => void;
+  /** «Quitar esos enlaces»: hides the buttons the toast names, one step (sprint 42 día 5). */
+  onUnlinkToast?: () => void;
   onBack: () => void;
   /**
    * **The canvas has painted** (sprint 36 día 4): called once, two frames after the canvas's first
@@ -2821,7 +2832,8 @@ export function Editor({
       notice: toast
         ? {
             sectionName: toast.sectionName,
-            brokenAnchors: toast.brokenAnchors,
+            links: toast.links.map((link) => link.where),
+            headerRemoved: toast.headerRemoved,
             persistent: toast.persistent,
           }
         : null,
@@ -11499,6 +11511,7 @@ export function Editor({
       helpLine={{
         ...helpSays,
         onUndo: undoFromHistory,
+        ...(onUnlinkToast ? { onUnlink: onUnlinkToast } : {}),
         onDismiss: onDismissToast,
         // The cross answers whichever offer the line is making.
         ...(helpSays.quiet.offer
@@ -11678,7 +11691,16 @@ export function Editor({
             onMoveSectionToPage={onMoveSectionToPage}
             onOpenMenuFor={(target) => openMenuPanelAt.current(target)}
             canFold={(id) => canFoldPage(doc, id)}
-            linksTo={(id) => listLinksTo(doc, id).length}
+            linksTo={(id) =>
+              listLinksTo(doc, id)
+                // Inside the page being deleted they go with it; only the others are left dead.
+                .filter((entry) => entry.pageId !== id || entry.sectionId === "header")
+                .map((entry) =>
+                  entry.sectionId === "header"
+                    ? es["editor.pages.headerAction"]
+                    : linkWhere(doc, entry),
+                )
+            }
             entryShown={entryShown}
             onPreviewEntry={(id, entryId) =>
               setEntryByPage((previous) => ({ ...previous, [id]: entryId }))

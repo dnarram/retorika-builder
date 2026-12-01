@@ -785,6 +785,45 @@ describe("insertSection", () => {
   });
 });
 
+describe("hideLinks — «Quitar esos enlaces» after a delete (sprint 42 día 5)", () => {
+  it("is one step of its own after the delete's, and two «Deshacer» give the button and the section back", () => {
+    const state = start();
+    const doc = state[0]?.present.document;
+    const cover = doc?.pages[0]?.sections.find((s) => s.id === "sec-cover");
+    const button = cover?.content.find((el) => el.slot === "primaryAction");
+    const target = doc?.pages[0]?.sections.find((s) => s.id !== "sec-cover");
+    if (!button || !target)
+      throw new Error("the generated site has no cover button or no second section");
+    const deleted = run(state, { type: "deleteSection", variant: 0, sectionId: target.id });
+    const hidden = run(deleted, {
+      type: "hideLinks",
+      variant: 0,
+      links: [{ sectionId: "sec-cover", elementId: button.id }],
+    });
+    const buttonOf = (h: Histories) =>
+      h[0]?.present.document.pages[0]?.sections
+        .find((s) => s.id === "sec-cover")
+        ?.content.find((el) => el.id === button.id);
+    expect(buttonOf(hidden)?.hidden).toBe(true);
+    expect(hidden[0]?.present.cause).toEqual({ type: "hideLinks" });
+    expect(hidden[0]?.past).toHaveLength((deleted[0]?.past.length ?? 0) + 1);
+    const once = run(hidden, { type: "undo", variant: 0 });
+    expect(buttonOf(once)?.hidden).toBe(false);
+    expect(once[0]?.present.document.pages[0]?.sections.some((s) => s.id === target.id)).toBe(
+      false,
+    );
+    const twice = run(once, { type: "undo", variant: 0 });
+    expect(twice[0]?.present.document.pages[0]?.sections.some((s) => s.id === target.id)).toBe(
+      true,
+    );
+  });
+
+  it("is no step at all when nothing is left to hide", () => {
+    const state = start();
+    expect(run(state, { type: "hideLinks", variant: 0, links: [] })).toBe(state);
+  });
+});
+
 describe("fixDestinations — «Arreglarlos» in the download gate (sprint 42 día 1)", () => {
   /** Variant 0 with the cover's button pointing where the owner typed it: a phone, no scheme. */
   function withTypedPhone(): Histories {

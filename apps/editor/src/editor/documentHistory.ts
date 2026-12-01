@@ -45,6 +45,7 @@ import {
   findSection,
   fixDestinations as fixDestinationsInDoc,
   flattenElements,
+  hideLinks,
   insertSection as insertSectionIntoDoc,
   type MeasuredBox,
   marksFor,
@@ -183,6 +184,9 @@ export type SnapshotCause =
   /** «Arreglarlos» in the download gate (sprint 42 día 1): hrefs across any number of sections,
    * so it names none — a content change nobody will ask a section of. */
   | { type: "fixDestinations" }
+  /** «Quitar esos enlaces» after a delete (sprint 42 día 5): buttons hidden across any number of
+   * sections and pages, so it names none, like `fixDestinations`. */
+  | { type: "hideLinks" }
   /**
    * One half of the site's letter chosen in the letter chooser (sprint 29 día 1). Names no section,
    * like `setTheme`, and unlike it names the half — because **a chooser session is one step**: the
@@ -377,6 +381,13 @@ export type HistoryAction =
        * every section at once, so one «Deshacer» gives every href back. */
       type: "fixDestinations";
       variant: number;
+    }
+  | {
+      /** «Quitar esos enlaces» (sprint 42 día 5, decision i): the buttons a delete left leading
+       * nowhere, hidden in **one** step of their own — the delete stays its own step before it. */
+      type: "hideLinks";
+      variant: number;
+      links: readonly { sectionId: string; elementId: string }[];
     }
   | {
       type: "setMobilePatch";
@@ -1662,6 +1673,11 @@ function apply(history: History, action: HistoryAction): History {
       const document = fixDestinationsInDoc(history.present.document);
       if (document === history.present.document) return history;
       return step(history, document, { type: "fixDestinations" });
+    }
+    case "hideLinks": {
+      const document = hideLinks(history.present.document, action.links);
+      if (document === history.present.document) return history;
+      return step(history, document, { type: "hideLinks" });
     }
     case "chooseFamily":
       return chooseFamily(history, action.key, action.theme);

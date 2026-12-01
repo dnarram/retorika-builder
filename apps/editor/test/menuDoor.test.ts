@@ -150,7 +150,7 @@ describe("«Páginas» reads the switch and opens the door, and draws no switch 
       onMoveSectionToPage: noop,
       onOpenMenuFor: noop,
       canFold: () => false,
-      linksTo: () => 0,
+      linksTo: () => [],
       entryShown: () => undefined,
       onPreviewEntry: noop,
       onClose: noop,
