@@ -35602,3 +35602,104 @@ describe("sprint 42 día 4 — el cromo de línea para el dedo, «Fotos» lleva 
     }
   }, 180_000);
 });
+
+/**
+ * **Sprint 42 día 5 — al borrar una sección, los botones que llevaban allí se nombran y se pueden
+ * quitar.** A site with «Qué ponemos» on a page of its own and the cover's button pointing at one of
+ * its sections across pages (`./que-ponemos.html#sec-services`): deleting that section names the
+ * cover's button in the help line; «Quitar esos enlaces» hides it in a step of its own; two
+ * «Deshacer» give back the button and the section, in that order.
+ */
+describe("sprint 42 día 5 — al borrar, los botones que llevaban allí se nombran y se quitan", () => {
+  it("borrar «Qué ponemos» en su página nombra el botón de la portada; «Quitar esos enlaces» lo oculta; dos «Deshacer» lo devuelven todo", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await intoTheCanvas(page);
+      await sessionHolds(page, (raw) => raw !== "", "llegó a escribirse");
+      // The site rewritten as a saved session: «Qué ponemos» and «Dónde estamos» on a page of their
+      // own, and the cover's button pointing at «Qué ponemos» across pages.
+      const session = JSON.parse(await storedSession(page)) as {
+        openIndex: number;
+        documents: {
+          pages: {
+            id: string;
+            slug: string;
+            title: string;
+            sections: {
+              id: string;
+              content: { slot: string; value?: { kind: string; text?: string; href?: string } }[];
+            }[];
+          }[];
+        }[];
+      };
+      const doc = session.documents[session.openIndex];
+      const home = doc?.pages[0];
+      if (!doc || !home) throw new Error("no document");
+      const moving = home.sections.filter(
+        (s) => s.id === "sec-services" || s.id === "sec-location",
+      );
+      expect(moving.map((s) => s.id)).toEqual(["sec-services", "sec-location"]);
+      home.sections = home.sections.filter((s) => !moving.includes(s));
+      doc.pages.push({
+        id: "page-que-ponemos",
+        slug: "que-ponemos",
+        title: "Qué ponemos",
+        sections: moving,
+      });
+      const coverButton = home.sections
+        .find((s) => s.id === "sec-cover")
+        ?.content.find((el) => el.slot === "primaryAction");
+      if (coverButton?.value?.kind !== "link") throw new Error("no cover button");
+      coverButton.value.href = "./que-ponemos.html#sec-services";
+      const words = coverButton.value.text ?? "";
+      await page.evaluate(
+        (raw) => localStorage.setItem("retorika.session.v1", raw),
+        JSON.stringify(session),
+      );
+      await page.goto(QUESTIONNAIRE_URL, { waitUntil: "networkidle" });
+      await sceneOver(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      const button = frame.locator('[data-section="sec-cover"] [data-slot="primaryAction"]');
+      await expect(button).toHaveAttribute("href", "./que-ponemos.html#sec-services");
+      const serial = await editSerialOf(page);
+
+      // On «Qué ponemos», the section deleted: the line names the cover's button and its place.
+      await page
+        .getByTestId("page-tabs")
+        .getByRole("button", { name: /Qué ponemos/ })
+        .click();
+      const services = frame.locator('[data-section="sec-services"]');
+      await services.click({ position: { x: 8, y: 8 } });
+      await afterTheEdit(page, () =>
+        services.locator('.rb-action[aria-label="Borrar esta sección"]').click(),
+      );
+      await expect(services).toHaveCount(0);
+      const live = page.getByTestId("help-line-live");
+      await expect(live).toContainText(`«${words}» en Portada (${home.title})`);
+      await expect(live).toContainText("llevaba aquí y ahora no lleva a ningún sitio");
+      const unlink = page.getByRole("button", { name: "Quitar esos enlaces" });
+      await expect(unlink).toBeVisible();
+
+      // «Quitar esos enlaces»: the button is hidden in a step of its own, and the notice goes.
+      await afterTheEdit(page, () => unlink.click());
+      expect(await editSerialOf(page)).toBeGreaterThanOrEqual(serial + 2);
+      await expect(unlink).toHaveCount(0);
+      await page.getByTestId("page-tabs").getByRole("button").first().click();
+      await expect(button).toHaveCount(0);
+
+      // Two «Deshacer»: the button first, then the section.
+      const undo = page.getByRole("button", { name: "Deshacer", exact: true });
+      await afterTheEdit(page, () => undo.click());
+      await expect(button).toHaveAttribute("href", "./que-ponemos.html#sec-services");
+      await afterTheEdit(page, () => undo.click());
+      await page
+        .getByTestId("page-tabs")
+        .getByRole("button", { name: /Qué ponemos/ })
+        .click();
+      await expect(frame.locator('[data-section="sec-services"]')).toHaveCount(1);
+    } finally {
+      await context.close();
+    }
+  }, 240_000);
+});
