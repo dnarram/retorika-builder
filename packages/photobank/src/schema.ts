@@ -83,8 +83,10 @@ export const FLOOR_EXEMPT_IDS: ReadonlySet<string> = new Set([
  * sprint 27 día 1): from `2026-11-01` to `2026-12-01`, as a reserve while the nine regenerated
  * photographs were still being produced. The remedy above did not change, and the clause that let
  * it move is the original decision's own — «if the date moves, it moves because David says so».
+ * **And a second time, on the day it failed** (ADR 0035's amendment of 1 December 2026, sprint 42):
+ * to `2026-12-05`, David's date, with the nine still at 1024 × 1024 when the test went red.
  */
-export const FLOOR_EXEMPTION_FAILS_FROM = "2026-12-01";
+export const FLOOR_EXEMPTION_FAILS_FROM = "2026-12-05";
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD");
 
