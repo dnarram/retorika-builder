@@ -1,5 +1,11 @@
 import catalogEs from "@retorika/catalog/locales/es" with { type: "json" };
-import { collectionFromList, findSection, type RetorikaDocument } from "@retorika/schema";
+import {
+  collectionFromList,
+  type DeadDestination,
+  findSection,
+  type RetorikaDocument,
+} from "@retorika/schema";
+import es from "../locales/es.json" with { type: "json" };
 
 /**
  * **What «Listas» may offer to turn into a list, asked by trying it** (sprint 40 día 1).
@@ -63,4 +69,20 @@ export function collectionCandidates(doc: RetorikaDocument): CollectionCandidate
       return [{ sectionId: section.id, slot, suggestedName }];
     }),
   );
+}
+
+/**
+ * A button as the delete notice names it (sprint 42 día 5): its words and its section — and its page,
+ * when the site has more than one — the same pieces the download's door uses for a dead button.
+ */
+export function linkWhere(doc: RetorikaDocument, entry: DeadDestination): string {
+  const section = sectionDisplayName(doc, entry.sectionId);
+  const page = doc.pages.find((candidate) => candidate.id === entry.pageId)?.title ?? "";
+  return (
+    doc.pages.length > 1
+      ? es["editor.toast.namedLinkPage"].replace("{page}", page)
+      : es["editor.toast.namedLink"]
+  )
+    .replace("{button}", entry.text)
+    .replace("{section}", section);
 }

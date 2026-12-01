@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   fixDestinations,
+  hideLinks,
   listAnchorsTo,
   listDeadDestinations,
   listLinksTo,
@@ -512,12 +513,56 @@ describe("listAnchorsTo", () => {
     expect(listAnchorsTo(doc, "sec-cover")).toEqual([]);
   });
 
+  it("counts a link into another page's section by its file, and the first page's by index.html (sprint 42 día 5)", () => {
+    // «Qué ponemos» is the second page; a home button points at its section by `./slug.html#id`.
+    const doc = twoPageDocument([action("el-cta", "./nuestra-carta.html#sec-carta")]);
+    const pointing = listAnchorsTo(doc, "sec-carta");
+    expect(pointing.map((p) => [p.pageId, p.elementId])).toEqual([["home", "el-cta"]]);
+    // And from the second page into the first one's section, by the file the publisher gives it.
+    const back = twoPageDocument([], [action("el-back", "./index.html#sec-home")]);
+    expect(listAnchorsTo(back, "sec-home").map((p) => p.elementId)).toEqual(["el-back"]);
+  });
+
+  it("does not count a bare #id on another page, which never reached the section (sprint 42 día 5)", () => {
+    const doc = twoPageDocument([action("el-cta", "#sec-carta")]);
+    expect(listAnchorsTo(doc, "sec-carta")).toEqual([]);
+  });
+
+  it("counts the header's button that names the section, from any page (sprint 42 día 5)", () => {
+    const doc = {
+      ...twoPageDocument([]),
+      header: { action: { kind: "section" as const, sectionId: "sec-carta" } },
+    };
+    expect(listAnchorsTo(doc, "sec-carta").map((p) => p.sectionId)).toEqual(["header"]);
+  });
+
+  it("is empty for a section the document does not have", () => {
+    expect(listAnchorsTo(documentWithCover([action("el-cta", "#nowhere")]), "nowhere")).toEqual([]);
+  });
+
   it("counts every button pointing there, not just the first", () => {
     const doc = documentWithCover([
       action("el-cta", "#sec-cover"),
       { ...action("el-second", "#sec-cover"), role: "link", slot: "secondaryAction" },
     ]);
     expect(listAnchorsTo(doc, "sec-cover")).toHaveLength(2);
+  });
+});
+
+describe("hideLinks — «Quitar esos enlaces» (sprint 42 día 5)", () => {
+  it("hides the named buttons, inside a section and inside a card, in one document", () => {
+    const doc = twoPageDocument([action("el-cta", "./nuestra-carta.html#sec-carta")]);
+    const after = hideLinks(doc, [{ sectionId: "sec-home", elementId: "el-cta" }]);
+    const el = after.pages[0]?.sections[0]?.content.find((e) => e.id === "el-cta");
+    expect(el?.hidden).toBe(true);
+    // Hidden, never removed (rule 3): its words are still there for «Deshacer» or a field.
+    expect(el?.value).toMatchObject({ kind: "link", text: "Reserva tu cita" });
+  });
+
+  it("gives the same document back when there is nothing to hide", () => {
+    const doc = twoPageDocument([action("el-cta", "#x", true)]);
+    expect(hideLinks(doc, [{ sectionId: "sec-home", elementId: "el-cta" }])).toBe(doc);
+    expect(hideLinks(doc, [])).toBe(doc);
   });
 });
 

@@ -12251,3 +12251,39 @@ centro del asa se libraba por un píxel, con la letra de Linux la etiqueta lo ta
 ella. El cromo de línea va ahora sobre la etiqueta (`z-index: 7`), como el grupo de verbos de la sección; la
 caminata de «Fotos» comprueba que bajo el borde izquierdo de cada asa de la galería está el asa (roja sin el
 arreglo).
+
+### Día 5 — al borrar una sección o una página, los botones que llevaban allí se nombran y se pueden quitar (PR de `feat/al-borrar-dice-que-enlaces-se-quedan-sin-sitio`)
+
+**Lo que había.** Al borrar una sección la línea de ayuda contaba «2 botones de tu web llevaban aquí», sin
+decir cuáles ni dónde, y solo contaba los `#id` exactos: un botón de la portada que llevaba a una sección
+de otra página por `./que-ponemos.html#sec-services` no contaba, y un `#id` escrito en otra página —que ya
+no llevaba a ninguna parte— sí. No había manera de quitar esos botones sin buscarlos uno a uno.
+
+**Lo que hay ahora.** `listAnchorsTo` cuenta lo que de verdad llegaba a la sección: `#id` desde su página
+y `./slug.html#id` desde cualquiera (`./index.html#id` para la primera), y el botón de la barra; un `#id`
+en otra página ya estaba muerto y no cuenta como perdido por el borrado. El aviso **nombra cada botón**
+por sus palabras y su sección —y su página, cuando la web tiene varias—: uno, dos, y desde tres «y n más»
+(`linkList`), así que siete botones siguen cabiendo en una línea. El botón de la barra que llevaba allí se
+dice aparte, «El botón de la barra llevaba aquí y se ha quitado», porque el borrado ya lo quitó. Junto a
+«Deshacer», **«Quitar esos enlaces»** los oculta (`hideLinks`: vaciar es ocultar, regla 3) en un paso
+propio (decisión *i*); el aviso se va con la pulsación —su «Deshacer» ya no desharía el borrado que
+nombra— y el «Deshacer» de la barra recorre los dos pasos. El diálogo de borrar una página en «Páginas»
+nombra los enlaces igual. **Corte, como prevé el plan**: «Quitar esos enlaces» no está en ese diálogo; lo
+lleva el aviso del borrado de sección.
+
+**Medido a 1280.** Una web con «Qué ponemos» y «Dónde estamos» en su propia página y el botón de la
+portada apuntando a «Qué ponemos» entre páginas: borrar esa sección pone en la línea las palabras del
+botón «en Portada» y el título de su página, y «llevaba aquí y ahora no lleva a ningún sitio», con «Quitar
+esos enlaces» al lado; pulsado, el botón desaparece de la portada; un «Deshacer» lo devuelve con su enlace
+y otro devuelve la sección a su página.
+
+**Pruebas.** `destinations.test.ts` (+6: el enlace cruzado, `./index.html#id`, el `#id` ajeno que ya no
+cuenta, el botón de la barra, una sección que no existe, y `hideLinks`); `helpLine.test.ts` (la frase
+para 1, 2, 3 y 7, la del botón de la barra, y «Quitar esos enlaces» solo cuando hay botones);
+`documentHistory.test.ts` (un paso propio, dos «Deshacer»); una caminata «sprint 42 día 5». **Saboteos**,
+tres rojos: `listAnchorsTo` solo `#id` (dos unitarias y la caminata); la frase de uno siempre (rojo con
+dos); ocultar dentro del paso del borrado (la unitaria y la caminata, en el doble «Deshacer»).
+
+**Lo que corrió.** `pnpm test` 4 802 en verde, `typecheck` y `lint` limpios; ni renderer ni esquema publicado cambian, así que ni
+golden ni a11y. El e2e completo en local, solo y con `caffeinate -i`: 406 en verde y la de cuentas saltada,
+como siempre.

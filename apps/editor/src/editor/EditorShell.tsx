@@ -1509,6 +1509,8 @@ export function EditorShell({
     live: HelpLineSays;
     quiet: HelpLineSays;
     onUndo: () => void;
+    /** «Quitar esos enlaces» on the delete notice (sprint 42 día 5). */
+    onUnlink?: () => void;
     onDismiss: () => void;
     /** The answer to the radial menu's offer (sprint 37 día 6), when the line makes it. */
     onDismissOffer?: () => void;
@@ -2578,6 +2580,7 @@ export function EditorShell({
                 live={helpLine.live}
                 quiet={helpLine.quiet}
                 onUndo={helpLine.onUndo}
+                {...(helpLine.onUnlink ? { onUnlink: helpLine.onUnlink } : {})}
                 onDismiss={helpLine.onDismiss}
                 {...(helpLine.onDismissOffer
                   ? {

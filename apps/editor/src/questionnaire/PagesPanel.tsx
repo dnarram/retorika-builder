@@ -3,6 +3,7 @@
 import { type Collection, MAX_PAGES, type RetorikaDocument } from "@retorika/schema";
 import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useState } from "react";
 import { headerStateFor, menuLineFor } from "../editor/headerState.ts";
+import { linkList } from "../editor/helpLine.ts";
 import { Note, PanelHeader, panelFrame, panelRow, SmallButton } from "../editor/panelKit.tsx";
 import {
   dropOf,
@@ -82,9 +83,10 @@ export function PagesPanel({
   /** Whether that page can be folded at all, answered by the schema's own `canFoldPage` so the
    * button and the verb cannot drift apart. */
   canFold: (pageId: string) => boolean;
-  /** How many visible links point at a page, counted from the document. Read *before* a delete,
-   * which is the only moment it is worth saying — afterwards those links are merely dead. */
-  linksTo: (pageId: string) => number;
+  /** The visible links that point at a page, each said as the owner reads it — «Reservar» en
+   * Portada (sprint 42 día 5). Read *before* a delete, which is the only moment it is worth saying —
+   * afterwards those links are merely dead. */
+  linksTo: (pageId: string) => readonly string[];
   /** Which entry a page drawn per entry is being shown for (ADR 0040), and the owner choosing
    * another. The editor resolves the choice against the document; this only draws it. */
   entryShown: (pageId: string) => string | undefined;
@@ -411,10 +413,12 @@ export function PagesPanel({
                       Afterwards those links are merely dead, and `/api/download` would say so only
                       once somebody pressed Descargar. */}
                   <Note>
-                    {pointing > 0
-                      ? pointing === 1
-                        ? es["editor.pages.deleteWithLink"]
-                        : es["editor.pages.deleteWithLinks"].replace("{n}", String(pointing))
+                    {pointing.length > 0
+                      ? es[
+                          pointing.length === 1
+                            ? "editor.pages.deleteWithLinks.named.one"
+                            : "editor.pages.deleteWithLinks.named.many"
+                        ].replace("{links}", linkList(pointing))
                       : es["editor.pages.deleteConfirm"]}
                   </Note>
                   <div className="mt-2 flex gap-1.5">

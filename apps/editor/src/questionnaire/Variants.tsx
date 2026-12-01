@@ -23,6 +23,7 @@ import {
   type Background,
   type BackgroundPaint,
   type BackgroundScope,
+  type DeadDestination,
   type ElementAddress,
   findSection,
   foldsInto,
@@ -50,6 +51,7 @@ import { saveSite } from "../account/sites.ts";
 import { browserClient } from "../auth/clients.ts";
 import { authConfigured } from "../auth/env.ts";
 import { saveSession } from "../editor/autosave.ts";
+import { linkWhere } from "../editor/collectionCandidates.ts";
 import {
   designToolsFor,
   loadDesignTools,
@@ -1522,6 +1524,19 @@ export function Variants({
   }
 
   /**
+   * **«Quitar esos enlaces»** (sprint 42 día 5, decision i): the buttons the notice names, hidden in
+   * a step of their own after the delete's. The notice goes with the press — its «Deshacer» would
+   * now undo the hiding, not the delete it names — and the bar's «Deshacer» walks back both, one at
+   * a time.
+   */
+  function unlinkToast() {
+    if (openIndex === null || !toast || toast.links.length === 0) return;
+    const links = toast.links.map(({ sectionId, elementId }) => ({ sectionId, elementId }));
+    dismissToast();
+    dispatch({ type: "hideLinks", variant: openIndex, links });
+  }
+
+  /**
    * The contact section these answers justify, if any — the one section that cannot be born
    * blank, because its `primaryAction` is required and is a destination, and no marker text can
    * honestly stand in for one. Built from question 5 instead, exactly as the generator built the
@@ -1651,7 +1666,19 @@ export function Variants({
     // Counted before the delete, because afterwards the section is gone and the buttons that
     // named it are simply dead — `/api/download` would say so, but only once the person tried to
     // download. The moment worth telling them about is this one, while "Deshacer" is on screen.
-    const brokenAnchors = listAnchorsTo(history.present.document, sectionId).length;
+    // Named, since sprint 42 día 5: each by its words and its place, as the download's door names a
+    // dead button. The ones inside the deleted section go with it; the header's button is taken away
+    // by the delete itself (`deleteSection`), so it is said apart.
+    const before = history.present.document;
+    const pointing = listAnchorsTo(before, sectionId);
+    const links = pointing
+      .filter((entry) => entry.sectionId !== "header" && entry.sectionId !== sectionId)
+      .map((entry) => ({
+        sectionId: entry.sectionId,
+        elementId: entry.elementId,
+        where: linkWhere(before, entry),
+      }));
+    const headerRemoved = pointing.some((entry) => entry.sectionId === "header");
     // Where the hole goes, read before the delete for the same reason the anchors are counted
     // before it: afterwards the section is not there to ask. See `DeleteToast`.
     const pageId = found?.page.id;
@@ -1662,7 +1689,8 @@ export function Variants({
     setToast({
       sectionName: found ? catalogSectionName(found.section.preset.catalogId) : sectionId,
       persistent,
-      brokenAnchors,
+      links,
+      headerRemoved,
       // `findSection` answers `undefined` for an id the document does not hold, which cannot happen
       // from the canvas — every id came from a section it had just drawn — and the fallbacks keep
       // the toast itself working rather than letting a notice take the undo down with it. An empty
@@ -2127,6 +2155,7 @@ export function Variants({
           onSaveToAccount={accountAvailable ? () => setAccountOpen(true) : undefined}
           toast={toast}
           onDismissToast={dismissToast}
+          onUnlinkToast={unlinkToast}
           onBack={() => {
             dismissToast();
             closeProposal();

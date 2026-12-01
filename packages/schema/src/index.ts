@@ -43,6 +43,7 @@ export {
 export type { DeadDestination } from "./destinations.ts";
 export {
   fixDestinations,
+  hideLinks,
   hrefForPage,
   listAnchorsTo,
   listDeadDestinations,

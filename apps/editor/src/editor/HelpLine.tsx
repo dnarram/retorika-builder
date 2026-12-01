@@ -27,6 +27,7 @@ export function HelpLine({
   live,
   quiet,
   onUndo,
+  onUnlink,
   onDismiss,
   onDismissOffer,
   className = "",
@@ -35,6 +36,8 @@ export function HelpLine({
   live: HelpLineSays;
   quiet: HelpLineSays;
   onUndo: () => void;
+  /** «Quitar esos enlaces» on the delete notice (sprint 42 día 5). */
+  onUnlink?: () => void;
   onDismiss: () => void;
   /** The answer to the radial menu's offer (sprint 37 día 6): the quiet child's only button. */
   onDismissOffer?: () => void;
@@ -175,6 +178,15 @@ export function HelpLine({
           >
             {es["editor.toast.undo"]}
           </button>
+          {live.notice.unlink && onUnlink ? (
+            <button
+              type="button"
+              onClick={onUnlink}
+              className="ui-interactive h-6 shrink-0 cursor-pointer rounded-[7px] border border-ui-border bg-ui-surface px-3 text-[12px] font-semibold text-ui-ink"
+            >
+              {es["editor.toast.unlink"]}
+            </button>
+          ) : null}
           {live.notice.dismiss ? (
             <button
               type="button"

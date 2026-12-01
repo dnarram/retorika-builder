@@ -327,6 +327,48 @@ export function fixDestinations(doc: RetorikaDocument): RetorikaDocument {
 }
 
 /**
+ * **«Quitar esos enlaces»** (sprint 42 día 5, decision i): the links a delete left with nowhere to
+ * go, hidden — never removed (document rule 3: emptying is hiding, and «Deshacer» gives them back
+ * with their words). One document for all of them, so one step. The header's button is not here:
+ * `deleteSection` already took it away. The same document back when nothing changes, so the history
+ * can tell a press that did nothing.
+ */
+export function hideLinks(
+  doc: RetorikaDocument,
+  links: readonly { sectionId: string; elementId: string }[],
+): RetorikaDocument {
+  const wanted = new Set(links.map((link) => `${link.sectionId}/${link.elementId}`));
+  let changed = false;
+  const hide = (sectionId: string, element: ContentElement): ContentElement => {
+    if (wanted.has(`${sectionId}/${element.id}`) && !element.hidden) {
+      changed = true;
+      return { ...element, hidden: true };
+    }
+    if (element.items) {
+      return {
+        ...element,
+        items: element.items.map((item) => ({
+          ...item,
+          elements: item.elements.map((child) => hide(sectionId, child)),
+        })),
+      };
+    }
+    return element;
+  };
+  const next = {
+    ...doc,
+    pages: doc.pages.map((page) => ({
+      ...page,
+      sections: page.sections.map((section) => ({
+        ...section,
+        content: section.content.map((element) => hide(section.id, element)),
+      })),
+    })),
+  };
+  return changed ? next : doc;
+}
+
+/**
  * The visible links pointing at this section, by its anchor.
  *
  * Read before a delete, not after: once the section is gone the buttons that named it are dead
@@ -335,8 +377,19 @@ export function fixDestinations(doc: RetorikaDocument): RetorikaDocument {
  * saying what just happened.
  */
 export function listAnchorsTo(doc: RetorikaDocument, sectionId: string): DeadDestination[] {
-  const target = `#${sectionId}`;
-  return linksMatching(doc, (href) => href === target);
+  const owner = doc.pages.find((page) => page.sections.some((s) => s.id === sectionId));
+  if (!owner) return [];
+  // **A link reaches a section two ways** (sprint 42 día 5): `#id` from its own page, and
+  // `./<slug>.html#id` from any page — `./index.html#id` for the first, which is the file the
+  // publisher gives it. A bare `#id` on another page was never a way there (it was dead before the
+  // delete, and `listDeadDestinations` already says so), so it is not counted as lost by it.
+  const local = `#${sectionId}`;
+  const across = new Set([`${hrefForPage(owner)}${local}`]);
+  if (doc.pages[0]?.id === owner.id) across.add(`./index.html${local}`);
+  return linksMatching(
+    doc,
+    (href, from) => (from === owner.id && href === local) || across.has(href),
+  );
 }
 
 /**
@@ -369,22 +422,29 @@ export function listLinksTo(doc: RetorikaDocument, pageId: string): DeadDestinat
   });
 }
 
-/** Every visible link whose trimmed href the predicate accepts. */
+/** Every visible link whose trimmed href the predicate accepts, from the page it is on. */
 function linksMatching(
   doc: RetorikaDocument,
-  accepts: (href: string) => boolean,
+  accepts: (href: string, fromPageId: string) => boolean,
 ): DeadDestination[] {
   const pointing: DeadDestination[] = [];
   // The header's button counts among what points here: deleting the page or the section it names
-  // takes the button away, and the person deciding is owed that in the same count.
+  // takes the button away, and the person deciding is owed that in the same count. A section's
+  // button is judged from the page that holds the section, where the renderer writes it `#id`.
   const action = headerDestination(doc);
-  if (action && !action.dead && accepts(action.href)) pointing.push(action.entry);
+  const actionTarget = doc.header?.action;
+  const actionFrom =
+    actionTarget?.kind === "section"
+      ? (doc.pages.find((page) => page.sections.some((s) => s.id === actionTarget.sectionId))?.id ??
+        "")
+      : (doc.pages[0]?.id ?? "");
+  if (action && !action.dead && accepts(action.href, actionFrom)) pointing.push(action.entry);
   for (const page of doc.pages) {
     for (const section of page.sections) {
       for (const element of flattenElements(section.content)) {
         if (element.hidden) continue;
         const value = element.value;
-        if (value?.kind !== "link" || !accepts(value.href.trim())) continue;
+        if (value?.kind !== "link" || !accepts(value.href.trim(), page.id)) continue;
         pointing.push({
           pageId: page.id,
           sectionId: section.id,
