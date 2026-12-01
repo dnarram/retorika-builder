@@ -14,6 +14,7 @@ import {
   fieldCommitFor,
   fieldValueFor,
   groupedFields,
+  mapSentence,
   sectionFields,
 } from "../src/editor/sectionFields.ts";
 
@@ -704,5 +705,42 @@ describe("the map's row", () => {
       slotOrder: presetFor("location").slots.map((slot) => slot.slot),
     });
     expect(mapRow(placed)?.dead).toBeUndefined();
+  });
+});
+
+describe("«Cómo llegar» says where it leads (sprint 42 día 7)", () => {
+  const map: FieldRow = {
+    slot: "map",
+    occurrence: 0,
+    role: "map",
+    label: "Cómo llegar",
+    kind: "map",
+    elementId: "el-map",
+    hidden: false,
+    text: "Ver en el mapa",
+    href: "",
+    required: false,
+  };
+  const point = { latitude: 36.7419, longitude: -5.1673 };
+
+  it("names OpenStreetMap for a saved point, Google Maps for a place or the address", () => {
+    expect(mapSentence({ ...map, point })).toContain("OpenStreetMap al punto guardado");
+    expect(mapSentence(map)).toBe("Lleva a Google Maps con la dirección de esta sección.");
+    expect(mapSentence({ ...map, href: "Plaza de España, Ronda" })).toContain(
+      "Google Maps con el sitio",
+    );
+  });
+
+  it("keeps the point while no place is written, and leaves it for a place written on purpose", () => {
+    expect(fieldValueFor({ ...map, point }, "Ver en el mapa", "")).toEqual({
+      kind: "map",
+      label: "Ver en el mapa",
+      ...point,
+    });
+    expect(fieldValueFor({ ...map, point }, "Ver en el mapa", "Plaza de España, Ronda")).toEqual({
+      kind: "map",
+      label: "Ver en el mapa",
+      query: "Plaza de España, Ronda",
+    });
   });
 });

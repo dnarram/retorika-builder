@@ -58,7 +58,7 @@ describe("plain links", () => {
     }
   });
 
-  it("never removes the browser's focus indicator or adds state colours", () => {
+  it("never removes the browser's focus indicator; the header's state rules and the hover lifts, the only ones, change no outline and no colour of words", () => {
     for (const { name, document } of corpus) {
       // The rules allowed to name a state are the header's (ADR 0057): `.rb-skip:focus-visible`
       // brings the link on screen and sets `top`; `[data-hover]` draws a rule under an entry the

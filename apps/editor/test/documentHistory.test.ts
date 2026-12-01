@@ -726,11 +726,16 @@ describe("insertSection", () => {
 
   it("is undone as one step, putting the page back exactly as it was", () => {
     const before = sectionIds(start());
-    const state = run(
-      start(),
-      { type: "insertSection", variant: 0, section: blank(), index: 1, pageId: "home" },
-      { type: "undo", variant: 0 },
-    );
+    // One step, counted (sprint 42 día 7: the title said it and nothing measured it).
+    const inserted = run(start(), {
+      type: "insertSection",
+      variant: 0,
+      section: blank(),
+      index: 1,
+      pageId: "home",
+    });
+    expect(inserted[0]?.past.length).toBe((start()[0]?.past.length ?? 0) + 1);
+    const state = run(inserted, { type: "undo", variant: 0 });
     expect(sectionIds(state)).toEqual(before);
   });
 
@@ -908,7 +913,9 @@ describe("setImage", () => {
 
   it("is one step: undo restores both the src and the alt", () => {
     const before = image(start());
-    const state = run(start(), upload(), { type: "undo", variant: 0 });
+    const uploaded = run(start(), upload());
+    expect(uploaded[0]?.past.length).toBe((start()[0]?.past.length ?? 0) + 1);
+    const state = run(uploaded, { type: "undo", variant: 0 });
     expect(image(state)).toEqual(before);
   });
 

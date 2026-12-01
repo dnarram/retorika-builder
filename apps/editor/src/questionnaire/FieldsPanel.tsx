@@ -20,6 +20,7 @@ import {
   fieldCommitFor,
   fieldValueFor,
   groupedFields,
+  mapSentence,
 } from "../editor/sectionFields.ts";
 import { fieldEditFor } from "../editor/textEdits.ts";
 import es from "../locales/es.json" with { type: "json" };
@@ -571,13 +572,7 @@ function FieldRowInputs({
          * section's own row, and the link follows it.
          */
         <>
-          {row.text !== "" && !row.dead ? (
-            <Note>
-              {(row.href ?? "") === ""
-                ? es["editor.fields.map.followsAddress"]
-                : es["editor.fields.map.followsPlace"]}
-            </Note>
-          ) : null}
+          {row.text !== "" && !row.dead ? <Note>{mapSentence(row)}</Note> : null}
           <label htmlFor={hrefId} className="mt-1 text-[12px] text-ui-muted">
             {es["editor.fields.map.place"]}
           </label>

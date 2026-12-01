@@ -14,6 +14,7 @@ import {
   usesOfCollection,
 } from "@retorika/schema";
 import { useEffect, useId, useRef, useState } from "react";
+import { entriesCount, entryPagesSentence } from "../editor/countSentences.ts";
 import { PanelHeader, panelFrame, panelRow, SmallButton } from "../editor/panelKit.tsx";
 import { itemSlotLabel } from "../editor/sectionFields.ts";
 import es from "../locales/es.json" with { type: "json" };
@@ -372,7 +373,7 @@ function CollectionRow({
           >
             {collection.name}
             <span className="ml-1.5 font-normal text-ui-muted">
-              {es["editor.collections.count"].replace("{n}", String(collection.entries.length))}
+              {entriesCount(collection.entries.length)}
             </span>
           </button>
         )}
@@ -414,10 +415,7 @@ function CollectionRow({
       {entryPage ? (
         <div className="flex flex-col gap-1 border-t border-ui-border px-1.5 py-1.5">
           <span className="px-1.5 text-[11px] leading-normal text-ui-muted">
-            {es["editor.collections.entryPage.has"].replace(
-              "{n}",
-              String(collection.entries.length),
-            )}
+            {entryPagesSentence(collection.entries.length)}
           </span>
           <div className="flex flex-wrap items-center gap-1">
             <SmallButton
