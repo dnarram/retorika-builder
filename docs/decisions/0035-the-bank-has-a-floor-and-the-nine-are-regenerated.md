@@ -192,3 +192,16 @@ The sheet for regenerating them, photograph by photograph, is
 it: `/api/muestras/<id>` is cached as immutable for a year, which was true while an id's bytes never
 changed; the editor now asks by an address that carries the record's version (`sampleUrl`), so a
 replaced photograph is not served stale from a cache.
+
+## Amendment — the date moves a second time, to 5 December 2026 (1 December 2026, sprint 42)
+
+**Decided by David on 1 December 2026**, the day the exemption failed. `bank.test.ts` went red on every
+open pull request — first seen on sprint 42 día 4's, #425 — with the nine of `restaurante-bar` still in
+the bank at 1024 × 1024 and `restaurante-bar.07` at 866 × 942. Offered the two ways out (regenerate the
+nine now, or move the date with his signature), he chose to move it, and named the day: **5 December
+2026**. `FLOOR_EXEMPTION_FAILS_FROM` reads `"2026-12-05"`, so the ADR and the code still say one date.
+
+What did not change: the floor (1344 × 896), the ceiling (1600), the nine exempt ids, the circuit of
+`docs/tasks/las-nueve-fotos.md` and the remedy, which is to regenerate. This is the clause «if the date
+moves, it moves because David says so» used a second time, and recorded by development, which does not
+sign: the row in the signing pack is his.
