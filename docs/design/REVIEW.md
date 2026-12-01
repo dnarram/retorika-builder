@@ -12287,3 +12287,43 @@ dos); ocultar dentro del paso del borrado (la unitaria y la caminata, en el dobl
 **Lo que corrió.** `pnpm test` 4 802 en verde, `typecheck` y `lint` limpios; ni renderer ni esquema publicado cambian, así que ni
 golden ni a11y. El e2e completo en local, solo y con `caffeinate -i`: 406 en verde y la de cuentas saltada,
 como siempre.
+
+### Día 6 — WhatsApp, SMS y «abrir en pestaña nueva» (PR de `feat/whatsapp-sms-y-pestana-nueva`, ADR 0089, esquema 1.25.0, nota en ADR 0079)
+
+**Lo que hay ahora.** «A dónde lleva» deja de ser una sola caja libre: «Campos» ofrece **«Lleva a»** con
+cinco opciones —«Teléfono», «WhatsApp», «SMS», «Correo», «Un enlace de fuera»—, cada una con su caja, su
+etiqueta y su ejemplo, que componen `tel:`, `https://wa.me/…`, `sms:`, `mailto:` y `https://`. Un enlace
+guardado abre en su opción, con el número o la dirección en la caja. Una sección o una página de la web
+es «Otro sitio» y conserva la caja libre: esas las elige la barra del lienzo. **WhatsApp necesita país** y
+un número de nueve cifras sin prefijo se lee español («612 345 678» → `https://wa.me/34612345678`); `+` o
+`00` dicen el suyo. **Lo que no encaja con la opción se guarda tal cual** («#nada» en la caja del teléfono
+no pasa a `tel:#nada`, que la lista cerrada del día 1 daría por vivo), y un teléfono escrito en la caja de
+la web es una llamada: el selector sigue a lo escrito. **«Abrir en una pestaña nueva»** solo bajo «Un
+enlace de fuera»; el esquema la rechaza junto a cualquier otra cosa, y la web publicada escribe
+`target="_blank" rel="noopener"` y un `aria-label` que empieza por las palabras del botón y añade «(se
+abre en una pestaña nueva)».
+
+**Distinto de la decisión *k*, para tu veto**: *k* decía un `<span>` oculto dentro del enlace. El lienzo
+edita un enlace por su `textContent`, y un hijo oculto se colaría en las palabras guardadas al primer clic
+—el enlace del «Avance» ya lo evitó por eso con un `aria-label`—. Mismo anuncio, sin ese riesgo y sin CSS
+nueva.
+
+**Esquema 1.25.0, migración `0026`**: `up` sella; `down` quita todo `target`, también dentro de una
+tarjeta, y lo dice. **El fichero adjunto (PDF)** queda nombrado en la ADR como lo que no decide: va al 43
+con su cubo `archivos` (tu ajuste 3).
+
+**Pruebas.** `destinations.test.ts` (el tipo de cada href guardado, las cinco composiciones y la vuelta, el
+país de WhatsApp, lo que no encaja); `migrations.test.ts` (ida y vuelta, y la pestaña rechazada junto a
+`#sec`, `./carta.html`, `tel:`, `mailto:` y vacío); `sectionFields.test.ts`; `new-tab.test.ts` sobre la
+fixture nueva **`destinos`** (WhatsApp, SMS, una llamada, un correo y dos enlaces en pestaña nueva) y el
+resto del corpus sin un byte de esto; el guardián de doble clic admite `sms:`. Las 34 goldens anteriores,
+idénticas. La caminata del día 1 sigue a las cajas nuevas; la del día 6 escribe WhatsApp y la pestaña, las
+encuentra en el ZIP y en «Campos» al reabrir. **Saboteos**, tres rojos: `target` sin `rel` (tres); sin las
+palabras para lectores (dos); la regla quitada del esquema (rojo en `#sec`).
+
+**Lo que corrió.** `pnpm test` 4 825 en verde, `test:invariants` 27, `test:golden` (34 idénticas y `destinos` nueva),
+`schema:guard 860091f..HEAD` conforme, `test:a11y` 2 411, `lighthouse` 27, `size` dentro (`destinos` 2,9 KB).
+El e2e completo en local, solo y con `caffeinate -i`: 406 en verde, la de cuentas saltada, y **una roja del
+día**: la caminata del sprint 39 día 1 comprobaba que el cajón de la portada no tiene ninguna casilla (el
+interruptor del menú no existe allí), y ahora tiene la de «Abrir en una pestaña nueva». Afinada a lo que
+quería decir: una sola casilla, y es la de la pestaña. Vuelta a correr, en verde.

@@ -1,6 +1,10 @@
 "use client";
 
 import {
+  composeDestination,
+  type DestinationKind,
+  destinationKind,
+  destinationText,
   type ElementAddress,
   type MarkRun,
   marksAfterTrim,
@@ -8,7 +12,7 @@ import {
   type SlotFill,
   shiftMarks,
 } from "@retorika/schema";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { menuLineFor, type SectionRow } from "../editor/headerState.ts";
 import { Note, PanelHeader, panelCard, panelFrame } from "../editor/panelKit.tsx";
 import {
@@ -91,7 +95,13 @@ export function FieldsPanel({
   const { sectionRows, lines } = groupedFields(rows);
   const line = menuRow ? menuLineFor(menuRow) : undefined;
 
-  function commit(row: FieldRow, text: string, href: string, anchored?: readonly MarkRun[]) {
+  function commit(
+    row: FieldRow,
+    text: string,
+    href: string,
+    anchored?: readonly MarkRun[],
+    target: "blank" | undefined = row.target,
+  ) {
     // A line's row carries its own address, and the order a created slot is placed by is the
     // **line's**, not the section's. `fieldCommitFor` needs no say in this: a text edit is addressed
     // by element id, and `setElementText` has always recursed into a line's elements — which is why
@@ -103,7 +113,7 @@ export function FieldsPanel({
       occurrence: row.occurrence,
       ...(row.item ? { item: row.item } : {}),
     };
-    const what = fieldCommitFor(row, text, href);
+    const what = fieldCommitFor(row, text, href, target);
     if (what.kind === "clear") {
       onClear(address);
       return;
@@ -118,7 +128,7 @@ export function FieldsPanel({
     onFill({
       ...address,
       role: row.role,
-      value: fieldValueFor(row, text.trim(), href.trim()),
+      value: fieldValueFor(row, text.trim(), href.trim(), target),
       slotOrder: row.item ? itemSlotOrder : slotOrder,
     });
   }
@@ -277,19 +287,58 @@ export function FieldsPanel({
  * **A native listener rather than React's `onBeforeInput`**, which is a synthetic event that does
  * not carry `inputType`, and `inputType` is the whole table.
  */
+/** The five «Lleva a» offers, in the order the select lists them (ADR 0089). */
+const DESTINATION_KINDS = ["phone", "whatsapp", "sms", "email", "external"] as const;
+
+/** What the destination box shows for an href under the option chosen. */
+function boxText(href: string, under: DestinationKind): string {
+  return under === "other" ? href : destinationKind(href) === under ? destinationText(href) : "";
+}
+
+/** The href the box's words make under an option; the free box's words as typed. */
+function hrefFrom(typed: string, under: DestinationKind): string {
+  return under === "other" ? typed : composeDestination(under, typed);
+}
+
 function FieldRowInputs({
   row,
   onCommit,
   focusDestination = null,
 }: {
   row: FieldRow;
-  onCommit: (row: FieldRow, text: string, href: string, anchored?: readonly MarkRun[]) => void;
+  onCommit: (
+    row: FieldRow,
+    text: string,
+    href: string,
+    anchored?: readonly MarkRun[],
+    target?: "blank" | undefined,
+  ) => void;
   focusDestination?: string | null;
 }) {
   const textId = useId();
   const hrefId = useId();
   const box = useRef<HTMLInputElement>(null);
   const hrefBox = useRef<HTMLInputElement>(null);
+  const kindId = useId();
+  const tabId = useId();
+  /**
+   * **Which of the five the link is** (ADR 0089, sprint 42 día 6): read from the saved href, so a
+   * WhatsApp link opens on «WhatsApp» with its number in the box; an empty one starts on «Teléfono»,
+   * the first. A section or a page of the site, which the canvas's bar chooses, is «Otro sitio» and
+   * keeps the free box it always had.
+   */
+  const [kind, setKind] = useState<DestinationKind>(() =>
+    (row.href ?? "").trim() === "" ? "phone" : destinationKind(row.href ?? ""),
+  );
+  /**
+   * Written, and the select follows what was written: a phone typed in the web's box is a call, and
+   * «#nada» in the phone's box is kept as typed under «Otro sitio», where its red note says it leads
+   * nowhere — the option never claims a destination the href is not.
+   */
+  const commitHref = (href: string) => {
+    if (href.trim() !== "") setKind(destinationKind(href));
+    onCommit(row, row.text, href);
+  };
 
   // Opened from the download gate on this very link: the keyboard lands in its «A dónde lleva»
   // box rather than on the panel's heading, because the owner came to change that one thing.
@@ -338,12 +387,12 @@ function FieldRowInputs({
   useEffect(() => {
     for (const [input, value] of [
       [box.current, row.text],
-      [hrefBox.current, row.href ?? ""],
+      [hrefBox.current, row.kind === "link" ? boxText(row.href ?? "", kind) : (row.href ?? "")],
     ] as const) {
       if (!input || input === input.ownerDocument.activeElement) continue;
       if (input.value !== value) input.value = value;
     }
-  }, [row.text, row.href]);
+  }, [row.text, row.href, row.kind, kind]);
 
   useEffect(() => {
     const input = box.current;
@@ -428,20 +477,84 @@ function FieldRowInputs({
       />
       {row.kind === "link" ? (
         <>
+          {/* **«Lleva a»: five things, each with its box** (ADR 0089, sprint 42 día 6). A native
+              select, as the canvas's bar uses: a real control, keyboard and screen reader included.
+              Changing it re-writes what is in the box under the new option — a number typed for a
+              call becomes the same number on WhatsApp. */}
+          <label htmlFor={kindId} className="mt-1 text-[12px] text-ui-muted">
+            {es["editor.fields.destinationKind"]}
+          </label>
+          <select
+            id={kindId}
+            value={kind}
+            onChange={(event) => {
+              const next = event.target.value as DestinationKind;
+              const typed = hrefBox.current?.value ?? "";
+              setKind(next);
+              // What is in the box is carried over when it fits the new option — a number from
+              // «Teléfono» to «WhatsApp» — and otherwise the box empties to wait for what the option
+              // asks: a section's `#sec-x` is no WhatsApp number, and writing it back would put the
+              // select straight back on «Otro sitio».
+              const carried = hrefFrom(typed, next);
+              if (typed.trim() !== "" && destinationKind(carried) === next) commitHref(carried);
+              else if (hrefBox.current) hrefBox.current.value = "";
+            }}
+            className="h-9 w-full rounded-lg border border-ui-border bg-white px-2 text-[13px] phone:text-base text-ui-ink"
+          >
+            {DESTINATION_KINDS.map((option) => (
+              <option key={option} value={option}>
+                {es[`editor.fields.kind.${option}`]}
+              </option>
+            ))}
+            {kind === "other" || destinationKind(row.href ?? "") === "other" ? (
+              <option value="other">{es["editor.fields.kind.other"]}</option>
+            ) : null}
+          </select>
           <label htmlFor={hrefId} className="mt-1 text-[12px] text-ui-muted">
-            {es["editor.fields.destination"]}
+            {kind === "other" ? es["editor.fields.destination"] : es[`editor.fields.box.${kind}`]}
           </label>
           <input
             id={hrefId}
             ref={hrefBox}
-            type="text"
-            defaultValue={row.href ?? ""}
-            placeholder={es["editor.fields.destinationHint"]}
-            onBlur={(event) => onCommit(row, row.text, event.target.value)}
+            type={
+              kind === "email"
+                ? "email"
+                : kind === "external"
+                  ? "url"
+                  : kind === "other"
+                    ? "text"
+                    : "tel"
+            }
+            defaultValue={boxText(row.href ?? "", kind)}
+            placeholder={
+              kind === "other"
+                ? es["editor.fields.destinationHint"]
+                : es[`editor.fields.hint.${kind}`]
+            }
+            onBlur={(event) => commitHref(hrefFrom(event.target.value, kind))}
             className={`h-9 w-full rounded-lg border bg-white px-2.5 text-[13px] phone:text-base text-ui-ink ${
               row.dead ? "border-[#DC2626]" : "border-ui-border"
             }`}
           />
+          {kind === "external" ? (
+            <label htmlFor={tabId} className="flex items-center gap-2 text-[12px] text-ui-ink">
+              <input
+                id={tabId}
+                type="checkbox"
+                checked={row.target === "blank"}
+                onChange={(event) =>
+                  onCommit(
+                    row,
+                    row.text,
+                    row.href ?? "",
+                    undefined,
+                    event.target.checked ? "blank" : undefined,
+                  )
+                }
+              />
+              {es["editor.fields.newTab"]}
+            </label>
+          ) : null}
           {row.dead ? (
             <p className="m-0 text-[12px] leading-snug text-ui-danger-deep">
               {es["editor.fields.deadDestination"]}

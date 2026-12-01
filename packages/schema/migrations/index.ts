@@ -24,6 +24,7 @@ import theMapFollowsTheAddress from "./0022-the-map-follows-the-address.ts";
 import aBackgroundWithMotifs from "./0023-a-background-with-motifs.ts";
 import aPhotoHasAShapeAndAPoint from "./0024-a-photo-has-a-shape-and-a-point.ts";
 import anElementHasAPlaceInTheStack from "./0025-an-element-has-a-place-in-the-stack.ts";
+import aLinkMayOpenANewTab from "./0026-a-link-may-open-a-new-tab.ts";
 
 export interface Migration {
   version: string;
@@ -59,6 +60,7 @@ export const MIGRATIONS: readonly Migration[] = [
   aBackgroundWithMotifs,
   aPhotoHasAShapeAndAPoint,
   anElementHasAPlaceInTheStack,
+  aLinkMayOpenANewTab,
 ];
 
 /** `1.2.0` → `[1, 2, 0]`, for comparing two versions without a dependency. A missing or

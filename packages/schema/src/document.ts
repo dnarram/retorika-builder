@@ -18,7 +18,7 @@ import {
  * role or a token is additive and bumps the minor; removing or renaming one breaks and
  * bumps the major.
  */
-export const SCHEMA_VERSION = "1.24.0";
+export const SCHEMA_VERSION = "1.25.0";
 
 const idSchema = z.string().min(1).max(128);
 
@@ -67,6 +67,26 @@ function withinText(
 ): void {
   const issue = markTextIssue(value.text, value.marks);
   if (issue) ctx.addIssue({ code: "custom", message: `Marks do not fit this text: ${issue}.` });
+}
+
+/**
+ * **A new tab is for a page of somebody else's** (ADR 0089, sprint 42 día 6): `target` is accepted
+ * only beside an `http(s)` href. A section of this page (`#sec`), a page of this site
+ * (`./slug.html`), a call or an e-mail opened «in a new tab» is the known mistake — the visitor is
+ * sent away from the site they are on, or handed an empty tab while the phone rings.
+ */
+export const EXTERNAL_HREF = /^https?:\/\//i;
+
+function newTabOnlyOutward(
+  value: { href: string; target?: "blank" | undefined },
+  ctx: z.RefinementCtx,
+): void {
+  if (value.target !== undefined && !EXTERNAL_HREF.test(value.href.trim())) {
+    ctx.addIssue({
+      code: "custom",
+      message: `A link opens in a new tab only when it leads outside the site, not to "${value.href}".`,
+    });
+  }
 }
 
 const contentValueSchema = z.union([
@@ -124,8 +144,15 @@ const contentValueSchema = z.union([
       text: z.string(),
       href: z.string(),
       marks: marksSchema.optional(),
+      /**
+       * **Opens in a new tab** (ADR 0089, sprint 42 día 6): the owner's choice, offered only for a
+       * link that leads outside the site and refused anywhere else (`newTabOnlyOutward`). Absent is
+       * the same tab, which is what every link drew before 1.25.0.
+       */
+      target: z.literal("blank").optional(),
     })
-    .superRefine(withinText),
+    .superRefine(withinText)
+    .superRefine(newTabOnlyOutward),
   z
     .strictObject({
       kind: z.literal("map"),

@@ -8921,7 +8921,12 @@ describe("sprint 39 día 1 — la puerta del interruptor", () => {
       await frame.getByRole("button", { name: /Campos de esta sección/ }).click();
       const drawer = visitor.getByRole("complementary", { name: "Portada" });
       await expect(drawer).toContainText("Es la portada.");
-      await expect(drawer.locator('input[type="checkbox"]')).toHaveCount(0);
+      // No menu switch: the drawer's only checkbox since sprint 42 día 6 is a link's «Abrir en una
+      // pestaña nueva» (ADR 0089), which is not the menu's.
+      await expect(drawer.getByRole("checkbox")).toHaveCount(1);
+      await expect(
+        drawer.getByRole("checkbox", { name: "Abrir en una pestaña nueva" }),
+      ).toHaveCount(1);
       await drawer.getByRole("button", { name: "Ver «Portada» en «Menú»" }).click();
       const coverRow = menu.locator('li[data-menu-row="section:sec-cover"]');
       await expect(coverRow).toBeFocused();
@@ -35136,18 +35141,23 @@ describe("sprint 42 día 1 — un destino escrito a mano lleva a algún sitio", 
       const frame = page.frameLocator(PREVIEW).first();
       const button = frame.locator('[data-section="sec-cover"] [data-slot="primaryAction"]');
 
-      // Typed in «Campos», a phone is written as the link it was meant to be.
+      // Typed in «Campos», a phone is written as the link it was meant to be — since sprint 42 día 6
+      // the reservations button opens on «Un enlace de fuera», and a phone typed in the web's box is
+      // a call: the select follows what was written (ADR 0089).
       await frame.locator('[data-section="sec-cover"]').click();
       await frame.getByRole("button", { name: "Campos de esta sección" }).click();
-      const box = page.getByLabel("A dónde lleva").first();
-      await box.fill("612 345 678");
-      await box.blur();
+      const web = page.getByLabel("Dirección de la web").first();
+      await web.fill("612 345 678");
+      await web.blur();
       await expect(button).toHaveAttribute("href", "tel:612345678");
+      await expect(page.getByLabel("Lleva a").first()).toHaveValue("phone");
 
       // And what it cannot read is kept as typed, said in the row, and blocks the download.
-      await box.fill("#nada");
-      await box.blur();
+      const phone = page.getByLabel("Número de teléfono").first();
+      await phone.fill("#nada");
+      await phone.blur();
       await expect(button).toHaveAttribute("href", "#nada");
+      await expect(page.getByLabel("Lleva a").first()).toHaveValue("other");
       await expect(page.getByText("Este botón no lleva a ningún sitio.")).toBeVisible();
       await page.getByRole("button", { name: "Cerrar los campos" }).click();
 
@@ -35698,6 +35708,94 @@ describe("sprint 42 día 5 — al borrar, los botones que llevaban allí se nomb
         .getByRole("button", { name: /Qué ponemos/ })
         .click();
       await expect(frame.locator('[data-section="sec-services"]')).toHaveCount(1);
+    } finally {
+      await context.close();
+    }
+  }, 240_000);
+});
+
+/**
+ * **Sprint 42 día 6 — WhatsApp, SMS y «abrir en pestaña nueva»** (ADR 0089, schema 1.25.0). «Campos»
+ * offers five things a button can lead to, each with its box: the reservations button chosen as
+ * «WhatsApp» with «612 345 678» writes `https://wa.me/34612345678`; a link of the contact section
+ * marked to open in a new tab reaches the ZIP with `target="_blank" rel="noopener"` and its words for
+ * a screen reader; and reopened, «Campos» shows «WhatsApp» with the number.
+ */
+describe("sprint 42 día 6 — WhatsApp, SMS y «abrir en pestaña nueva»", () => {
+  it("«WhatsApp» con «612 345 678» escribe wa.me/34…; la pestaña nueva llega al ZIP con noopener y su texto para lectores; al reabrir, «Campos» enseña «WhatsApp»", async () => {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      acceptDownloads: true,
+    });
+    const page = await context.newPage();
+    const dir = mkdtempSync(join(tmpdir(), "retorika-destinos-"));
+    try {
+      await intoTheCanvas(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      const reservar = frame.locator('[data-section="sec-cover"] [data-slot="primaryAction"]');
+      await expect(reservar).toHaveAttribute("href", /^https:\/\//);
+      const booking = (await reservar.getAttribute("href")) ?? "";
+
+      // The cover's button: «Lleva a» opens on «Un enlace de fuera», the new-tab box beside it.
+      await frame.locator('[data-section="sec-cover"]').click();
+      await frame.getByRole("button", { name: "Campos de esta sección" }).click();
+      const kind = page.getByLabel("Lleva a").first();
+      await expect(kind).toHaveValue("external");
+      const newTab = page.getByLabel("Abrir en una pestaña nueva").first();
+      await afterTheEdit(page, () => newTab.check());
+      await expect(reservar).toHaveAttribute("target", "_blank");
+      await expect(reservar).toHaveAttribute("rel", "noopener");
+
+      // A secondary link: its words, then «WhatsApp» and the number typed as a person writes it.
+      // The label carries «(opcional)» after the name.
+      const words = page.getByLabel(/^Enlace secundario/);
+      await afterTheEdit(page, async () => {
+        await words.fill("Escríbenos por WhatsApp");
+        await words.blur();
+      });
+      const kinds = page.getByLabel("Lleva a");
+      const second = kinds.nth(1);
+      await second.selectOption("whatsapp");
+      const number = page.getByLabel("Número de WhatsApp").first();
+      await afterTheEdit(page, async () => {
+        await number.fill("612 345 678");
+        await number.blur();
+      });
+      const whatsapp = frame.locator(
+        '[data-section="sec-cover"] a[href="https://wa.me/34612345678"]',
+      );
+      await expect(whatsapp).toHaveCount(1);
+      // A WhatsApp chat is not a page of somebody else's web: no new tab is offered for it.
+      await expect(page.getByLabel("Abrir en una pestaña nueva")).toHaveCount(1);
+      await page.getByRole("button", { name: "Cerrar los campos" }).click();
+
+      // The ZIP carries both, the tab with its words for a screen reader.
+      await page.getByRole("button", { name: "Descargar" }).click();
+      const downloadAnyway = page.getByRole("button", { name: "Descargar igualmente" });
+      await downloadAnyway.waitFor();
+      const [download] = await Promise.all([page.waitForEvent("download"), downloadAnyway.click()]);
+      const zipPath = join(dir, download.suggestedFilename());
+      await download.saveAs(zipPath);
+      const index = new TextDecoder().decode(
+        extractFileBytes(new Uint8Array(readFileSync(zipPath)), "index.html"),
+      );
+      const opening = new RegExp(
+        `<a [^>]*href="${booking.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>`,
+      );
+      const tag = opening.exec(index)?.[0] ?? "";
+      expect(tag, "the reservations link in the ZIP").toContain('target="_blank"');
+      expect(tag).toContain('rel="noopener"');
+      expect(tag).toMatch(/aria-label="[^"]+ \(se abre en una pestaña nueva\)"/);
+      expect(index).toContain('href="https://wa.me/34612345678"');
+
+      // Reopened: «Campos» shows «WhatsApp» with the number, and the reservations link still ticked.
+      await page.goto(QUESTIONNAIRE_URL, { waitUntil: "networkidle" });
+      await sceneOver(page);
+      await frame.locator('[data-section="sec-cover"]').click();
+      await frame.getByRole("button", { name: "Campos de esta sección" }).click();
+      await expect(page.getByLabel("Lleva a").nth(1)).toHaveValue("whatsapp");
+      await expect(page.getByLabel("Número de WhatsApp").first()).toHaveValue("+34612345678");
+      await expect(page.getByLabel("Abrir en una pestaña nueva").first()).toBeChecked();
     } finally {
       await context.close();
     }

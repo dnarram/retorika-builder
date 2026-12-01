@@ -312,6 +312,26 @@ describe("fieldCommitFor — which of the three things a box's blur means", () =
     expect(fieldCommitFor(text({ hidden: true, text: "" }), "  ", "")).toEqual({ kind: "clear" });
   });
 
+  it("a new tab alone is a write, and is kept only beside a link that leads outside (sprint 42 día 6)", () => {
+    const outward = link({ href: "https://reservas.example.com" });
+    expect(fieldCommitFor(outward, outward.text, outward.href ?? "", "blank")).toEqual({
+      kind: "fill",
+    });
+    expect(fieldCommitFor(outward, outward.text, outward.href ?? "").kind).toBe("text");
+    expect(fieldValueFor(outward, "Reservar", "https://reservas.example.com", "blank")).toEqual({
+      kind: "link",
+      text: "Reservar",
+      href: "https://reservas.example.com",
+      target: "blank",
+    });
+    // Changed to a call, the tab goes rather than writing what the schema refuses.
+    expect(fieldValueFor({ ...outward, target: "blank" }, "Llamar", "tel:612345678")).toEqual({
+      kind: "link",
+      text: "Llamar",
+      href: "tel:612345678",
+    });
+  });
+
   it("a words-only change is a text edit, which is what carries the marks over", () => {
     expect(fieldCommitFor(text(), "pan y aceite de oliva", "")).toEqual({
       kind: "text",

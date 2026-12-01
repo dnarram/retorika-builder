@@ -163,3 +163,11 @@ error: «No se ha podido descargar. Vuelve a intentarlo».
 **What this does not decide:** a closed vocabulary of destinations in the box (WhatsApp, SMS, a new tab,
 a file) — sprint 42 día 6, ADR 0089; the header's button, whose href the renderer derives; a plain-words
 rendering of a stored `tel:` in the box (the box shows the href that will be published).
+
+## Note — the closed vocabulary arrives (1 December 2026, sprint 42 día 6, ADR 0089)
+
+What the paragraph above left to día 6 is done by [ADR 0089](0089-a-button-leads-to-one-of-a-closed-list-and-says-if-it-opens-a-new-tab.md):
+«Campos» offers a call, WhatsApp, an SMS, an e-mail or a web elsewhere, each with its box, and a new tab
+for the last. Two things of this ADR's list hold it up: `sms:` and `https://wa.me/…` are schemes with
+something after them, so they live; and **what does not fit an option is kept as typed** precisely so
+that this list — and not a `tel:` prefix stuck on «#nada» — is what judges it.

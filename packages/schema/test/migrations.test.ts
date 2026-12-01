@@ -2997,9 +2997,8 @@ describe("1.24.0 — an element has a place in the stack", () => {
     ],
   });
 
-  it("is registered, and it is the one the chain ends at", () => {
+  it("is registered", () => {
     expect(step("1.24.0").version).toBe("1.24.0");
-    expect(SCHEMA_VERSION).toBe("1.24.0");
   });
 
   it("seals a 1.23.0 document and moves nothing", () => {
@@ -3023,5 +3022,81 @@ describe("1.24.0 — an element has a place in the stack", () => {
   it("round-trips a document with no stack", () => {
     const input = site("1.23.0");
     expect(step("1.24.0").down?.(step("1.24.0").up(input))).toEqual(input);
+  });
+});
+
+/**
+ * `0026` — a link may open a new tab (ADR 0089, sprint 42 día 6): an optional `target: "blank"` on a
+ * link's value, only beside an `http(s)` href. `up` seals; `down` drops every target, in a card too.
+ */
+describe("1.25.0 — a link may open a new tab", () => {
+  const site = (version: string, target?: "blank", href = "https://reservas.example.com") => ({
+    schemaVersion: version,
+    id: "doc-destinos",
+    siteName: "Taberna del Puerto",
+    theme,
+    collections: [],
+    pages: [
+      {
+        id: "home",
+        slug: "index",
+        title: "Taberna del Puerto",
+        sections: [
+          {
+            id: "sec-cover",
+            preset: { catalogId: "cover", variantId: "image-right" },
+            source: "catalog",
+            layout: null,
+            content: [
+              {
+                id: "el-cta",
+                role: "button",
+                hidden: false,
+                slot: "primaryAction",
+                value: { kind: "link", text: "Reservar", href, ...(target ? { target } : {}) },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  it("is registered, and it is the one the chain ends at", () => {
+    expect(step("1.25.0").version).toBe("1.25.0");
+    expect(SCHEMA_VERSION).toBe("1.25.0");
+  });
+
+  it("seals a 1.24.0 document and moves nothing", () => {
+    const before = site("1.24.0");
+    expect(step("1.25.0").up(before)).toEqual({ ...before, schemaVersion: "1.25.0" });
+  });
+
+  it("parses a new tab beside an outward link, and refuses it beside anything else", () => {
+    expect(() => parseDocument(site("1.25.0", "blank"))).not.toThrow();
+    expect(() =>
+      parseDocument(site("1.25.0", "blank", "http://reservas.example.com")),
+    ).not.toThrow();
+    for (const href of [
+      "#sec-cover",
+      "./carta.html",
+      "tel:612345678",
+      "mailto:hola@ejemplo.es",
+      "",
+    ]) {
+      expect(() => parseDocument(site("1.25.0", "blank", href)), href).toThrow(/new tab/);
+    }
+  });
+
+  /** **`down` is lossy, and this is the loss, named:** every target goes. */
+  it("takes every target away on the way down and keeps the rest", () => {
+    const back = step("1.25.0").down?.(site("1.25.0", "blank")) ?? {};
+    expect(back).toEqual(site("1.24.0"));
+    expect(() => parseDocument(back)).not.toThrow();
+  });
+
+  it("round-trips a document with no new tab", () => {
+    const input = site("1.24.0");
+    expect(step("1.25.0").down?.(step("1.25.0").up(input))).toEqual(input);
   });
 });

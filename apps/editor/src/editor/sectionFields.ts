@@ -2,6 +2,7 @@ import { presetFor } from "@retorika/catalog";
 import catalogEs from "@retorika/catalog/locales/es" with { type: "json" };
 import {
   type ContentValue,
+  EXTERNAL_HREF,
   findSection,
   type ItemAddress,
   type ListItem,
@@ -67,6 +68,9 @@ export interface FieldRow {
   /** A link's destination; for a map, the place written on purpose — `""` while it follows the
    * address its section shows. */
   href?: string;
+  /** A link that opens a new tab (ADR 0089, sprint 42 día 6): carried so the box can show it and a
+   * change of it alone is a write. */
+  target?: "blank";
   /** A map's point, carried through an edit so a site with one keeps it (ADR 0004's form). */
   point?: { latitude: number; longitude: number };
   required: boolean;
@@ -208,6 +212,9 @@ export function sectionFields(doc: RetorikaDocument, sectionId: string): FieldRo
         hidden: element.hidden,
         text,
         ...(kind !== "text" ? { href: href ?? "" } : {}),
+        ...(!element.hidden && value?.kind === "link" && value.target
+          ? { target: value.target }
+          : {}),
         ...(point ? { point } : {}),
         required: slot.min > 0,
         ...(deadIds.has(element.id) ? { dead: true } : {}),
@@ -377,7 +384,13 @@ export type FieldCommit =
   | { kind: "text"; elementId: string; text: string }
   | { kind: "fill" };
 
-export function fieldCommitFor(row: FieldRow, text: string, href: string): FieldCommit {
+export function fieldCommitFor(
+  row: FieldRow,
+  text: string,
+  href: string,
+  /** The new-tab box as it stands; the row's own when nothing touched it. */
+  target: "blank" | undefined = row.target,
+): FieldCommit {
   if (text.trim() === "") return { kind: "clear" };
   // No element yet: there is nothing to edit the text of, and no mark to keep.
   if (row.elementId === undefined) return { kind: "fill" };
@@ -389,6 +402,8 @@ export function fieldCommitFor(row: FieldRow, text: string, href: string): Field
   // A link whose destination changed — or a map whose own place did — is a value change, not a text
   // edit. Compared trimmed, because that is what both paths store.
   if (row.kind !== "text" && href.trim() !== (row.href ?? "").trim()) return { kind: "fill" };
+  // The new-tab box alone changed: a value change too (sprint 42 día 6).
+  if (row.kind === "link" && target !== row.target) return { kind: "fill" };
   return { kind: "text", elementId: row.elementId, text: text.trim() };
 }
 
@@ -398,11 +413,26 @@ export function fieldCommitFor(row: FieldRow, text: string, href: string): Field
  * the map then follows the address its section shows, which is the state the generator writes and
  * the one a cleared «A dónde lleva, si no es la dirección» goes back to. A point the map had is kept.
  */
-export function fieldValueFor(row: FieldRow, text: string, href: string): ContentValue {
+export function fieldValueFor(
+  row: FieldRow,
+  text: string,
+  href: string,
+  target: "blank" | undefined = row.target,
+): ContentValue {
   // A phone, an address or a domain typed without its scheme is written as the link it was meant
   // to be (sprint 42 día 1, ADR 0079's note): «612 345 678» → `tel:612345678`. What the schema
   // does not read is kept as typed, and the row's red note then says it leads nowhere.
-  if (row.kind === "link") return { kind: "link", text, href: normaliseDestination(href) ?? href };
+  if (row.kind === "link") {
+    const written = normaliseDestination(href) ?? href;
+    // **A new tab only for a link that leads outside** (ADR 0089): a destination changed to a call or
+    // a section drops it rather than writing what `parseDocument` refuses.
+    return {
+      kind: "link",
+      text,
+      href: written,
+      ...(target === "blank" && EXTERNAL_HREF.test(written.trim()) ? { target } : {}),
+    };
+  }
   if (row.kind === "map") {
     const place = href.trim();
     return {
