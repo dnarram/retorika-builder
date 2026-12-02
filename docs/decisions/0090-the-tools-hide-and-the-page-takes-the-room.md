@@ -122,9 +122,7 @@ The plan's arithmetic from the 30 October measurements (0,76 · 0,96 · 1,00) ho
 
 ## What this does not decide
 
-- **The phone** (≤ 720): there the rail is the bar along the foot and the panels are sheets (ADR 0042), and
-  «the page at its size» means the three-row bar and the bottom bar both go, with a way back under the thumb.
-  Sprint 43 día 2 decides it, as a note here.
+- ~~**The phone**~~ — decided on sprint 43 día 2; see the note below.
 - **Whether the state is ever remembered** (David's answer 4a: no, for now).
 - **Escape as a way back.** Refused here (§4); a later decision may revisit it with the canvas's Escape.
 - **The icon's drawing**, which sprint 43's icon family (ADR 0092, if David chooses a direction) will redraw.
@@ -136,3 +134,23 @@ The plan's arithmetic from the 30 October measurements (0,76 · 0,96 · 1,00) ho
 - The walks that read the row's shape are untouched: with the tools hidden the row's one child is the
   canvas, which is the shape they already read for «no panel».
 - `shortcutFor`'s table has three rows; its test says which chords are nobody's.
+
+## Note — the phone: the bars go too, and a round button under the thumb (2 December 2026, sprint 43 día 2)
+
+David's answer 3a, as built. On a phone (≤ 720) the rail is the bar along the foot and the bar above is
+three rows (ADR 0042): neither takes width, and «the page at its size» means **both go**. With the tools
+hidden the editor's `<header>` is `phone:hidden`, the bottom bar is not drawn, and the row gives back the
+56 px it kept for it; the help line stays above the canvas (ADR 0071). Measured at 390 × 844: the card is
+over 90 % of the screen's height.
+
+**The way back is a button of its own**, since the bar that held «Ocultar las herramientas» is gone:
+«Mostrar las herramientas», 44 × 44, round, bottom right over the safe area, only on a phone and only
+while the tools are hidden. **Its ceiling is written**: `z-index: 19`, over the canvas's layers (a panel
+11, the radial strip 12) and under every sheet, dialog and the building screen (20, later in the
+document) — nothing that opens can be under it. A press on it gives the keyboard to the bar's button when
+the bar is back. A press of the bar's button that hides the bar hands the keyboard to the round one.
+Found on the day: a `fixed` element has no `offsetParent`, so «is it drawn» is read from
+`getClientRects()`.
+
+**On a touched screen the line names no key** and says «Herramientas ocultas · su botón las vuelve a
+mostrar» — on an iPad the button is the bar's, on a phone the round one, and the sentence is true of both.
