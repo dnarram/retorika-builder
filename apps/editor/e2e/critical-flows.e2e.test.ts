@@ -14347,7 +14347,8 @@ describe("sprint 19 día 4 — una página por ficha desde «Listas»", () => {
       await expect(headline).toHaveText("Terraza");
       await expect(page.getByText("2 de 5 páginas.")).toBeVisible();
       await expect(
-        page.getByText("Al descargar saldrán 4 páginas: una por cada ficha de «Qué hago»."),
+        // Since sprint 42 día 7 the fichas are counted, not every file: it said «4 páginas» for 3.
+        page.getByText("Al descargar saldrán 3 fichas de «Qué hago», cada una en su página."),
       ).toBeVisible();
       // No fold for a page that came from no section.
       await expect(page.getByRole("button", { name: "Volver a ser sección" })).toHaveCount(0);
