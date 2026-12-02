@@ -36334,6 +36334,37 @@ describe("sprint 43 día 2 — el teléfono a pantalla completa y la página que
       await expect(tabs).toHaveCount(2);
       await tabs.nth(1).click();
       await expect(frame.locator('[data-section="sec-services"]')).toHaveCount(1);
+
+      // A site saved before the rule, with a page that already has no section and no footer to borrow:
+      // it opens, and its page has the one pill to press — added there, the section lands and the page is a page again.
+      // The autosave is debounced: wait until what it wrote is the site with both pages.
+      await page.waitForFunction(() => {
+        const stored = JSON.parse(localStorage.getItem("retorika.session.v1") ?? "{}");
+        return stored.documents?.[stored.openIndex ?? 0]?.pages?.length === 2;
+      });
+      await page.evaluate(() => {
+        const stored = JSON.parse(localStorage.getItem("retorika.session.v1") ?? "{}");
+        const doc = stored.documents[stored.openIndex ?? 0];
+        doc.pages[1].sections = [];
+        // And no footer anywhere: a page with none borrows the home page's (ADR 0023), whose gaps
+        // were already a way in. With nothing to borrow, the page had nothing at all to press.
+        doc.pages[0].sections = doc.pages[0].sections.filter(
+          (section: { preset: { catalogId: string } }) => section.preset.catalogId !== "footer",
+        );
+        localStorage.setItem("retorika.session.v1", JSON.stringify(stored));
+      });
+      await page.reload({ waitUntil: "networkidle" });
+      await sceneOver(page);
+      await expect(tabs).toHaveCount(2);
+      await tabs.nth(1).click();
+      const pill = frame.locator(".rb-gap .rb-pill");
+      await expect(pill).toHaveCount(1);
+      await expect(frame.locator("[data-section]")).toHaveCount(0);
+      await pill.click();
+      const offer = frame.locator(".rb-menu button").filter({ hasNotText: "Cerrar" }).first();
+      await offer.click();
+      await expect(frame.locator("[data-section]")).toHaveCount(1);
+      await expect(pill.first()).toBeAttached();
     } finally {
       await context.close();
     }
