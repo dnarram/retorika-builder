@@ -153,7 +153,9 @@ const PAIR_WORDS: Record<PairKey | "glass", keyof typeof es> = {
   "color.muted": "editor.style.pair.muted",
   "color.fill": "editor.style.pair.fill",
   "color.onFill": "editor.style.pair.onFill",
-  "color.accent": "editor.style.pair.primary",
+  // Its own words since sprint 42 día 7: it was said as «el color de titulares y enlaces», which is
+  // the primary's — a sentence about the accent that named another colour.
+  "color.accent": "editor.style.pair.accent",
   glass: "editor.style.pair.glass",
 };
 

@@ -2,6 +2,7 @@
 
 import { type Collection, MAX_PAGES, type RetorikaDocument } from "@retorika/schema";
 import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useState } from "react";
+import { downloadedEntriesSentence } from "../editor/countSentences.ts";
 import { headerStateFor, menuLineFor } from "../editor/headerState.ts";
 import { linkList } from "../editor/helpLine.ts";
 import { Note, PanelHeader, panelFrame, panelRow, SmallButton } from "../editor/panelKit.tsx";
@@ -556,9 +557,10 @@ export function PagesPanel({
         .filter((perEntry) => perEntry !== undefined)
         .map((perEntry) => (
           <Note key={perEntry.collection.id}>
-            {es["editor.pages.downloaded"]
-              .replace("{n}", String(filesWritten(doc)))
-              .replace("{list}", perEntry.collection.name)}
+            {downloadedEntriesSentence(
+              perEntry.collection.entries.length,
+              perEntry.collection.name,
+            )}
           </Note>
         ))}
       {/* Said rather than shown as a disabled control: there is nothing here to disable, because
@@ -579,13 +581,4 @@ function perEntryOf(
   if (!binding) return undefined;
   const collection = doc.collections.find((candidate) => candidate.id === binding.collectionId);
   return collection ? { collection, titleField: binding.titleField } : undefined;
-}
-
-/** How many `.html` files a download writes: every ordinary page once, a page per entry once per
- * entry — the publisher's own arithmetic, restated here so the sentence can say the number. */
-function filesWritten(doc: RetorikaDocument): number {
-  return doc.pages.reduce((count, page) => {
-    const perEntry = perEntryOf(doc, page);
-    return count + (perEntry ? perEntry.collection.entries.length : 1);
-  }, 0);
 }

@@ -12327,3 +12327,43 @@ El e2e completo en local, solo y con `caffeinate -i`: 406 en verde, la de cuenta
 día**: la caminata del sprint 39 día 1 comprobaba que el cajón de la portada no tiene ninguna casilla (el
 interruptor del menú no existe allí), y ahora tiene la de «Abrir en una pestaña nueva». Afinada a lo que
 quería decir: una sola casilla, y es la de la pestaña. Vuelta a correr, en verde.
+
+### Día 7 — los textos que mienten y las pruebas que no aseveran lo que dicen (PR de `fix/los-textos-que-mienten`)
+
+**Los textos, cada uno contra lo que describe.** «Cómo llegar» decía Google Maps para todo mapa: ahora
+`mapSentence` lo dice desde los tres casos de `mapHref` —un punto guardado lleva a OpenStreetMap, un sitio
+escrito a Google Maps con ese sitio, si no la dirección de la sección—. Y **escribir un sitio deja el punto
+viejo**: el punto ganaba a cualquier sitio, así que la caja «Otro sitio, si no es la dirección» no cambiaba
+nada; nada en el editor escribe un punto (viene de la ADR 0004). «Páginas» decía «saldrán 13 páginas: una
+por cada ficha» para una lista de 12, contando la portada: ahora cuenta las fichas («saldrán 12 fichas de «La
+carta», cada una en su página»). «Listas» dice «1 ficha» y «1 página» en singular (`countSentences.ts`: una
+clave para uno y otra para el resto, con la unidad a los dos lados). «Compartir» ya no dice «Se publicará
+como»: «Es la dirección en la que vivirá tu web, … : la usan los buscadores y las redes sociales cuando
+enseñan tu web» (verificado: va en `og:url` y en `sitemap.xml`). La pista de descarga dice que la web
+funciona sin internet **salvo los enlaces a otras webs, como el mapa, WhatsApp o las reservas**. El acento
+en Estilo se nombraba con las palabras del color principal: ahora «el color de acento» (respuesta 8).
+
+**Las pruebas (C24).** De las seis, dos ya estaban hechas (la de `entry-pages` el día 2; la de las rutas
+relativas el día 1). Las otras: los dos «un paso» de `documentHistory` que no contaban `past` lo cuentan;
+`links.test` dice en el título lo que mide; `headings-and-anchors` gana «toda ancla `#` de cada página
+resuelve, salvo las muertas que la descarga para» —la `#` que `safeUrl` escribe en lugar del `javascript:` de
+`xss-attempt` incluida—; y la caminata de `file://` pulsa además un avance y el botón de la barra desde disco.
+
+**Con aserciones e2e, no solo frases (ajuste 4).** Caminata «sprint 42 día 7»: `contacto-y-horario` abierta
+desde una sesión guardada dice OpenStreetMap y su enlace lo es; escrito un sitio, dice Google Maps y el
+enlace del lienzo pasa a Google con ese sitio. **Una lista generada con página por ficha** (no
+`una-pagina-por-ficha`, como decía el plan: su foto de corpus `assets/…` no está ni en el banco ni en una
+cuenta y la ruta de descarga la rechaza) dice «saldrán N fichas» y el ZIP lleva N + 1 páginas. «Compartir»
+con una dirección dice la frase nueva y el ZIP lleva `og:url` y `sitemap.xml`. **Saboteos**: la frase fija de
+Google (la unitaria y la caminata); el recuento con la portada dentro (la caminata).
+
+**Un hallazgo que no arreglo hoy, para el cierre**: con esa foto de corpus, la línea de ayuda dice «vuelve a
+pulsar «Descargar» y verás qué hay que cambiar», y al volver a pulsar no sale ningún diálogo. Otro texto que
+promete lo que no hay: una imagen que el editor no puede enviar no tiene puerta en el cliente.
+
+**Lo que corrió.** `pnpm test` 4 831 en verde, `test:invariants` 27, `lint` y `typecheck` limpios; el renderer no cambia. El e2e
+completo en local, solo y con `caffeinate -i`: 410 en verde y la de cuentas saltada. **Antes, una ejecución
+con 46 rojas que fue error mío**: lancé un e2e en segundo plano que no murió y corrió en paralelo con el
+siguiente; al terminar el primero apagó el servidor compartido y el resto cayó con `ERR_CONNECTION_REFUSED`
+(la regla «nada corre en paralelo al e2e», incumplida). De aquella ejecución, la única roja propia era la del
+sprint 19 día 4, que leía la frase vieja de «Páginas» («4 páginas» para 3 fichas): cambiada a la nueva.

@@ -411,8 +411,24 @@ export function fieldCommitFor(
  * The value a field's commit writes: a link's words and destination, a text's words — and a map's
  * words with, when one was written, its own place (ADR 0080). **An empty place writes no `query`**:
  * the map then follows the address its section shows, which is the state the generator writes and
- * the one a cleared «A dónde lleva, si no es la dirección» goes back to. A point the map had is kept.
+ * the one a cleared «A dónde lleva, si no es la dirección» goes back to. A point the map had is kept
+ * while no place is written — and **a place written on purpose leaves it** (sprint 42 día 7): the point
+ * wins over every place (`mapHref`), so a place typed beside it changed nothing, and the box said a
+ * thing that was not true. Nothing in the editor writes a point; it comes from ADR 0004's form.
  */
+/**
+ * **What a «Cómo llegar» says it leads to, said from what it leads to** (sprint 42 día 7): the same
+ * three cases `mapHref` builds, in its order — a saved point to OpenStreetMap, a place written on
+ * purpose to Google Maps, otherwise the section's address to Google Maps. The sentence used to name
+ * Google Maps for every map, a point's included.
+ */
+export function mapSentence(row: Pick<FieldRow, "point" | "href">): string {
+  if (row.point) return es["editor.fields.map.followsPoint"];
+  return (row.href ?? "").trim() === ""
+    ? es["editor.fields.map.followsAddress"]
+    : es["editor.fields.map.followsPlace"];
+}
+
 export function fieldValueFor(
   row: FieldRow,
   text: string,
@@ -438,8 +454,7 @@ export function fieldValueFor(
     return {
       kind: "map",
       label: text,
-      ...(place !== "" ? { query: place } : {}),
-      ...(row.point ?? {}),
+      ...(place !== "" ? { query: place } : (row.point ?? {})),
     };
   }
   return { kind: "text", text };

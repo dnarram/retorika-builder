@@ -1,3 +1,4 @@
+import { listDeadDestinations } from "@retorika/schema";
 import { describe, expect, it } from "vitest";
 import { render } from "../src/index.ts";
 import { loadCorpus } from "./corpus.ts";
@@ -77,6 +78,31 @@ describe("every section carries its anchor", () => {
       expect(section.id, `${name}: section without an id`).toBe(
         section.getAttribute("data-section"),
       );
+    }
+  });
+
+  it("resolves every #anchor of every page to an element on that page, but the dead ones the download stops (sprint 42 día 7)", () => {
+    // The uniqueness below says an anchor *can* land in one place; this says every one *does*. The
+    // anchors that do not are exactly the ones `listDeadDestinations` names — `image-background-full`
+    // carries three on purpose, for the download's refusal — and nothing else.
+    for (const entry of corpus) {
+      const listed = listDeadDestinations(entry.document).map((d) => d.href);
+      const dead = new Set(listed.filter((href) => href.startsWith("#")));
+      // A bare `#` is what `safeUrl` writes in place of an unsafe href (`javascript:` in
+      // `xss-attempt`): dead by the closed list, and listed under the href it replaced.
+      if (listed.some((href) => /^(?:javascript|data|vbscript|file):/i.test(href))) dead.add("#");
+      for (const page of entry.document.pages) {
+        if (page.binding) continue;
+        const doc = documentOf(render(entry.document, "html", { pageId: page.id }).html);
+        for (const a of doc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+          const href = a.getAttribute("href") ?? "";
+          if (dead.has(href)) continue;
+          expect(
+            doc.getElementById(href.slice(1)),
+            `${entry.name}/${page.id}: ${href} lands nowhere`,
+          ).not.toBeNull();
+        }
+      }
     }
   });
 
