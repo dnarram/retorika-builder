@@ -1490,7 +1490,8 @@ export function EditorShell({
     | "error"
     | "busy"
     | "refused"
-    | "refusedDead";
+    | "refusedDead"
+    | "refusedPhoto";
   onDownload: () => void;
   /**
    * The building screen, drawn **outside** the shell's root so the root can be `inert` beneath it

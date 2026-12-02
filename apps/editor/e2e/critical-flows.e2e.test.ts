@@ -35991,3 +35991,54 @@ describe("sprint 42 día 7 — los textos que mienten, medidos contra lo que dic
     }
   }, 180_000);
 });
+
+/**
+ * **Sprint 42 cierre — una foto que no llega se dice, y se dice dónde.** Found on día 7: a saved site
+ * whose photograph the browser no longer holds was refused by the route, and the help line promised
+ * «vuelve a pulsar «Descargar» y verás qué hay que cambiar» — a press that opened nothing. The route
+ * names the refusal now (`missing-photo`) and the line sends the owner to «Fotos».
+ */
+describe("sprint 42 cierre — una foto que no llega se dice, y dónde arreglarla", () => {
+  it("una web guardada con una foto que el navegador no tiene: la línea dice «Fotos», no «vuelve a pulsar»", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+      // `una-pagina-por-ficha` names `assets/barbershop.svg`, a corpus file no browser store holds.
+      const saved = JSON.parse(
+        readFileSync(
+          join(import.meta.dirname, "../../../fixtures/documents/una-pagina-por-ficha.json"),
+          "utf8",
+        ),
+      ) as { siteName: string };
+      await page.goto(QUESTIONNAIRE_URL, { waitUntil: "networkidle" });
+      await page.evaluate((document_) => {
+        localStorage.setItem(
+          "retorika.session.v1",
+          JSON.stringify({
+            payloadVersion: 1,
+            savedAt: new Date().toISOString(),
+            answers: { businessName: (document_ as { siteName: string }).siteName },
+            documents: [document_],
+            openIndex: 0,
+          }),
+        );
+      }, saved);
+      await page.reload({ waitUntil: "networkidle" });
+      await sceneOver(page);
+      await page.frameLocator(PREVIEW).first().locator("main[data-page]").waitFor();
+
+      const [response] = await Promise.all([
+        page.waitForResponse((r) => r.url().includes("/api/download")),
+        page.getByRole("button", { name: "Descargar" }).click(),
+      ]);
+      expect(response.status()).toBe(400);
+      expect(response.headers()["x-retorika-refusal"]).toBe("missing-photo");
+      const live = page.getByTestId("help-line-live");
+      await expect(live).toContainText("Una foto de tu web no ha llegado con la descarga");
+      await expect(live).toContainText("«Fotos»");
+      await expect(live).not.toContainText("vuelve a pulsar");
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+});

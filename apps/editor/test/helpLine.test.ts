@@ -37,6 +37,20 @@ const NOTICE: HelpNotice = {
   persistent: false,
 };
 
+describe("a refusal says what it is and promises nothing it does not do (sprint 42 cierre)", () => {
+  it("sends a photograph the browser no longer holds to «Fotos»", () => {
+    const says = liveSays(at({ download: "refusedPhoto" }), 0);
+    expect(says.text).toBe(es["editor.downloadRefused.missingPhoto"]);
+    expect(says.text).toContain("«Fotos»");
+    expect(says.tone).toBe("error");
+  });
+
+  it("no longer promises a dialog «al volver a pulsar» for a refusal that opens none", () => {
+    expect(es["editor.downloadRefused"]).not.toMatch(/vuelve a pulsar/);
+    expect(liveSays(at({ download: "refused" }), 0).text).toBe(es["editor.downloadRefused"]);
+  });
+});
+
 describe("the buttons a delete leaves with nowhere to go, named (sprint 42 día 5)", () => {
   const where = (n: number) => `«Botón ${n}» en Sección ${n}`;
   const links = (count: number) => Array.from({ length: count }, (_, i) => where(i + 1));

@@ -676,10 +676,13 @@ describe("POST /api/download", () => {
       );
     });
 
-    it("refuses a document that names a photo the request did not send", async () => {
+    it("refuses a document that names a photo the request did not send, and names the refusal", async () => {
       const response = await POST(request({ document: withPhoto("foto-sec-cover.jpg") }));
       expect(response.status).toBe(400);
       expect(await response.text()).toContain("foto-sec-cover.jpg");
+      // Sprint 42 cierre: named, so the editor sends the owner to «Fotos» instead of promising a
+      // dialog «al volver a pulsar» that this refusal never opened.
+      expect(response.headers.get("X-Retorika-Refusal")).toBe("missing-photo");
     });
 
     it("refuses a photo the document does not reference", async () => {

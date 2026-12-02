@@ -82,7 +82,7 @@ class RequestError extends Error {
      * owner can meet from the editor carries one; the rest are the editor's own defects or a
      * hand-made request, and the generic sentence is the honest one for them.
      */
-    readonly code?: "dead-destination",
+    readonly code?: "dead-destination" | "missing-photo",
   ) {
     super(message);
   }
@@ -231,7 +231,13 @@ async function readPhotos(form: FormData, doc: RetorikaDocument): Promise<Map<st
 
   for (const src of wanted) {
     if (!assets.has(src)) {
-      throw new RequestError(`the document references "${src}", which was not sent`, 400);
+      // Named (sprint 42 cierre): a photograph the browser no longer holds — its store cleared, a
+      // file from another machine — is one the owner can meet and fix in «Fotos».
+      throw new RequestError(
+        `the document references "${src}", which was not sent`,
+        400,
+        "missing-photo",
+      );
     }
   }
   return assets;
