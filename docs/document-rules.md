@@ -27,6 +27,14 @@ left implicit.
    > fits. Deleting a whole section deletes its content, and there is no hidden trash inside the
    > document. The safety net is undo and named version history.
 
+   > *And a hidden link leads nowhere because it is not there, 2 December 2026 (sprint 42).* **A
+   > hidden link is not a dead link**: it never reaches the published page, so the download's door
+   > does not count it (ADR 0079's note, asserted on sprint 42 día 1), and **hiding is how a link is
+   > taken away without being lost** — «Quitar esos enlaces» after a delete hides the buttons that
+   > led to it, in one step «Deshacer» gives back with their words (sprint 42 día 5), and a field
+   > emptied in «Campos» and typed again shows itself again rather than staying hidden (día 4). The
+   > rule is not amended; these are three places it is read.
+
 4. **Positions are relative to the section's grid, never absolute on the page.** There is a
    deterministic reading order, which is what the simple view and the mobile derivation need.
 

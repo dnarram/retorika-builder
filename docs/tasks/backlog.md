@@ -12,7 +12,60 @@ drift, and the facilitator's script already says findings go to the decision the
 a separate document nobody reads again». So an item with an ADR points at the ADR; an item with
 an issue points at the issue; and only the things with no other home are described here at all.
 
-Last reviewed: 27 November 2026, **closing sprint 41 — «Estirar, agrandar y mover».** David asked for
+Last reviewed: 2 December 2026, **closing sprint 42 — «Todo lo que se pulsa lleva a algún sitio».** David
+asked for an inventory first — every link and button of the editor and of the published site, in a real browser
+at 1280, 1024 and 390 — then costed questions, then the plan. Eight days in nine PRs: #422–#425, #427–#429 and
+the close, with #426 — the nine photographs' exemption moved to 5 December, David's decision of 1 December —
+merged between días 4 and 5. What changed for somebody visiting a site: **every page after the first of a site
+with no header has a way back, and the phone's «Menú» is 24 px tall**
+([ADR 0088](../decisions/0088-every-downloaded-page-has-a-way-back-and-what-a-phone-presses-is-24-px.md), the
+one written decision by which saved sites change: 7 of the 29 corpus sites, 30 files, every other byte the
+same); a button can lead to WhatsApp or an SMS and a link can open a new tab that a screen reader announces
+([ADR 0089](../decisions/0089-a-button-leads-to-one-of-a-closed-list-and-says-if-it-opens-a-new-tab.md),
+schema 1.25.0). For the owner:
+- a phone typed without its scheme calls, and the download names the button that leads nowhere and fixes what
+  it can in one press, «Arreglarlos» (note in ADR 0079, day 1)
+- «Mover sección» and «Mover barra»; the cover and the footer move like the rest; Escape wherever the keyboard
+  is, and in the fixed rail; the help line says where to let go (notes in ADR 0087 and 0071, day 3)
+- a card's buttons are a finger's size and seen without touching; «Fotos» goes to its photograph; a field
+  emptied and typed again comes back (note in ADR 0053, day 4)
+- a delete names the buttons that led there, and «Quitar esos enlaces» hides them in one step (day 5)
+- «Lleva a»: a call, WhatsApp, an SMS, an e-mail or a web elsewhere, each with its box (ADR 0089, day 6)
+- the texts that said what was not true — the map, the fichas counted, «Compartir», the download hint, the
+  accent — and a photograph that did not reach the download sent to «Fotos» (day 7 and the close)
+
+The record is `docs/design/REVIEW.md`, sprint 42.
+
+**What sprint 42 leaves open** — the full text is the last section of REVIEW's sprint 42:
+
+1. **Forty-seven signatures**: 0042, 0043, 0045–0089, all `proposed`; the pack gains batch G (0088, 0089) and
+   the sprint's notes in 0053, 0071, 0079 and 0087, [`docs/decisions/signing-2026-11.md`](../decisions/signing-2026-11.md).
+   Development's calls for David's veto are named in 0087 (día 3), 0088 and 0089.
+2. **The nine photographs**: the exemption fails on **5 December 2026**, in 3 days (ADR 0035's amendment of
+   1 December). [`docs/tasks/las-nueve-fotos.md`](las-nueve-fotos.md) and `pnpm photos:replace`.
+3. **The frame walk of sprint 39 día 6 against CI's CPU×4**: two more false reds this sprint (#423 and #426,
+   one opening of five losing one or two frames each; green on rerun). Proposed: zero frames lost on the median
+   of the five openings rather than on each — David's, since it is a criterion he accepted.
+4. **A card's chrome covers 111 px of its first line** at 24 px a button (95 at 20); a long title in a narrow
+   card sits under it while the mouse is over the card (day 4). David's.
+5. **Three brand links 21 px tall on a phone** — `capas`, `logo-amarillo` and the new minimal bar of the fichas:
+   under the inventory audit's 24 × 24, and inside WCAG 2.5.8's spacing exception, measured (nothing within
+   84 px). Growing the brand to 24 is half a day with the bar's estimates; David's.
+6. **Cut in the sprint, and not built**: «Quitar esos enlaces» in «Páginas»' delete dialog (day 5; the section
+   delete's notice carries it).
+7. **Sprint 43, costed in the inventory** (`~/.claude/plans/…-sprint-42-noble-cat.md`, part 2): the attached
+   PDF with its own `archivos` bucket, policies, `test:db` and «ficheros sin subir» (1.5 d, David's adjustment
+   3); the header's exact letter capped on a phone (F12, 0.5–1); a page with no sections (F13, 0.25); the logo in
+   one step and the account's photographs (F14, 0.5); the page tab at 1024 and the radial rail's Escape (F15,
+   0.5); `KNOWN_ORPHANS`, `Chip` and `accent`'s use (F17, 0.5); the palette button with its own fill (F18, 0.5); a
+   tablet bucket (F19, 1.5 + ADR); a photograph per entry (N3, 2 + ADR); the map as an image (N4, 2–3 + ADR); an
+   element to another section (N5, 1.5 + ADR); the veil's gradient (N7, 1); a link per card (N8, 1); Shift+↑↓
+   for the stack (N9, 0.5); «volver a lo automático» on a phone (N10, 1); an overflow sweep before the download
+   (N12, 1); the card's inside as a template (N6, 3–4 + ADR) and snapshots with a ceiling (N11, 1.5 + ADR) for 44.
+8. **The editor has still not been seen outside Chromium**; the published site has, in three engines.
+9. **Sprint 43, unplanned.**
+
+The review before that: 27 November 2026, **closing sprint 41 — «Estirar, agrandar y mover».** David asked for
 «las opciones para estirar, agrandar, empequeñecer y mover todos los elementos textuales y no textuales dentro
 de las secciones». Twelve days in fifteen PRs: #407–#420 — #409 being the e2e split in two, at David's
 request — and the close. What
