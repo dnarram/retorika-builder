@@ -465,8 +465,7 @@ export function moveSectionToPage(
  * page is not the first (sprint 43 día 2). The editor names it in the notice; `undefined` otherwise. */
 export function pageLeftEmptyBy(doc: RetorikaDocument, sectionId: string): Page | undefined {
   const found = findSection(doc, sectionId);
-  if (!found || found.page.sections.length !== 1 || doc.pages[0]?.id === found.page.id)
-    return undefined;
+  if (found?.page.sections.length !== 1 || doc.pages[0]?.id === found.page.id) return undefined;
   return found.page;
 }
 
