@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type KeyPress, keepsItsOwnUndo, shortcutFor } from "../src/editor/shortcuts.ts";
+import { type KeyPress, keepsItsOwnUndo, shortcutFor, TOOLS_KEY } from "../src/editor/shortcuts.ts";
+import es from "../src/locales/es.json" with { type: "json" };
 
 const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({
   key,
@@ -55,6 +56,39 @@ describe("shortcutFor", () => {
     for (const key of ["a", "s", "Enter", "Escape", "ArrowLeft", "Backspace"]) {
       expect(shortcutFor(press(key, { metaKey: true })), key).toBeUndefined();
     }
+  });
+
+  /**
+   * **The tools' key** (sprint 43 día 1, ADR 0090): Ctrl or ⌘ with Shift and the letter, on the Spanish
+   * keyboard a plain key; verified by hand in a real Chrome, since a walk cannot see what the browser
+   * keeps. Shift is the binding, not a variant: `⌘E` alone is nobody's «tools».
+   */
+  describe("hiding and showing the tools", () => {
+    it("fires on Meta+Shift and on Control+Shift with the letter, whatever its case", () => {
+      expect(shortcutFor(press(TOOLS_KEY, { metaKey: true, shiftKey: true }))).toBe("tools");
+      expect(shortcutFor(press(TOOLS_KEY, { ctrlKey: true, shiftKey: true }))).toBe("tools");
+      expect(shortcutFor(press(TOOLS_KEY.toUpperCase(), { metaKey: true, shiftKey: true }))).toBe(
+        "tools",
+      );
+    });
+
+    it("does not fire without Shift, without Ctrl or Meta, or with Alt", () => {
+      expect(shortcutFor(press(TOOLS_KEY, { metaKey: true }))).toBeUndefined();
+      expect(shortcutFor(press(TOOLS_KEY, { ctrlKey: true }))).toBeUndefined();
+      expect(shortcutFor(press(TOOLS_KEY, { shiftKey: true }))).toBeUndefined();
+      expect(shortcutFor(press(TOOLS_KEY))).toBeUndefined();
+      expect(
+        shortcutFor(press(TOOLS_KEY, { metaKey: true, shiftKey: true, altKey: true })),
+      ).toBeUndefined();
+    });
+
+    it("is not H, which opens the home page in Chrome for Mac, and the help line names the key it reads", () => {
+      expect(TOOLS_KEY).not.toBe("h");
+      expect(shortcutFor(press("h", { metaKey: true, shiftKey: true }))).toBeUndefined();
+      const letter = TOOLS_KEY.toUpperCase();
+      expect(es["editor.help.toolsHidden.mac"]).toContain(`⌘⇧${letter}`);
+      expect(es["editor.help.toolsHidden.other"]).toContain(`Ctrl+Mayús+${letter}`);
+    });
   });
 });
 

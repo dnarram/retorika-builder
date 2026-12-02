@@ -113,6 +113,9 @@ export interface HelpLineState {
   panel: PanelHint | null;
   /** The site has every page it may have: «Páginas» then has no instruction to give. */
   pagesFull: boolean;
+  /** The owner has hidden the tools to see the page take the room (sprint 43 día 1, ADR 0090): the
+   * line says so, and how they come back, where it would otherwise say the idle hint or make an offer. */
+  toolsHidden: boolean;
 }
 
 export interface HelpLineSays {
@@ -156,6 +159,18 @@ export function keysFor(place: Exclude<KeyboardPlace, null>, platform: "mac" | "
     case "hub":
       return es["editor.help.keys.hub"];
   }
+}
+
+/**
+ * **The tools are hidden, and this is how they come back** (sprint 43 día 1): the key named by the
+ * machine, like every key the line says (ADR 0052 §3), and no key on a touched screen, where the
+ * button in the bar is the way. The letter is `TOOLS_KEY`'s, spelled in the locale beside the words.
+ */
+export function toolsHiddenText(platform: "mac" | "other", touch: boolean): string {
+  if (touch) return es["editor.help.toolsHidden.touch"];
+  return platform === "mac"
+    ? es["editor.help.toolsHidden.mac"]
+    : es["editor.help.toolsHidden.other"];
 }
 
 /** The sentence about a text bound to a collection — the bar's badge carries it as `title` and
@@ -334,6 +349,10 @@ export function quietSays(state: HelpLineState): HelpLineSays {
       "warn",
     );
   }
+  // **The tools hidden, before any offer and in place of the idle hint** (sprint 43 día 1): the owner
+  // did it, so nothing is announced; but the way back is said wherever nothing above has the line.
+  // The radial menu's offer in particular points at a switch «al pie de la barra» that is not there.
+  if (state.toolsHidden) return quiet(toolsHiddenText(state.platform, state.touch));
   // **The offer is the quietest thing the line says** (sprint 37 día 6): only where nothing else has
   // anything to say, in place of the idle hint, and never through the live child — it is a
   // suggestion that waits to be read, not news.
@@ -373,4 +392,5 @@ export const HELP_AT_REST: HelpLineState = {
   gesture: null,
   panel: null,
   pagesFull: false,
+  toolsHidden: false,
 };

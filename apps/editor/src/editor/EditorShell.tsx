@@ -32,6 +32,7 @@ import {
   type RailItemId,
   type RailLayout,
   STUDIO_TOOLS,
+  toolsFor,
 } from "./railLayout.ts";
 import { wireRipples } from "./ripple.ts";
 import { fanKeyAction } from "./sectionKeys.ts";
@@ -1464,6 +1465,8 @@ export function EditorShell({
   railLayout,
   railLayoutRefused = false,
   onRailLayoutChange,
+  toolsHidden = false,
+  onToggleTools,
   onRailKeyboard,
   sections = [],
   onPointSection,
@@ -1599,6 +1602,14 @@ export function EditorShell({
   /** Whether this browser refused to keep the layout — only ever said while the radial menu is on. */
   railLayoutRefused?: boolean;
   onRailLayoutChange?: (layout: RailLayout) => void;
+  /**
+   * **The tools hidden, so the page takes the room** (sprint 43 día 1, ADR 0090): no rail, no hub, no
+   * panel, the canvas between the narrow gutters; the bar and the help line stay, and the bar carries
+   * the one control that brings the tools back. A state of its own beside `railLayout`, never its
+   * `undefined` (David's adjustment 3). The press and the shortcut both go through `onToggleTools`.
+   */
+  toolsHidden?: boolean;
+  onToggleTools?: () => void;
   /** Whether the keyboard is on the radial rail's hub or one of its pills — the help line says its
    * keys while it is (sprint 37 día 3). */
   onRailKeyboard?: (on: boolean) => void;
@@ -1753,6 +1764,16 @@ export function EditorShell({
   const radialHub = useRef<HTMLButtonElement>(null);
   /** The «Menú radial» switch, one in either layout, for the offer's cross to hand the focus to. */
   const layoutSwitchButton = useRef<HTMLButtonElement>(null);
+  /**
+   * **«Ocultar las herramientas», in the bar, and where the keyboard lands** (sprint 43 día 1, ADR 0090
+   * §4). Hiding by the shortcut with the keyboard in the rail or in a panel takes those nodes off the
+   * page under it, and a focus with nothing under it falls on `<body>`: it lands on this button instead,
+   * the one control that brings the tools back. Showing them again by the shortcut returns it to where a
+   * closed panel would have left it — the panel's rail button, or the hub — **only when this is where
+   * the hide had put it**: a hand that pressed the button keeps the button.
+   */
+  const toolsButton = useRef<HTMLButtonElement>(null);
+  const hideTookFocus = useRef(false);
   const changeRailLayout = (next: RailLayout) => {
     setRailSwitched(true);
     onRailLayoutChange?.(next);
@@ -1800,8 +1821,8 @@ export function EditorShell({
     for (const child of nav.children) observer.observe(child);
     return () => observer.disconnect();
     // `railLayout`: the fixed rail is mounted again when the owner switches back to it, and its
-    // mark has to be placed in the new nav.
-  }, [rail, designTools, railLayout]);
+    // mark has to be placed in the new nav. `toolsHidden`: the same, when the tools come back.
+  }, [rail, designTools, railLayout, toolsHidden]);
   const currentTab = useRef<HTMLButtonElement>(null);
   const [marker, setMarker] = useState<{ left: number; width: number } | null>(null);
 
@@ -1959,6 +1980,30 @@ export function EditorShell({
     const active = document.activeElement;
     if (active !== null && active !== document.body && active.isConnected) return;
     const back = focusAfterPanelClose(railLayout, lastRail.current);
+    focusQuietly(
+      back.kind === "hub"
+        ? radialHub.current
+        : (railNav.current?.querySelector<HTMLElement>(`[data-tool="${back.tool}"]`) ?? null),
+    );
+  });
+
+  /** What the tools row draws: the rail in its layout, or nothing while they are hidden. */
+  const drawn = toolsFor(railLayout, toolsHidden);
+  const wasHidden = useRef(toolsHidden);
+  useLayoutEffect(() => {
+    const was = wasHidden.current;
+    wasHidden.current = toolsHidden;
+    if (was === toolsHidden) return;
+    const active = document.activeElement;
+    const dropped = active === null || active === document.body || !active.isConnected;
+    if (toolsHidden) {
+      hideTookFocus.current = dropped;
+      if (dropped) toolsButton.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (!hideTookFocus.current) return;
+    hideTookFocus.current = false;
+    const back = focusAfterPanelClose(railLayout, rail);
     focusQuietly(
       back.kind === "hub"
         ? radialHub.current
@@ -2214,6 +2259,46 @@ export function EditorShell({
             Below 1024 this group is `display: contents`: its children become the bar's own and
             the rows above take over. The sentence still never shrinks — it gets a row. */}
         <div className="flex shrink-0 items-center justify-end gap-2.5 phone:contents tablet:contents">
+          {/* **«Ocultar las herramientas»** (sprint 43 día 1, ADR 0090): one button, in the same place in
+              both states — the box that is pressed does not travel — pressed while the tools are hidden.
+              Beside the device toggle, because both say how the page is looked at; 30 × 30 like Deshacer.
+              The drawing: the rail's edge inside the page's frame, and the arrow that folds it away or
+              brings it back. Only where a caller can act on it. */}
+          {onToggleTools ? (
+            <button
+              ref={toolsButton}
+              type="button"
+              aria-label={es["editor.tools.hide"]}
+              aria-pressed={toolsHidden}
+              onClick={onToggleTools}
+              className={
+                "ui-interactive flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-ui-sm phone:order-2 " +
+                (toolsHidden
+                  ? "bg-ui-brand-surface text-ui-brand-deep"
+                  : "text-ui-ink hover:bg-ui-bg")
+              }
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.9}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M9 4v16" />
+                {toolsHidden ? (
+                  <path d="M13 12h5M16 9.5l2 2.5-2 2.5" />
+                ) : (
+                  <path d="M18 12h-5M15 9.5l-2 2.5 2 2.5" />
+                )}
+              </svg>
+            </button>
+          ) : null}
           <div className="flex phone:order-2">
             <DeviceToggle device={device} onChange={changeDevice} />
           </div>
@@ -2367,7 +2452,9 @@ export function EditorShell({
             window 640px tall the last 65 were unreachable — and the last item is the design-tools
             switch, so the control that turns the studio off was behind the one edge nothing could
             scroll. It has 15px to spare at 720. */}
-        {railLayout === "radial" ? (
+        {/* Nothing of the tools while they are hidden (sprint 43 día 1, ADR 0090): the rail that was
+            there is seen to leave (`RailLeaves`), and the row keeps the canvas as its one child. */}
+        {drawn === "none" ? null : drawn === "radial" ? (
           <RadialRail
             rail={rail}
             tools={railTools}
@@ -2494,9 +2581,11 @@ export function EditorShell({
           // from a 336px window up.
           // On a phone the gutter above the canvas is 12px, too short for the width notice; it grows
           // to the desktop's 24 only while the notice is drawn (the desktop view on a phone).
+          // With the tools hidden the wide gutters go too (ADR 0090 §3): the gutter weighs more than
+          // the rail — 96 px a side against 80 — and the point of hiding is the page at its size.
           className={`flex flex-grow gap-6 overflow-hidden pt-6 phone:px-2 ${
             viewWidth === null ? "phone:pt-3" : ""
-          } ${panel ? "px-6" : "px-6 tablet:px-24 studio:px-24"}`}
+          } ${panel || toolsHidden ? "px-6" : "px-6 tablet:px-24 studio:px-24"}`}
           onKeyDown={closePanelOnEscape}
         >
           {/* **The width notice lives in the gutter above the card, never over it** (ADR 0061 §2).
