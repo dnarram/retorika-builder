@@ -36042,3 +36042,192 @@ describe("sprint 42 cierre — una foto que no llega se dice, y dónde arreglarl
     }
   }, 180_000);
 });
+
+/**
+ * **Sprint 43 día 1 — las herramientas se ocultan y la página toma el sitio** (ADR 0090). One button in
+ * the bar and one shortcut; the rail, the hub and the open panel go, the gutters narrow, the zoom
+ * grows; what was open comes back; the keyboard never falls on `<body>`; the line says how to return
+ * and makes no offer of a switch that is not there.
+ *
+ * **What `page.keyboard` proves here, and what it cannot**: that the editor hears the chord and acts.
+ * Not that a real browser lets it through — Playwright delivers the event inside the page, so a key
+ * the browser keeps for itself (Chrome for Mac's `⌘⇧H`, the home page) would pass this walk and fail
+ * every Mac. That half is verified by hand before the ADR names the key (David's adjustment 1).
+ */
+describe("sprint 43 día 1 — las herramientas se ocultan y la página toma el sitio", () => {
+  const TOOLS_BUTTON = { name: "Ocultar las herramientas", exact: true } as const;
+  const HIDDEN_LINE = /^Herramientas ocultas · (⌘⇧E|Ctrl\+Mayús\+E) para mostrarlas$/;
+  const rowChildren = (page: Page) =>
+    page.getByTestId("canvas-and-panel").evaluate((row) => row.children.length);
+  const frameZoom = (page: Page) =>
+    page
+      .frameLocator(PREVIEW)
+      .first()
+      .locator("html")
+      .evaluate((el) =>
+        Number.parseFloat(getComputedStyle(el).getPropertyValue("--rb-zoom") || "1"),
+      );
+  const pressTools = async (page: Page) => {
+    const at = await pointIn(page.getByRole("button", TOOLS_BUTTON));
+    await page.mouse.click(at.x, at.y);
+  };
+
+  it("en el raíl fijo: el botón esconde raíl y panel, el zoom crece, el atajo los devuelve con «Estilo» abierto, y el teclado aterriza en el botón o vuelve a «Estilo»", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await intoTheCanvas(page);
+      const quiet = page.getByTestId("help-line-quiet");
+      const button = page.getByRole("button", TOOLS_BUTTON);
+      await expect(button).toHaveAttribute("aria-pressed", "false");
+
+      // 1. «Estilo» open: the row has the canvas and the panel, and the zoom is the panel's.
+      await page.getByRole("button", { name: "Estilo", exact: true }).click();
+      await motionSettled(page);
+      expect(await rowChildren(page)).toBe(2);
+      const withPanel = await canvasZoom(page);
+      expect(withPanel, "a panel open at 1280 zooms the canvas out").toBeLessThan(0.7);
+
+      // 2. Pressed where it is drawn: no rail, no panel, the row keeps the canvas as its one child,
+      //    the gutters narrow, and the zoom is read the same from outside and inside the frame.
+      await pressTools(page);
+      await expect(page.locator('nav[data-testid="rail"]')).toHaveCount(0);
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      await expect.poll(() => rowChildren(page)).toBe(1);
+      await expect.poll(() => canvasZoom(page)).toBeGreaterThanOrEqual(0.95);
+      await motionSettled(page);
+      const hidden = await canvasZoom(page);
+      expect(Math.abs((await frameZoom(page)) - hidden), "--rb-zoom follows the room").toBeLessThan(
+        0.01,
+      );
+      const card = await page.locator('[data-testid="canvas-card"]').boundingBox();
+      expect(card?.width ?? 0, "the page on screen").toBeGreaterThanOrEqual(1200);
+      // The bar stays: undo and download are still on the page and the download is pressable.
+      await expect(page.getByRole("button", { name: "Deshacer", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Descargar", exact: true })).toBeEnabled();
+      // The line says how to come back and offers no radial menu: there is no foot of a bar.
+      await expect(quiet).toHaveText(HIDDEN_LINE);
+      await expect(page.locator("[data-help-offer]")).toHaveCount(0);
+      // The hand pressed the button, so the keyboard keeps it.
+      expect((await here(page)).label).toBe("Ocultar las herramientas");
+
+      // 3. The shortcut brings them back, «Estilo» with them, and the keyboard stays where it was.
+      await page.keyboard.press("ControlOrMeta+Shift+E");
+      await expect(page.locator('nav[data-testid="rail"]')).toHaveCount(1);
+      await expect(button).toHaveAttribute("aria-pressed", "false");
+      await expect.poll(() => rowChildren(page)).toBe(2);
+      await expect(page.getByRole("button", { name: "Estilo", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect((await here(page)).label).toBe("Ocultar las herramientas");
+      await expect(quiet).not.toHaveText(HIDDEN_LINE);
+
+      // 4. Hidden by the shortcut with the keyboard inside the panel: the panel is gone from under
+      //    it, so it lands on the button; shown again by the shortcut, it goes back to «Estilo».
+      await page
+        .getByTestId("canvas-and-panel")
+        .locator("> :last-child")
+        .getByRole("button")
+        .first()
+        .focus();
+      expect((await here(page)).label).not.toBe("Ocultar las herramientas");
+      await page.keyboard.press("ControlOrMeta+Shift+E");
+      await expect(page.locator('nav[data-testid="rail"]')).toHaveCount(0);
+      expect((await here(page)).label, "the keyboard lands on the button").toBe(
+        "Ocultar las herramientas",
+      );
+      await page.keyboard.press("ControlOrMeta+Shift+E");
+      await expect(page.locator('nav[data-testid="rail"]')).toHaveCount(1);
+      await expect.poll(() => here(page).then((h) => h.text)).toBe("Estilo");
+
+      // 5. From inside the canvas: the frame's own document hears the chord too.
+      const frame = page.frameLocator(PREVIEW).first();
+      await frame.locator('[data-section="sec-cover"]').click({ position: { x: 8, y: 8 } });
+      await page.keyboard.press("ControlOrMeta+Shift+E");
+      await expect(page.locator('nav[data-testid="rail"]')).toHaveCount(0);
+      await pressTools(page);
+      await expect(page.locator('nav[data-testid="rail"]')).toHaveCount(1);
+
+      // 6. At 1440 the page is seen at its size: zoom 1, the card 1280 wide.
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await pressTools(page);
+      await expect.poll(() => canvasZoom(page)).toBe(1);
+      const full = await page.locator('[data-testid="canvas-card"]').boundingBox();
+      expect(Math.round(full?.width ?? 0)).toBe(DESKTOP_LAYOUT_WIDTH);
+    } finally {
+      await context.close();
+    }
+  }, 240_000);
+
+  it("en el menú radial: el eje se va con las herramientas y el teclado vuelve a él", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await intoTheRadialEditor(page);
+      await screenStill(page);
+      const before = await canvasZoom(page);
+      // The keyboard on the hub, then the chord: the strip goes from under it, the button has it.
+      await page.locator(RAIL_HUB).focus();
+      await page.keyboard.press("ControlOrMeta+Shift+E");
+      await expect(page.locator(RAIL_HUB)).toHaveCount(0);
+      await expect(page.locator('nav[data-rail-layout="radial"]')).toHaveCount(0);
+      await expect(page.getByRole("button", TOOLS_BUTTON)).toHaveAttribute("aria-pressed", "true");
+      expect((await here(page)).label).toBe("Ocultar las herramientas");
+      await expect.poll(() => canvasZoom(page)).toBeGreaterThan(before);
+      await expect(page.getByTestId("help-line-quiet")).toHaveText(HIDDEN_LINE);
+      // Back: the hub is drawn again, in the radial layout the owner chose, and has the keyboard
+      // without its fan opening for a focus the code gave back.
+      await page.keyboard.press("ControlOrMeta+Shift+E");
+      await expect(page.locator(RAIL_HUB)).toHaveCount(1);
+      await expect
+        .poll(() =>
+          page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset["testid"]),
+        )
+        .toBe("rail-hub");
+      await expect(page.locator(RAIL_FAN)).toHaveCount(0);
+      await expect(page.getByRole("switch", { name: "Menú radial" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+
+  /**
+   * **The room, measured for ADR 0090 §8**: the zoom at the three desktop windows with the tools shown
+   * (no panel; «Estilo» open) and hidden. Printed, so the numbers in the ADR are read from a run and
+   * not derived; asserted only in the order the decision rests on — hidden is never less than shown,
+   * and at 1440 the page is seen at its size.
+   */
+  it("mide el zoom a 1024, 1280 y 1440 con las herramientas a la vista y ocultas", async () => {
+    const rows: string[] = [];
+    for (const width of [1024, 1280, 1440]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await context.newPage();
+      try {
+        await intoTheCanvas(page);
+        await motionSettled(page);
+        const alone = await canvasZoom(page);
+        await page.getByRole("button", { name: "Estilo", exact: true }).click();
+        await motionSettled(page);
+        await expect.poll(() => rowChildren(page)).toBe(2);
+        const withPanel = await canvasZoom(page);
+        await pressTools(page);
+        await expect.poll(() => rowChildren(page)).toBe(1);
+        await motionSettled(page);
+        const hidden = await canvasZoom(page);
+        rows.push(
+          `${width}: shown ${alone.toFixed(3)} · «Estilo» ${withPanel.toFixed(3)} · hidden ${hidden.toFixed(3)}`,
+        );
+        expect(hidden, `${width}: hidden is never less than shown`).toBeGreaterThanOrEqual(alone);
+        expect(withPanel, `${width}: a panel zooms out`).toBeLessThan(alone);
+        if (width === 1440) expect(hidden).toBe(1);
+      } finally {
+        await context.close();
+      }
+    }
+    console.log(`ADR 0090 §8\n${rows.join("\n")}`);
+  }, 300_000);
+});

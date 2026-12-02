@@ -1605,6 +1605,16 @@ export function Editor({
    * block of «Campos» (sprint 40 día 7), whether the panel was open already or not. */
   const [backgroundArrival, setBackgroundArrival] = useState(0);
   const [rail, setRail] = useState<RailItemId>("sections");
+  /**
+   * **The tools hidden** (sprint 43 día 1, ADR 0090): the rail and whatever panel is open are not
+   * drawn, so the page takes the room, until the bar's button or the shortcut brings them back. A
+   * state of this session and of nothing else — not the document, not the stored session, not the
+   * browser's preferences: an editor that opened with its tools hidden would look broken to whoever
+   * opens it next. `rail` and `fieldsFor` are left exactly as they were, which is what brings the same
+   * panel back when the tools return.
+   */
+  const [toolsHidden, setToolsHidden] = useState(false);
+  const toggleTools = () => setToolsHidden((hidden) => !hidden);
   /** Whether the switch's own question — «¿Quieres colocar tú cada elemento?» — is open. State rather
    * than a ref because the popover is React's to draw, unlike everything inside the canvas. */
   const [askingDesignTools, setAskingDesignTools] = useState(false);
@@ -2757,6 +2767,13 @@ export function Editor({
   const handleShortcut = (event: KeyboardEvent) => {
     const shortcut = shortcutFor(event);
     if (!shortcut) return;
+    // Hiding and showing the tools is not an edit, so no field keeps it for itself: a hand writing
+    // in «Campos» can fold the tools away and get them back without leaving the box (sprint 43 día 1).
+    if (shortcut === "tools") {
+      event.preventDefault();
+      toggleTools();
+      return;
+    }
     const target = event.target;
     // Built by reading the two properties, rather than cast or tested with `instanceof`: the frame
     // has its own `window`, so an element from inside it fails `instanceof HTMLElement` against this
@@ -2828,7 +2845,10 @@ export function Editor({
     {
       ...HELP_AT_REST,
       ...help,
-      ...(railKeys ? { keyboard: "hub" as const } : {}),
+      // Not while the tools are hidden: the hub left the page under the keyboard without a blur to
+      // say so, and the line would go on saying the keys of a menu that is not there (found by the
+      // sprint 43 día 1 walk).
+      ...(railKeys && !toolsHidden ? { keyboard: "hub" as const } : {}),
       ...machine,
       notice: toast
         ? {
@@ -2845,9 +2865,11 @@ export function Editor({
       coloursApplied,
       gesture,
       // The open panel with an instruction to say (sprint 39 día 3): «Campos» whatever section it
-      // shows, «Páginas» while a page can still be made.
-      panel:
-        fieldsFor && findSection(doc, fieldsFor)
+      // shows, «Páginas» while a page can still be made. None while the tools are hidden: the panel
+      // is not on the page, and its instruction would be about something nobody can see.
+      panel: toolsHidden
+        ? null
+        : fieldsFor && findSection(doc, fieldsFor)
           ? "fields"
           : effectiveRail === "pages"
             ? "pages"
@@ -2856,13 +2878,17 @@ export function Editor({
               : null,
       pagesFull: doc.pages.length >= MAX_PAGES,
       // The logo's colours before the radial menu: one is about the owner's site, the other about the
-      // editor. Each needs somewhere to send its answer.
-      offer:
-        logoOffer && onDismissLogoOffer
+      // editor. Each needs somewhere to send its answer. **Neither while the tools are hidden**: the
+      // radial offer points at a switch at the rail's foot, and the logo's at a panel, and neither is
+      // on the page (sprint 43 día 1).
+      offer: toolsHidden
+        ? null
+        : logoOffer && onDismissLogoOffer
           ? "logoColours"
           : railOffer === true && onDismissRailOffer
             ? "radial"
             : null,
+      toolsHidden,
     },
     Date.now(),
   );
@@ -11553,6 +11579,8 @@ export function Editor({
       }}
       railLayout={railLayout}
       railLayoutRefused={railLayoutRefused === true}
+      toolsHidden={toolsHidden}
+      onToggleTools={toggleTools}
       onRailKeyboard={setRailKeys}
       sections={pageSections}
       onPointSection={(sectionId) => {
@@ -11580,8 +11608,12 @@ export function Editor({
          * rule «as most one side surface at a time» is enforced at both doors. Being first keeps
          * the drawer winning if a third door ever appears, which is what the fixed version did by
          * covering the other.
+         *
+         * **Nothing while the tools are hidden** (sprint 43 día 1): the slot is empty and the canvas
+         * takes the room; `rail` and `fieldsFor` keep their values, so the same panel is back when
+         * the tools are.
          */
-        fieldsFor && findSection(doc, fieldsFor) ? (
+        toolsHidden ? undefined : fieldsFor && findSection(doc, fieldsFor) ? (
           <FieldsPanel
             sectionId={fieldsFor}
             sectionName={sectionDisplayName(doc, fieldsFor)}

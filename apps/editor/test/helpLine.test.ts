@@ -37,6 +37,38 @@ const NOTICE: HelpNotice = {
   persistent: false,
 };
 
+describe("the tools hidden, and the way back (sprint 43 día 1, ADR 0090)", () => {
+  it("says so in the quiet voice, with the key named by the machine, where it would say the idle hint", () => {
+    const mac = quietSays(at({ toolsHidden: true, platform: "mac" }));
+    expect(mac.child).toBe("quiet");
+    expect(mac.text).toBe(es["editor.help.toolsHidden.mac"]);
+    expect(quietSays(at({ toolsHidden: true, platform: "other" })).text).toBe(
+      es["editor.help.toolsHidden.other"],
+    );
+    expect(quietSays(at({ toolsHidden: false })).text).toBe(es["editor.editHint"]);
+  });
+
+  it("names no key on a touched screen: the button in the bar is the way", () => {
+    const says = quietSays(at({ toolsHidden: true, touch: true, platform: "mac" }));
+    expect(says.text).toBe(es["editor.help.toolsHidden.touch"]);
+    expect(says.text).not.toMatch(/⌘|Ctrl/);
+  });
+
+  it("makes no offer while the tools are hidden, and never announces them in the live voice", () => {
+    const says = quietSays(at({ toolsHidden: true, offer: "radial" }));
+    expect(says.text).toBe(es["editor.help.toolsHidden.other"]);
+    expect(says.offer).toBeUndefined();
+    expect(liveSays(at({ toolsHidden: true }), 0).text).toBe("");
+  });
+
+  it("yields to what the focus is on: the keys of a place, a chosen element, a warning", () => {
+    expect(quietSays(at({ toolsHidden: true, keyboard: "section" })).text).toBe(
+      keysFor("section", "other"),
+    );
+    expect(quietSays(at({ toolsHidden: true, placeholders: 1 })).tone).toBe("warn");
+  });
+});
+
 describe("a refusal says what it is and promises nothing it does not do (sprint 42 cierre)", () => {
   it("sends a photograph the browser no longer holds to «Fotos»", () => {
     const says = liveSays(at({ download: "refusedPhoto" }), 0);

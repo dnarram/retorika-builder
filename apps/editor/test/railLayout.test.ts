@@ -8,6 +8,7 @@ import {
   railOfferFor,
   saveRailLayout,
   saveRailOfferDismissed,
+  toolsFor,
 } from "../src/editor/railLayout.ts";
 
 /**
@@ -146,6 +147,38 @@ describe("the offer of the radial menu", () => {
     expect(railOfferFor("radial", false)).toBe(false);
     // A phone: the bar of ADR 0042, no switch to point at.
     expect(railOfferFor(railLayoutFor("fixed", true), false)).toBe(false);
+  });
+});
+
+/**
+ * **The tools hidden is a state of its own, beside the layout** (sprint 43 día 1, ADR 0090; David's
+ * adjustment 3): `undefined` goes on meaning «a phone» to every reader of `railLayoutFor`, and what the
+ * shell draws is the one function that reads both.
+ */
+describe("what the shell draws of the tools", () => {
+  it("draws the rail in its layout, the fixed one on a phone, and nothing while the tools are hidden", () => {
+    // Two layouts × a phone or not × hidden or not: the six cases.
+    expect(toolsFor("fixed", false)).toBe("fixed");
+    expect(toolsFor("radial", false)).toBe("radial");
+    expect(toolsFor(railLayoutFor("fixed", true), false)).toBe("fixed");
+    expect(toolsFor("fixed", true)).toBe("none");
+    expect(toolsFor("radial", true)).toBe("none");
+    expect(toolsFor(railLayoutFor("radial", true), true)).toBe("none");
+  });
+
+  it("leaves `railLayoutFor` saying what it said: a phone is not hidden tools", () => {
+    // The guard against the overload the first plan proposed: hidden tools must not become a fourth
+    // cause of `undefined`, which the switch, the offer and Escape all read as «a phone».
+    expect(railLayoutFor("fixed", false)).toBe("fixed");
+    expect(railLayoutFor("radial", false)).toBe("radial");
+    expect(railLayoutFor("fixed", true)).toBeUndefined();
+    expect(toolsFor(undefined, false)).not.toBe("none");
+  });
+
+  it("makes no offer of the radial menu while the tools are hidden: there is no foot of the bar to point at", () => {
+    expect(railOfferFor("fixed", false, true)).toBe(false);
+    expect(railOfferFor("fixed", false, false)).toBe(true);
+    expect(railOfferFor("fixed", false)).toBe(true);
   });
 });
 

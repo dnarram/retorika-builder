@@ -70,6 +70,21 @@ export function railLayoutFor(stored: RailLayout, phone: boolean): RailLayout | 
   return phone ? undefined : stored;
 }
 
+/**
+ * **What the shell draws of the tools** (sprint 43 día 1, ADR 0090): the rail in its layout, or nothing
+ * while the owner has hidden the tools to see the page take the room. `hidden` is a state of its own,
+ * beside the layout and never its `undefined` — `undefined` already means «a phone» to every reader of
+ * `railLayoutFor` (the switch, the offer, where Escape leaves the keyboard), and a second meaning on
+ * the same value is the superset mistake `shortcutFor` refuses for keys (David's adjustment 3). On a
+ * phone with nothing hidden the rail is the fixed one: ADR 0042's bar along the foot.
+ */
+export type ToolsDrawn = "fixed" | "radial" | "none";
+
+export function toolsFor(layout: RailLayout | undefined, hidden: boolean): ToolsDrawn {
+  if (hidden) return "none";
+  return layout === "radial" ? "radial" : "fixed";
+}
+
 const OFFER_KEY = "retorika.railNotice.v1";
 
 /**
@@ -97,9 +112,14 @@ export function saveRailOfferDismissed(): boolean {
 }
 
 /** Whether the help line offers the radial menu: only where it can be chosen, only while the rail is
- * the fixed one, and only until the offer was answered. */
-export function railOfferFor(layout: RailLayout | undefined, dismissed: boolean): boolean {
-  return layout === "fixed" && !dismissed;
+ * the fixed one, only until the offer was answered — and never while the tools are hidden (sprint 43
+ * día 1): the sentence points at a switch «al pie de la barra», and there is no bar to point at. */
+export function railOfferFor(
+  layout: RailLayout | undefined,
+  dismissed: boolean,
+  toolsHidden = false,
+): boolean {
+  return layout === "fixed" && !dismissed && !toolsHidden;
 }
 
 /**

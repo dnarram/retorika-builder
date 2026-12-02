@@ -13,7 +13,19 @@
  * that keeps it safe is the half worth testing** and a listener needs a browser to run.
  */
 
-export type Shortcut = "undo" | "redo";
+export type Shortcut = "undo" | "redo" | "tools";
+
+/**
+ * **The key that hides and shows the tools, with Ctrl or ⌘ and Shift** (sprint 43 día 1, ADR 0090).
+ *
+ * One letter, chosen with the Spanish keyboard in front: `\` (Figma's `⌘\`), `[`, `]`, `{` and `}` need
+ * Option or AltGr there, and Alt disqualifies every binding in this file. Not `H`: `⌘⇧H` opens the home
+ * page in Chrome for Mac (its official list), which a walk could never have found — `page.keyboard`
+ * delivers the event inside the page, and what the browser keeps for itself never arrives. The letter
+ * is verified by hand in a real Chrome before the ADR names it; `.` by `code` is the second candidate.
+ * Exported so the help line names the same key the listener reads.
+ */
+export const TOOLS_KEY = "e";
 
 /** The four modifiers and the key, which is everything the answer depends on. */
 export interface KeyPress {
@@ -31,6 +43,7 @@ export interface KeyPress {
  * |---|---|
  * | `Meta+Z`, `Control+Z` | undo |
  * | `Meta+Shift+Z`, `Control+Shift+Z`, `Control+Y` | redo |
+ * | `Meta+Shift+E`, `Control+Shift+E` | tools (hide or show them, sprint 43 día 1) |
  *
  * **`Control+Y` and not `Meta+Y`**, which is not an omission: `Ctrl+Y` is the Windows redo and the
  * one David named, while `Cmd+Y` means something else on macOS in enough applications that claiming
@@ -47,6 +60,8 @@ export function shortcutFor(press: KeyPress): Shortcut | undefined {
   // Ctrl+Y on its own. Shift+Ctrl+Y is nobody's redo, and letting it through would be the same
   // superset mistake the Alt rule exists to refuse.
   if (key === "y") return press.ctrlKey && !press.metaKey && !press.shiftKey ? "redo" : undefined;
+  // Shift is part of the binding, not a variant of it: `⌘E` and `Ctrl+E` are nobody's «tools».
+  if (key === TOOLS_KEY) return press.shiftKey ? "tools" : undefined;
   if (key !== "z") return undefined;
   return press.shiftKey ? "redo" : "undo";
 }
