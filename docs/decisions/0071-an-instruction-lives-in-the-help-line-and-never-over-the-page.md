@@ -171,3 +171,16 @@ vaya · Esc: dejarla donde estaba»**, over the keys of the place and under a bo
 live child says **«Sección movida»** once — news the owner did not see coming in so many words. Still
 nothing over the page: the line is the one place. «Páginas»'s instruction names «A página», the verb the
 canvas has had since ADR 0087 (día 9), where it still said «Hacer página con esta sección».
+
+## Note — the tools hidden, said in the quiet voice and in place of every offer (2 December 2026, sprint 43 día 1)
+
+[ADR 0090](0090-the-tools-hide-and-the-page-takes-the-room.md) lets the owner take the rail, the hub and
+the open panel off the page. The line stays — it is the canvas column's, not the rail's — and gains one
+state, `toolsHidden`: while it holds, the quiet child says **«Herramientas ocultas · ⌘⇧E para mostrarlas»**
+(the key by the machine, ADR 0052 §3; «el botón de arriba las muestra» on a touched screen) where it would
+otherwise say the idle hint or make an offer, and under everything the focus brings. Nothing in the live
+voice: the owner pressed it, nothing arrived unasked (the rhythm is for what arrives). **Neither offer is
+made while the tools are hidden**: the radial menu's sentence points at a switch «al pie de la barra» that
+is not on the page, and the logo's at a panel that is not either. The hub's keys are not said either: the
+hub leaves the page under the keyboard without a blur to say so, which the día 1 walk found the line still
+saying.

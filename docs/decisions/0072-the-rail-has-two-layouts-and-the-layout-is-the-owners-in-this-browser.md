@@ -180,3 +180,17 @@ solo aviso, descartable)».
 
 **Not decided here**: a pill «Prueba el menú radial» in the header beside the device toggle, which
 also covers nothing and is seen sooner than the foot of the canvas. It is in the backlog for David.
+
+## Note — hidden is a state beside the layout, never its `undefined` (2 December 2026, sprint 43 día 1)
+
+[ADR 0090](0090-the-tools-hide-and-the-page-takes-the-room.md) lets the owner hide the tools: the rail in
+either layout, the hub and its dots included, and the open panel. The first plan made that a fourth cause of
+`railLayoutFor` returning `undefined`; David refused it (adjustment 3): `undefined` means «a phone» to the
+switch (§5), to the offer (the note above), to where Escape leaves the keyboard (the note of 14 November),
+and to the stylesheet's `phone:` rules, and a second meaning on the same value is the superset mistake
+`shortcutFor` refuses for keys. So the shell reads two things: this ADR's layout, untouched, and a
+`toolsHidden` of the session; `toolsFor(layout, hidden)` is the one function that combines them into what is
+drawn (`"fixed" | "radial" | "none"`), with a table test over the six cases. The choice of §5 is not
+touched by hiding: the layout the owner chose is the one that comes back, and the switch with it. The rail
+that goes is seen to leave as the switched-away layout is (§6); the one that returns rises as after a
+switch.

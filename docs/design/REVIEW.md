@@ -12440,3 +12440,73 @@ fusionar.
    cabecera en el móvil (0,5–1), y el resto de F12–F19 y N3–N12; el backlog los lista.
 8. **El editor sigue sin verse fuera de Chromium.**
 9. **El sprint 43, sin planificar.**
+
+## Sprint 43 — «Lo que se ve, y lo que se adjunta» (desde el 2 de diciembre de 2026)
+
+Dos encargos de David con su propio inventario antes de proponer: **ocultar las herramientas del editor** para
+ver la página a pantalla completa y volver a desplegarlas (con el raíl fijo, el radial, el ancho del lienzo,
+el teclado y el móvil medidos antes), y **tres direcciones visuales para los iconos del raíl** —«los típicos
+de IA»—, dibujadas para que elija por escrito antes de tocar un icono. Más el backlog costado al cierre del 42,
+verificado partida a partida contra el código (el PDF eran dos días, no uno y medio; `accent` es un token del
+esquema en los 31 `:root` del corpus; Mayús+↑↓ ya mueve de 8 en 8; «el logo en un paso» revierte su P2 del
+38). El inventario midió el armazón: el gutter de 96 px pesa más que el raíl de 80 —esconder el raíl solo da
+0,85 a 1280, esconderlo con gutters de 24 da 0,96 y a 1440 la página a su tamaño—; 41 `<svg>` a mano en 14
+ficheros con nueve anchos de trazo y sin ninguna regla escrita; «Mover barra» con dos dibujos. Ocho respuestas
+de David, todas la recomendada, y **seis ajustes al rechazar el primer plan**: el atajo se verifica a mano en
+un Chrome real porque `page.keyboard` no ve lo que el navegador se queda (y `⌘⇧H` abre la página de inicio en
+Chrome para Mac); F12 cambia webs guardadas y entra con su decisión escrita en la ADR 0083; «oculto» no
+reutiliza el `undefined` de `railLayout`; recuento de días (diez); la página de iconos lleva la columna «Hoy» y
+el contraste medido; el esquema no se amplía sin versión. Diez días, Fable los días 1 y 3. El plan está copiado
+íntegro en la memoria del proyecto. Criterio de todo el sprint: la publicada no cambia un byte salvo en las
+que usen lo nuevo; **una decisión escrita cambia webs guardadas (F12, día 7)** y ninguna del corpus la lleva,
+así que el ZIP de las 31 queda idéntico al cierre.
+
+### Día 1 — las herramientas se ocultan y la página toma el sitio (PR de `feat/las-herramientas-se-ocultan`, ADR 0090, notas en 0071 y 0072)
+
+**Primero, el atajo.** La propuesta del plan era `Ctrl/⌘+Mayús+H`; la lista oficial de Chrome dice que `⌘⇧H`
+abre la página de inicio en Mac, y una caminata jamás lo habría visto: Playwright entrega el evento dentro de
+la página. La tecla es **`Ctrl/⌘+Mayús+E`** —llana en el teclado español, ausente de las listas de Chrome en
+Mac y Windows, de Edge y de Safari; en Firefox abre el panel de red de las herramientas de desarrollo— y
+**queda provisional hasta que David la pulse a mano** en su Chrome; la segunda candidata es `Ctrl/⌘+Mayús+.`
+por `code`. La ADR 0090 lleva la tabla de verificación con las dos filas en «pendiente», y la caminata dice en
+su comentario qué prueba y qué no.
+
+**Lo que hay** ([ADR 0090](../decisions/0090-the-tools-hide-and-the-page-takes-the-room.md)). Un botón de
+30 × 30 en la barra, junto a «Ver en ordenador / Ver en móvil», «Ocultar las herramientas», pulsado
+(`aria-pressed`) mientras duran ocultas, con el mismo sitio en los dos estados. Pulsarlo, o el atajo, quita el
+raíl —fijo o radial, eje y puntos incluidos— y el panel abierto, y el `<main>` pasa a los gutters de 24 px:
+**la página toma el sitio**. Nada se cierra: el ítem del raíl y el cajón de «Campos» guardan sus valores, así
+que al volver está abierto lo que estaba. El estado es **`toolsHidden`, hermano de `railLayout` y nunca su
+`undefined`** (ajuste 3): `toolsFor(layout, hidden)` es la única función que lee los dos y dice qué se dibuja,
+con su tabla de seis casos y una aserción de que `railLayoutFor` sigue diciendo lo que decía. **El teclado
+nunca cae en el `body`**: oculto por el atajo con el foco en el raíl o en un panel, aterriza en el botón;
+mostrado por el atajo, vuelve adonde `focusAfterPanelClose` lo habría dejado —el botón de la herramienta o el
+eje, en silencio— solo si fue el ocultar quien se lo llevó; quien pulsó el botón se queda en el botón. Esc no
+muestra las herramientas. La línea de ayuda dice en el hijo silencioso «Herramientas ocultas · ⌘⇧E para
+mostrarlas» (tecla por plataforma; «el botón de arriba las muestra» con el dedo) y no hace ninguna oferta
+mientras duran ocultas; el estado es de la sesión y no se guarda en ningún sitio.
+
+**Medido, para la ADR (§8)**: a 1024, 0,600 a la vista y **0,762** oculto; a 1280, 0,787 / 0,616 con
+«Estilo» / **0,963**; a 1440, 0,912 / 0,741 / **1,000**. La aritmética del inventario (0,76 · 0,96 · 1,00) se
+sostiene al segundo decimal.
+
+**Un defecto que la caminata encontró antes de arreglarse**: oculto con el teclado en el eje radial, la línea
+seguía diciendo «En el menú radial: ↑ ↓ recorrerlo…» —el eje se había ido sin un `blur` que lo dijera—. Las
+teclas del eje no se dicen mientras las herramientas están ocultas.
+
+**Pruebas.** `railLayout.test.ts` (`toolsFor`, los seis casos; `railLayoutFor` intacto; la oferta callada),
+`shortcuts.test.ts` (el tercer verbo: con Mayús y Ctrl o ⌘, mayúscula o minúscula; sin Mayús, sin modificador o
+con Alt no; **no es H**, y la línea nombra la letra que el oyente lee), `helpLine.test.ts` (la frase por
+plataforma y con el dedo; sin oferta; nada en el hijo vivo; cede a las teclas del foco y a un aviso). Caminata
+«sprint 43 día 1» a 1280: con «Estilo» abierto, pulsar el botón → sin `nav`, la fila con un hijo, zoom ≥ 0,95
+igual dentro y fuera del marco, la tarjeta ≥ 1 200 px en pantalla, Deshacer y Descargar a la vista, la línea
+con la frase y sin oferta, el foco en el botón; el atajo devuelve «Estilo» abierto; con el foco en el panel al
+ocultar, aterriza en el botón y al mostrar vuelve a «Estilo»; desde dentro del lienzo el marco oye el atajo; a
+1440 el zoom es 1 y la tarjeta 1 280. En radial: el eje se va, el foco aterriza en el botón, la línea dice la
+frase, y al volver el eje tiene el teclado sin abrir su abanico y el interruptor sigue puesto. Y la medición de
+la tabla. **Saboteos**, cinco rojos: los gutters sin cambiar (zoom 0,85, el número del inventario); el raíl
+puesto en «Secciones» al ocultar (rojo «Estilo» vuelve); el oyente del marco quitado (rojo desde el lienzo);
+la frase de oculto detrás de las ofertas (rojo la unitaria); `toolsFor` dando «none» en teléfono (rojo la tabla).
+
+**Lo que no decide**: el teléfono (día 2: cabecera y barra fuera, un botón bajo el pulgar); recordar el estado;
+Esc como vuelta; el dibujo del icono, que la familia del 43 redibujará.
