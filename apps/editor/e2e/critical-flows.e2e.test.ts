@@ -1758,7 +1758,7 @@ describe.journey("regression — converting a section, and renaming the page it 
 describe.journey(
   "día 7 — dos conversiones desde el editor, y el ZIP resultante abierto sin servidor",
   () => {
-    it("converts a second section, downloads, and every page's own navigation works from file://", async () => {
+    it("converts a second section, downloads, and from file:// every page's menu, an avance and the bar's button go where they say", async () => {
       // The previous test left the canvas on the page the menu click switched to. Back to the first
       // tab — home — because «Dónde estamos» is a section of the home page, not of that one.
       const frame = page.frameLocator(PREVIEW).first();
@@ -1901,7 +1901,35 @@ describe.journey(
         ]);
         await expect(offlinePage.locator("h1")).toHaveText(HEADLINE_EDIT);
 
-        // The whole round trip — three pages, five navigations, zero requests to anything but the
+        // **And the two other things a visitor presses** (sprint 42 día 7: the title said «every
+        // page's own navigation» and only the wide bar's pages were pressed). An avance on the home
+        // page opens its page from disk…
+        await Promise.all([
+          offlinePage.waitForURL(/que-ponemos\.html$/),
+          offlinePage
+            .locator('[data-preset="teaser"] a[href="./que-ponemos.html"]')
+            .first()
+            .click(),
+        ]);
+        await expect(offlinePage.locator("h1")).toHaveText("Qué ponemos");
+        await Promise.all([
+          offlinePage.waitForURL(/index\.html$/),
+          offlinePage.locator(".rb-nav-wide a", { hasText: "Inicio" }).click(),
+        ]);
+        // …and the bar's button lands on its section, the contact, on the same page.
+        await offlinePage.locator(".rb-header .rb-nav-action").click();
+        await expect.poll(() => offlinePage.evaluate(() => location.hash)).toBe("#sec-contact");
+        // In sight: the contact closes the page, so the page cannot scroll it to the top.
+        await expect
+          .poll(() =>
+            offlinePage.locator("#sec-contact").evaluate((el) => {
+              const box = el.getBoundingClientRect();
+              return box.top < window.innerHeight && box.bottom > 0 && window.scrollY > 0;
+            }),
+          )
+          .toBe(true);
+
+        // The whole round trip — three pages, seven navigations, zero requests to anything but the
         // files sitting on disk next to each other. This is ADR 0001's promise, extended by this
         // sprint from "one page opens" to "every page's own links actually go somewhere real".
         expect(failed).toEqual([]);
@@ -5034,7 +5062,10 @@ describe("sprint 12 día 7 — el recorrido completo del sprint", () => {
       const domain = walk.getByLabel("Dirección de tu web");
       await domain.fill("TabernaDelPuerto.es/");
       await domain.blur();
-      await expect(walk.getByText("Se publicará como https://tabernadelpuerto.es")).toBeVisible();
+      // Since sprint 42 día 7 the note says what the address is for, not «Se publicará como».
+      await expect(
+        walk.getByText(/Es la dirección en la que vivirá tu web, https:\/\/tabernadelpuerto\.es/),
+      ).toBeVisible();
 
       // ---- day 6: the head of the real file, and the picture it names ------------------------
       const [download] = await Promise.all([
@@ -5094,7 +5125,7 @@ describe("sprint 12 día 7 — el recorrido completo del sprint", () => {
       const clearDomain = walk.getByLabel("Dirección de tu web");
       await clearDomain.fill("");
       await clearDomain.blur();
-      await expect(walk.getByText(/Se publicará como/)).toHaveCount(0);
+      await expect(walk.getByText(/Es la dirección en la que vivirá tu web/)).toHaveCount(0);
 
       const [second] = await Promise.all([
         walk.waitForEvent("download"),
@@ -14548,7 +14579,9 @@ describe("sprint 19 día 7 — el recorrido como un desconocido, con fichas y si
       const domain = page.getByLabel("Dirección de tu web");
       await domain.fill("tabernadelpuerto.es");
       await domain.blur();
-      await expect(page.getByText("Se publicará como https://tabernadelpuerto.es")).toBeVisible();
+      await expect(
+        page.getByText(/Es la dirección en la que vivirá tu web, https:\/\/tabernadelpuerto\.es/),
+      ).toBeVisible();
 
       // The gate: five samples and the template's one marker, and through.
       await page.getByRole("button", { name: "Descargar" }).click();
@@ -35800,4 +35833,160 @@ describe("sprint 42 día 6 — WhatsApp, SMS y «abrir en pestaña nueva»", () 
       await context.close();
     }
   }, 240_000);
+});
+
+/**
+ * **Sprint 42 día 7 — los textos que mienten, con aserciones y no solo frases** (David's adjustment
+ * 4). Three sentences the inventory found untrue, each walked against what it describes: «Cómo
+ * llegar» names OpenStreetMap for a saved point and Google Maps once a place is written, and the
+ * canvas's href moves with it; «Páginas» counts a list's fichas and the ZIP holds one page each and
+ * the home page; «Compartir» says what the address is for, and the ZIP's `og:url` carries it.
+ */
+describe("sprint 42 día 7 — los textos que mienten, medidos contra lo que dicen", () => {
+  /** A fixture of the corpus opened in the editor from a saved session. */
+  async function openFixture(page: Page, name: string): Promise<FrameLocator> {
+    const raw = readFileSync(
+      join(import.meta.dirname, `../../../fixtures/documents/${name}.json`),
+      "utf8",
+    );
+    const saved = JSON.parse(raw) as { siteName: string };
+    await page.goto(QUESTIONNAIRE_URL, { waitUntil: "networkidle" });
+    await page.evaluate((document_) => {
+      localStorage.setItem(
+        "retorika.session.v1",
+        JSON.stringify({
+          payloadVersion: 1,
+          savedAt: new Date().toISOString(),
+          answers: { businessName: (document_ as { siteName: string }).siteName },
+          documents: [document_],
+          openIndex: 0,
+        }),
+      );
+    }, saved);
+    await page.reload({ waitUntil: "networkidle" });
+    await sceneOver(page);
+    const frame = page.frameLocator(PREVIEW).first();
+    await frame.locator("main[data-page]").waitFor();
+    return frame;
+  }
+
+  /** The download, with every door past, as the ZIP's bytes. */
+  async function downloadZip(page: Page): Promise<Uint8Array> {
+    const dir = mkdtempSync(join(tmpdir(), "retorika-dia7-"));
+    await page.getByRole("button", { name: "Descargar" }).click();
+    const anyway = page.getByRole("button", { name: "Descargar igualmente" });
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      (async () => {
+        // The doors this fixture meets — none, or the photographs' — then the file.
+        const door = await anyway
+          .waitFor({ timeout: 5000 })
+          .then(() => true)
+          .catch(() => false);
+        if (door) await anyway.click();
+      })(),
+    ]);
+    const zipPath = join(dir, download.suggestedFilename());
+    await download.saveAs(zipPath);
+    return new Uint8Array(readFileSync(zipPath));
+  }
+
+  it("«Cómo llegar» dice OpenStreetMap con su punto y Google Maps al escribir un sitio, y el enlace cambia con la frase", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+      const frame = await openFixture(page, "contacto-y-horario");
+      const map = frame.locator('[data-section="sec-location"] [data-slot="map"]');
+      await expect(map).toHaveAttribute("href", /^https:\/\/www\.openstreetmap\.org\//);
+      await frame.locator('[data-section="sec-location"]').click({ position: { x: 8, y: 8 } });
+      await frame.getByRole("button", { name: "Campos de esta sección" }).click();
+      const saysPoint = page.getByText("Lleva a OpenStreetMap al punto guardado.", {
+        exact: false,
+      });
+      await expect(saysPoint).toBeVisible();
+
+      const place = page.getByLabel("Otro sitio, si no es la dirección");
+      await afterTheEdit(page, async () => {
+        await place.fill("Plaza de España, Ronda");
+        await place.blur();
+      });
+      await expect(page.getByText("Lleva a Google Maps con el sitio de abajo")).toBeVisible();
+      await expect(saysPoint).toHaveCount(0);
+      await expect(map).toHaveAttribute(
+        "href",
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Plaza de España, Ronda")}`,
+      );
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+
+  it("«Páginas» cuenta las fichas de la lista, no los ficheros, y la descarga escribe una página por ficha más la portada", async () => {
+    // A generated site's own list and its page per entry — the path sprint 19's walk takes — so every
+    // photograph is one the download route can bundle. The plan named `una-pagina-por-ficha`, whose
+    // corpus photograph (`assets/…`) is in neither the bank nor an account and is refused by the route.
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      acceptDownloads: true,
+    });
+    const page = await context.newPage();
+    try {
+      await withToolsAndList(page);
+      await page.getByRole("button", { name: "Crear una página por ficha" }).click();
+      await expect(page.getByTestId("page-tabs").getByRole("button")).toHaveCount(2);
+      const entries = Number(
+        /· (\d+) fichas?/.exec(
+          (await page
+            .getByText(/· \d+ fichas?/)
+            .first()
+            .innerText()) ?? "",
+        )?.[1],
+      );
+      expect(entries).toBeGreaterThan(1);
+      await page.getByRole("button", { name: "Páginas", exact: true }).click();
+      const panel = page.getByRole("region", { name: "Páginas de tu web" });
+      await expect(panel).toContainText(
+        new RegExp(`Al descargar saldrán ${entries} fichas de «[^»]+», cada una en su página\\.`),
+      );
+      // Not the download's whole count, which would say one more.
+      await expect(panel).not.toContainText(`saldrán ${entries + 1}`);
+      await page.getByRole("button", { name: "Cerrar las páginas" }).click();
+      const pages = [...listZipEntries(await downloadZip(page))].filter((entry) =>
+        entry.endsWith(".html"),
+      );
+      expect(pages).toHaveLength(entries + 1);
+      expect(pages).toContain("index.html");
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+
+  it("«Compartir» con una dirección dice para qué sirve, y el ZIP la lleva en og:url", async () => {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      acceptDownloads: true,
+    });
+    const page = await context.newPage();
+    try {
+      await intoTheCanvas(page);
+      await page.getByRole("button", { name: "Compartir", exact: true }).click();
+      const domain = page.getByLabel("Dirección de tu web");
+      await afterTheEdit(page, async () => {
+        await domain.fill("tabernasantodomingo.es");
+        await domain.blur();
+      });
+      await expect(
+        page.getByText(
+          /Es la dirección en la que vivirá tu web, https:\/\/tabernasantodomingo\.es/,
+        ),
+      ).toBeVisible();
+      await expect(page.getByText(/la usan los buscadores y las redes sociales/)).toBeVisible();
+      const bytes = await downloadZip(page);
+      const index = new TextDecoder().decode(extractFileBytes(bytes, "index.html"));
+      expect(index).toContain('<meta property="og:url" content="https://tabernasantodomingo.es">');
+      expect([...listZipEntries(bytes)]).toContain("sitemap.xml");
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
 });
