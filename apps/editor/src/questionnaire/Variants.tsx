@@ -23,7 +23,6 @@ import {
   type Background,
   type BackgroundPaint,
   type BackgroundScope,
-  type DeadDestination,
   type ElementAddress,
   findSection,
   foldsInto,
