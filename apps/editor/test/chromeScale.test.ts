@@ -344,7 +344,10 @@ describe("a line's chrome is a finger's size (sprint 42 día 4)", () => {
   it("is 24 px, the WCAG 2.5.8 minimum, laid out at 0, 29, 58 and 87 from the line's right", () => {
     expect(LINE_CHROME).toBe(24);
     expect([0, LINE_STEP, LINE_STEP * 2, LINE_STEP * 3]).toEqual([0, 29, 58, 87]);
-    expect(SOURCE).toContain("width: ${screenPx(LINE_CHROME)}; height: ${screenPx(LINE_CHROME)}");
+    // The source text of the template literal, `$` and braces included, read as a pattern.
+    expect(SOURCE).toMatch(
+      /width: \$\{screenPx\(LINE_CHROME\)\}; height: \$\{screenPx\(LINE_CHROME\)\}/,
+    );
     expect(SOURCE).not.toMatch(/\.rb-line-(remove|move) \{[^`]*screenPx\(20\)/);
   });
 

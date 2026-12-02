@@ -72,7 +72,15 @@ export interface HelpLineState {
   coloursApplied: boolean;
   /** The last `announce()`, with the moment it was said; stale after `ANNOUNCEMENT_MS`. */
   announcement: { text: string; at: number } | null;
-  download: "idle" | "preparing" | "downloading" | "error" | "busy" | "refused" | "refusedDead";
+  download:
+    | "idle"
+    | "preparing"
+    | "downloading"
+    | "error"
+    | "busy"
+    | "refused"
+    | "refusedDead"
+    | "refusedPhoto";
   photoError: string | null;
   /** The phone's reorder gesture refusing a drop (`rb-ghost-no`). */
   dragRefused: boolean;
@@ -260,6 +268,10 @@ export function liveSays(state: HelpLineState, now: number): HelpLineSays {
   // network (sprint 42 día 1): said as what it is, with the one refusal the owner can meet named.
   if (state.download === "refusedDead")
     return { child: "live", text: es["editor.downloadRefused.deadDestination"], tone: "error" };
+  // A photograph the browser no longer holds (sprint 42 cierre): named, and where to fix it. The
+  // generic sentence promised a dialog «al volver a pulsar» that no refusal of this kind ever opened.
+  if (state.download === "refusedPhoto")
+    return { child: "live", text: es["editor.downloadRefused.missingPhoto"], tone: "error" };
   if (state.download === "refused")
     return { child: "live", text: es["editor.downloadRefused"], tone: "error" };
   if (state.photoError) return { child: "live", text: state.photoError, tone: "error" };

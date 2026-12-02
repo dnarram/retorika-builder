@@ -12367,3 +12367,76 @@ con 46 rojas que fue error mío**: lancé un e2e en segundo plano que no murió 
 siguiente; al terminar el primero apagó el servidor compartido y el resto cayó con `ERR_CONNECTION_REFUSED`
 (la regla «nada corre en paralelo al e2e», incumplida). De aquella ejecución, la única roja propia era la del
 sprint 19 día 4, que leía la frase vieja de «Páginas» («4 páginas» para 3 fichas): cambiada a la nueva.
+
+### Día 8 — lo que quedó corto, la gira y el cierre (PR de `test/el-cierre-del-sprint-42`)
+
+**Lo que quedó corto, primero.** El hallazgo del día 7: una web guardada con una foto que el navegador ya no
+tiene la rechazaba la ruta de descarga, y la línea de ayuda decía «vuelve a pulsar «Descargar» y verás qué hay
+que cambiar» —una pulsación que no abría nada—. La ruta nombra ahora esa negativa (`X-Retorika-Refusal:
+missing-photo`), el editor la lee como `refusedPhoto` y la línea dice que la foto no ha llegado y que se
+cambia en «Fotos»; la frase genérica se queda con lo que es verdad: no se ha podido construir y no es la
+conexión. `download.test.ts` asevera la cabecera, `helpLine.test.ts` las dos frases, y una caminata «sprint 42
+cierre» abre `una-pagina-por-ficha` desde una sesión guardada y lee la línea. **Saboteado**: sin el nombre de la
+negativa, la unitaria y la caminata en rojo. **El corte que queda**: «Quitar esos enlaces» en el diálogo de
+borrar una página (día 5), dicho en su PR. Y dos avisos de lint que el sprint había añadido —un import que dejó
+el día 5 y una cadena con `${…}` en la prueba del día 4—, quitados: 84, los de su comienzo.
+
+**El ZIP del corpus contra `860091f`** (receta `zip-corpus41.ts`): de las 29 webs, **22 dan el mismo ZIP byte a
+byte** y cambian exactamente las 7 y los **30 ficheros** de la ADR 0088 —las 17 páginas con «Menú» por las
+mismas dos líneas (`min-height: 24px` y su margen negativo) y los 13 de `una-pagina-por-ficha`: las 12 fichas
+con la barra mínima y sus reglas, `index.html` con las reglas solas—. Los diffs, leídos, tienen tres formas y
+solo tres. Nuevas, solo `portada-segunda` y `destinos`. El plan decía 29 páginas en 7 webs; la cuenta corregida
+es la del día 2.
+
+**La auditoría del inventario repetida sobre el corpus nuevo** (`site-audit2.mjs`, 1 020 comprobaciones):
+**ningún `DEAD` fuera de las 9 webs con enlaces muertos a propósito** (39 filas, las del inventario).
+Los `SUSPECT` son del guion, que espera un salto que la barra mínima no lleva por diseño y no conoce `sms:`.
+Los `SMALL` son tres enlaces de marca de 21 px de alto (`capas`, `logo-amarillo` y la barra mínima de las
+fichas): bajo el 24 × 24 del guion y **dentro de la excepción de espaciado de WCAG 2.5.8, medida** —el objetivo
+más cercano a 84 px o más; en las fichas, ninguno—. Quedan abiertos para David.
+
+**La gira en navegador real** (`tour42.mjs`, 22 comprobaciones en verde). Desde disco: el botón de reservas se
+anuncia «Reservar mesa (se abre en una pestaña nueva)», como botón, y un enlace igual como enlace; pulsado abre
+otra pestaña y la web se queda; `noopener`; WhatsApp, SMS y la llamada son los enlaces que un teléfono entrega a
+sus aplicaciones, y WhatsApp sin pestaña nueva; el primer Tab de una ficha es el nombre del negocio y vuelve a
+la portada; en el teléfono el «Menú» mide 24 px, el dedo abre la hoja y lleva a la página. El editor a 1024,
+1280 y 1440 con teclado: Esc cierra «Páginas» y el teclado está en «Páginas»; «Lleva a» abre en la opción del
+enlace. Con el dedo en una ventana de teléfono, «Páginas» sale como hoja, su cruz mide 32 × 32 y la cierra; en
+un iPad, el «Quitar» de una tarjeta se ve sin tocarla. Tres comprobaciones fallaron primero por el guion y no
+por el producto (un `<a role="button">` buscado como enlace; la pestaña nueva hacia un dominio de ejemplo que no
+resuelve; una espera de URL que ya se cumplía) y se dicen.
+
+**Lo que corrió.** `pnpm typecheck` y `lint` limpios (84 avisos, los del comienzo), `test` 4 833 en 224 ficheros,
+`test:invariants` 27, `test:golden` 35 (34 idénticas al comienzo del sprint salvo las 7 de la ADR 0088, y
+`portada-segunda` y `destinos` nuevas), `size` dentro, `schema:guard 860091f..HEAD` conforme (1.25.0 con su
+migración y su ida y vuelta), `secrets:scope` sin cruces (155 módulos, 35 de cliente), `test:db` 85 contra un
+Postgres scram propio en el 54329, parado y borrado después. En serie y sin nada en paralelo: `test:a11y` 2
+411 en 213 s, `lighthouse` 27 en 59 s, el e2e completo 411 en verde y la de cuentas saltada en 1 975 s, y la
+auditoría de menús 918 a cero en 6 209 s.
+
+**El CI de las PR del sprint**: cada trozo del e2e entre 19 y 21 minutos. Rojas en CI, todas leídas: #423 una,
+del sprint 39 día 6 (fotogramas con CPU ×4), verde al relanzar; #424 dos de la PR —la palabra «Mover barra» 5 px
+fuera a 320 con la letra de Linux, y la línea del día 3 leída en dos tiempos—; #425 cuatro ejecuciones rojas por tres causas —la
+etiqueta «Foto de ejemplo» sobre el asa de 24 px, la misma lectura en dos tiempos y la exención caducada el 1 de
+diciembre—; #426 el sprint 39 día 6 y la espera de imágenes del día 3, quitada. Todas verdes al
+fusionar.
+
+## Lo que deja el sprint 42, y en quién
+
+1. **Cuarenta y siete firmas** (0042, 0043, 0045–0089): el paquete gana el lote G (0088, 0089) y las notas del
+   sprint en 0053, 0071, 0079 y 0087. Las decisiones de desarrollo para tu veto, nombradas allí: la barra mínima
+   en toda página tras la primera y el margen negativo (0088); el `aria-label` en lugar del `<span>` (0089); el
+   asa fuera de la vista de móvil, la foto perezosa con la portada segunda y el `select` que conserva su Esc
+   (0087, día 3).
+2. **Las nueve fotos**: la exención falla el **5 de diciembre de 2026**, dentro de 3 días (tu decisión del 1 de
+   diciembre, en la ADR 0035).
+3. **La caminata de fotogramas del sprint 39 día 6** dio dos rojas falsas más; propuesta: cero fotogramas
+   perdidos en la mediana de las cinco aperturas. Tuyo, porque es un criterio que aceptaste.
+4. **El cromo de una tarjeta ocupa 111 px de su primera línea** (95 antes). Tuyo.
+5. **Tres enlaces de marca de 21 px** en el teléfono, dentro de la excepción de espaciado: hacerlos 24 es medio
+   día con las estimaciones de la barra. Tuyo.
+6. **El corte**: «Quitar esos enlaces» en el diálogo de página.
+7. **El sprint 43, costado en el inventario**: el PDF adjunto con su cubo `archivos` (1,5), la letra exacta de la
+   cabecera en el móvil (0,5–1), y el resto de F12–F19 y N3–N12; el backlog los lista.
+8. **El editor sigue sin verse fuera de Chromium.**
+9. **El sprint 43, sin planificar.**

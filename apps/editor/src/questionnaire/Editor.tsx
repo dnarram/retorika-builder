@@ -336,7 +336,8 @@ type DownloadState =
   | "error"
   | "busy"
   | "refused"
-  | "refusedDead";
+  | "refusedDead"
+  | "refusedPhoto";
 
 /** One key for a (section, element) pair. A `Map` keyed by an object would compare by identity and
  * never hit, and the two ids together are what makes an address unique — element ids are unique
@@ -11017,10 +11018,13 @@ export function Editor({
         // A refusal is a fact about the document and retrying cannot change it: said as such,
         // with the one refusal the owner can meet named by the header the route sets.
         setBuildingStage(null);
+        const refusal = response.headers.get("X-Retorika-Refusal");
         setState(
-          response.headers.get("X-Retorika-Refusal") === "dead-destination"
+          refusal === "dead-destination"
             ? "refusedDead"
-            : "refused",
+            : refusal === "missing-photo"
+              ? "refusedPhoto"
+              : "refused",
         );
         return;
       }
