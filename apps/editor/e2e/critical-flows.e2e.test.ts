@@ -36231,3 +36231,111 @@ describe("sprint 43 día 1 — las herramientas se ocultan y la página toma el 
     console.log(`ADR 0090 §8\n${rows.join("\n")}`);
   }, 300_000);
 });
+
+/**
+ * **Sprint 43 día 2 — en el teléfono la web ocupa toda la pantalla, y una página no se queda sin
+ * secciones** (ADR 0090's note, F13). On a phone the three-row bar and the bottom bar go with the
+ * tools, and a round button under the thumb brings them back; a page's only section has no «Borrar»
+ * and the line says why; carried to another page, it takes its page with it, said once, one «Deshacer».
+ */
+describe("sprint 43 día 2 — el teléfono a pantalla completa y la página que no se queda vacía", () => {
+  it("en una ventana de 390 × 844 con el dedo: se van la barra y la de abajo, un botón redondo las devuelve", async () => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 2,
+    });
+    const page = await context.newPage();
+    try {
+      await intoTheCanvas(page);
+      await motionSettled(page);
+      const bar = page.getByRole("banner", { name: "Barra del editor" });
+      const hide = page.getByRole("button", { name: "Ocultar las herramientas", exact: true });
+      const show = page.getByTestId("tools-show");
+      await expect(page.locator('nav[data-testid="rail"]')).toBeVisible();
+      await expect(show).toHaveCount(0);
+
+      // The finger presses where the button is drawn.
+      let box = await hide.boundingBox();
+      if (!box) throw new Error("the bar's button is not drawn");
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(bar).toBeHidden();
+      await expect(page.locator('nav[data-testid="rail"]')).toHaveCount(0);
+      await expect(show).toBeVisible();
+      const round = await show.boundingBox();
+      expect(Math.round(round?.width ?? 0)).toBe(44);
+      expect(Math.round(round?.height ?? 0)).toBe(44);
+      // Inside the screen, over the safe area, at the right.
+      expect((round?.x ?? 0) + (round?.width ?? 0)).toBeLessThanOrEqual(390);
+      expect((round?.y ?? 0) + (round?.height ?? 0)).toBeLessThanOrEqual(844);
+      // The keyboard did not fall on the body: the bar's button went from under it.
+      expect((await here(page)).label).toBe("Mostrar las herramientas");
+      // The page takes the screen's height, the help line above it.
+      await motionSettled(page);
+      const card = await page.locator('[data-testid="canvas-card"]').boundingBox();
+      expect(card?.height ?? 0, "the canvas takes the phone's height").toBeGreaterThan(844 * 0.9);
+      await expect(page.getByTestId("help-line-quiet")).toHaveText(
+        "Herramientas ocultas · su botón las vuelve a mostrar",
+      );
+      // Its ceiling: under a dialog. The download's first dialog is a sibling after it, at z 20.
+      const z = await show.evaluate((el) => Number(getComputedStyle(el).zIndex));
+      expect(z).toBe(19);
+
+      // The finger on the round button: everything is back, and the keyboard on the bar's button.
+      box = await show.boundingBox();
+      if (!box) throw new Error("the round button is not drawn");
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(bar).toBeVisible();
+      await expect(page.locator('nav[data-testid="rail"]')).toBeVisible();
+      await expect(show).toHaveCount(0);
+      await expect.poll(() => here(page).then((h) => h.label)).toBe("Ocultar las herramientas");
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+
+  it("la única sección de una página no tiene «Borrar»; llevada a otra página se lleva la suya, y un «Deshacer» devuelve las dos", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await intoTheCanvas(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      const tabs = page.locator('[data-testid="page-tabs"] button');
+      await frame.locator('[data-section="sec-services"]').click({ position: { x: 8, y: 8 } });
+      await afterTheEdit(page, () => toNewPage(frame, "sec-services"));
+      await expect(tabs).toHaveCount(2);
+
+      // On its own page: chosen, its cluster has no «Borrar», and the line says why.
+      await tabs.nth(1).click();
+      const lone = frame.locator('[data-section="sec-services"]');
+      await lone.click({ position: { x: 8, y: 8 } });
+      await expect(lone.locator(".rb-actions")).toHaveCount(1);
+      await expect(lone.locator('.rb-action[data-action="delete"]')).toHaveCount(0);
+      await expect(page.getByTestId("help-line-quiet")).toContainText(
+        "Es la única sección de esta página",
+      );
+
+      // Carried home: the page goes with it, said once, and the canvas is on a page that exists.
+      const opener = lone.locator('.rb-action[data-action="to-page"]');
+      await opener.click();
+      const list = lone.locator(".rb-to-page");
+      const home = list.getByRole("button", { name: /^A «/ });
+      await expect(home).toHaveCount(1);
+      await afterTheEdit(page, () => home.click());
+      await expect(tabs).toHaveCount(1);
+      await expect(page.getByTestId("help-line-live")).toContainText("se ha llevado su página");
+      await expect(frame.locator('[data-section="sec-services"]')).toHaveCount(1);
+
+      // One «Deshacer»: the page and its section are both back.
+      await afterTheEdit(page, () =>
+        page.getByRole("button", { name: "Deshacer", exact: true }).click(),
+      );
+      await expect(tabs).toHaveCount(2);
+      await tabs.nth(1).click();
+      await expect(frame.locator('[data-section="sec-services"]')).toHaveCount(1);
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+});

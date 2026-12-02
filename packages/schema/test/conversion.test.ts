@@ -4,6 +4,7 @@ import {
   foldsInto,
   MAX_PAGES,
   moveSectionToPage,
+  pageLeftEmptyBy,
   pagesToMoveTo,
   pageToSection,
   sectionToPage,
@@ -669,6 +670,45 @@ describe("moveSectionToPage", () => {
     // And back: from the other page, home is offered.
     const moved = moveSectionToPage(site(), "sec-services", "page-horario");
     expect(pagesToMoveTo(moved, "sec-services").map((p) => p.id)).toEqual(["home"]);
+  });
+
+  /**
+   * **No page is left empty** (sprint 43 día 2, F13): the second road to a page with no section, which
+   * the inventory found beside `deleteSection`'s. The page goes with its last section, in the same step;
+   * the first page's last section does not move at all.
+   */
+  it("takes a page with it when it was that page's only section, links and the header's button included", () => {
+    const lone = site();
+    const horario = lone.pages[1];
+    if (!horario) throw new Error("no second page");
+    horario.sections = horario.sections.filter((s) => s.id === "sec-horario");
+    lone.header = {
+      ...(lone.header ?? {}),
+      action: { kind: "page", pageId: "page-horario" },
+    } as never;
+    expect(pageLeftEmptyBy(lone, "sec-horario")?.id).toBe("page-horario");
+    expect(pageLeftEmptyBy(lone, "sec-services")).toBeUndefined();
+    const moved = moveSectionToPage(lone, "sec-horario", "home");
+    expect(moved.pages.map((p) => p.id)).toEqual(["home"]);
+    expect(idsOf(moved, "home")).toEqual(["sec-cover", "sec-services", "sec-horario"]);
+    // The links that crossed to it are local now, and nothing is dead.
+    expect(hrefOf(moved, "el-to-horario")).toBe("#sec-horario");
+    expect(hrefOf(moved, "el-to-services-there")).toBe("#sec-services");
+    expect(listDeadDestinations(moved)).toEqual([]);
+    expect(moved.header?.action).toBeUndefined();
+    expect(moved.pages.every((page) => page.sections.length > 0)).toBe(true);
+  });
+
+  it("does not move the first page's only section anywhere, and does not offer it", () => {
+    const alone = site();
+    const home = alone.pages[0];
+    if (!home) throw new Error("no first page");
+    home.sections = home.sections.filter((s) => s.id === "sec-services");
+    expect(pagesToMoveTo(alone, "sec-services")).toEqual([]);
+    expect(pageLeftEmptyBy(alone, "sec-services")).toBeUndefined();
+    expect(() => moveSectionToPage(alone, "sec-services", "page-horario")).toThrow(
+      /only section of the site's first page/,
+    );
   });
 
   it("goes back where it came from with the same verb, links included", () => {

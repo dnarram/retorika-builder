@@ -84,8 +84,8 @@ frame's, like undo. What it is not, and why:
 
 | Browser | Reaches the page? | Who, when |
 |---|---|---|
-| Chrome, macOS | **pending** — David presses it with the editor open | — |
-| Chrome, Windows | **pending** — if a Windows machine is at hand; otherwise said as not verified | — |
+| Chrome, macOS | **Yes.** Pressed with the editor open: the tools hid and came back | David, 2 December 2026, after PR #431 was deployed |
+| Chrome, Windows | **Not verified** — no Windows machine at hand. Chrome's official list binds `Ctrl+Shift+E` to nothing; Edge neither | — |
 
 Known from the lists: not in Chrome's for either platform; not in Edge's (`Ctrl+Shift+E` is unbound); not
 in Safari's; in Firefox `Ctrl+Shift+E` opens the Network panel of the developer tools, for whoever uses them.

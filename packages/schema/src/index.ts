@@ -36,6 +36,7 @@ export {
   foldsInto,
   MAX_PAGES,
   moveSectionToPage,
+  pageLeftEmptyBy,
   pagesToMoveTo,
   pageToSection,
   sectionToPage,
@@ -224,6 +225,7 @@ export { CONTAINER_ROLE, isContainerRole, OPAQUE_ROLE, ROLES, roleSchema } from 
 export type { ItemAddress, ListItem, SlotAddress, SlotFill } from "./sections.ts";
 export {
   addItem,
+  canDeleteSection,
   clearSlot,
   deleteSection,
   duplicateSection,
