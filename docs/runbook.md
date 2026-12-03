@@ -333,6 +333,10 @@ admin API», which was true when it was written and is now half true:
   files in a second private bucket, `fuentes` (migration `0004`), under the same
   `<owner>/<site>/<file>` folders, and the same remover empties it: photographs first, then fonts,
   both before the account is ended. The same key reaches both buckets; nothing new to configure.
+- **Nor are the files a button leads to, since 3 December 2026** (sprint 43 día 5). They are PDFs in
+  a third private bucket, `archivos` (migration `0006`), under the same folders, emptied third and
+  before the account is ended; the dry run counts them per account and the confirmed run reports
+  them. The same key again.
 
 **A dry run still needs neither**, deliberately: asking «who is past the window» destroys nothing
 and should not require a key that could.
@@ -344,8 +348,8 @@ that records, so the order of operations is asserted without a bucket.
 
 ### If it says some accounts were NOT ended
 
-The sweep removes an account's photographs and fonts **before** it ends the account, and skips the
-account if either bucket refuses. The exit code is 1 and each one is named with the reason, which
+The sweep removes an account's photographs, fonts and files **before** it ends the account, and skips
+the account if any bucket refuses. The exit code is 1 and each one is named with the reason, which
 says which bucket (`storage.remove from fuentes failed: …`).
 
 **That order is the decision, and it is the recoverable half of a choice between two failures.** A
@@ -374,8 +378,8 @@ was not is the one failure Part 15 wrote a clause about.
 3. **Check `public.audit_log` afterwards.** One `account_deleted` row per account, with
    `endedTheAccount: true` in its `detail` and a null `actor_id` — the fact kept, the person not
    (Part 17 against Part 15, and Part 15 wins; see `deletion.ts`).
-4. **Check both buckets afterwards.** Supabase → Storage → `fotos`, and then `fuentes`. No folder
-   named after an ended account's id should be left in either. A folder that is still there with an account that is gone means the
+4. **Check the three buckets afterwards.** Supabase → Storage → `fotos`, `fuentes` and `archivos`. No
+   folder named after an ended account's id should be left in any. A folder that is still there with an account that is gone means the
    sweep reported it ended while the removal did not happen, which the code is arranged to make
    impossible — so it is worth a look rather than a tidy-up.
 
@@ -485,6 +489,17 @@ worth knowing before looking:
 Case C is the one to suspect first on the day this ships: **migration `0004` has to be applied to
 development and to production by hand**, like `0003` was, and until it is every font upload is
 refused and every web with an own font says «· 1 fuente sin subir».
+
+### And a file a button leads to (sprint 43)
+
+The same cases again, in the `archivos` bucket (migration `0006`): **one file is one PDF**, stored as
+`archivo-<id>.pdf` (eight hex digits, never the owner's name, which is kept in the document and only
+becomes a file name in the ZIP); the top bar says «· N ficheros sin subir» for a file the bucket does not
+have and this browser could not send. `select file_size_limit, allowed_mime_types from storage.buckets
+where id = 'archivos'` should be `5242880` and `{application/pdf}` — what
+`apps/editor/test/fileCaps.test.ts` asserts against migration `0006`. **Migration `0006` has to be
+applied to development and to production by hand before the día 6 release reaches them**, like `0003`
+and `0004`; until it is, every file upload is refused and the top bar counts the file as not uploaded.
 
 ---
 
