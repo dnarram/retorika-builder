@@ -134,7 +134,12 @@ async function removeAccountObjects(
   userId: string,
   removeObjects: RemoveObjects,
 ): Promise<Record<AccountBucket, number>> {
-  const removed: Record<AccountBucket, number> = { fotos: 0, fuentes: 0 };
+  // Derived from the list, never written out: with a third bucket the hand-written
+  // `{ fotos: 0, fuentes: 0 }` this used to be would have reported nothing for it (sprint 43 día 5).
+  const removed = Object.fromEntries(ACCOUNT_BUCKETS.map((bucket) => [bucket, 0])) as Record<
+    AccountBucket,
+    number
+  >;
   for (const bucket of ACCOUNT_BUCKETS) {
     const paths = await objectsOf(sql, bucket, userId);
     if (paths.length > 0) await removeObjects(bucket, paths);
@@ -155,7 +160,12 @@ export async function purgeAccountData(
   sql: Sql,
   userId: string,
   removeObjects: RemoveObjects,
-): Promise<{ sitesDeleted: number; photosDeleted: number; fontsDeleted: number }> {
+): Promise<{
+  sitesDeleted: number;
+  photosDeleted: number;
+  fontsDeleted: number;
+  filesDeleted: number;
+}> {
   // Before the transaction, and for the reason `purgeDueAccounts` writes out at length: a failure
   // here must leave the account intact rather than leave files nothing remembers.
   const removed = await removeAccountObjects(sql, userId, removeObjects);
@@ -164,7 +174,12 @@ export async function purgeAccountData(
     const result = await purgeWithin(tx, userId, false);
     return { sitesDeleted: result.sitesDeleted };
   })) as { sitesDeleted: number };
-  return { sitesDeleted, photosDeleted: removed.fotos, fontsDeleted: removed.fuentes };
+  return {
+    sitesDeleted,
+    photosDeleted: removed.fotos,
+    fontsDeleted: removed.fuentes,
+    filesDeleted: removed.archivos,
+  };
 }
 
 /**
@@ -204,6 +219,8 @@ export interface SweepResult {
   photosDeleted: number;
   /** Font files removed from the `fuentes` bucket, summed (ADR 0056). */
   fontsDeleted: number;
+  /** Files a button led to, removed from the `archivos` bucket, summed (sprint 43 día 5). */
+  filesDeleted: number;
   /**
    * The accounts this run did **not** end, because their files could not be removed.
    *
@@ -222,7 +239,15 @@ export async function purgeDueAccounts(
 ): Promise<SweepResult> {
   const due = await dueForDeletion(sql);
   if (!confirm) {
-    return { due, ended: [], sitesDeleted: 0, photosDeleted: 0, fontsDeleted: 0, skipped: [] };
+    return {
+      due,
+      ended: [],
+      sitesDeleted: 0,
+      photosDeleted: 0,
+      fontsDeleted: 0,
+      filesDeleted: 0,
+      skipped: [],
+    };
   }
 
   /**
@@ -248,6 +273,7 @@ export async function purgeDueAccounts(
   let sitesDeleted = 0;
   let photosDeleted = 0;
   let fontsDeleted = 0;
+  let filesDeleted = 0;
 
   for (const userId of due) {
     /**
@@ -289,8 +315,9 @@ export async function purgeDueAccounts(
     sitesDeleted += result.sitesDeleted;
     photosDeleted += removed.fotos;
     fontsDeleted += removed.fuentes;
+    filesDeleted += removed.archivos;
   }
-  return { due, ended, sitesDeleted, photosDeleted, fontsDeleted, skipped };
+  return { due, ended, sitesDeleted, photosDeleted, fontsDeleted, filesDeleted, skipped };
 }
 
 /**

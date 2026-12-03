@@ -34,8 +34,8 @@ import { createClient } from "@supabase/supabase-js";
  * `delete from storage.objects` removes the bookkeeping while the bytes stay in the object store.
  * Removing a file needs the Storage API, and reaching it past the bucket's own policies needs a key
  * that bypasses them. Since ADR 0056 (sprint 29 día 6) the owner's own fonts are files in a second
- * bucket, `fuentes`, and the same remover empties both — photographs first, `ACCOUNT_BUCKETS`'
- * order.
+ * bucket, `fuentes`, and since sprint 43 día 5 the files a button leads to are in a third,
+ * `archivos`; the same remover empties all three, in `ACCOUNT_BUCKETS`' order.
  *
  * So `packages/db` finds the objects in SQL — testable, like everything else there — and the
  * removing is here, where a secret is allowed to be. `purgeDueAccounts` refuses a confirmed run
@@ -73,8 +73,9 @@ function storageRemover(): RemoveObjects {
   if (!url || !key) {
     throw new Error(
       `accounts:purge --confirm needs ${URL_VAR} and ${SERVICE_KEY_VAR} as well as DATABASE_URL. ` +
-        `Since ADR 0037 an account's photographs, and since ADR 0056 its fonts, are files in the ` +
-        `\`${ACCOUNT_BUCKETS.join("` and `")}\` buckets, and removing a file needs the Storage ` +
+        `Since ADR 0037 an account's photographs, since ADR 0056 its fonts and since sprint 43 the ` +
+        `files its buttons lead to are files in the \`${ACCOUNT_BUCKETS.join("`, `")}\` buckets, ` +
+        `and removing a file needs the Storage ` +
         `API rather than SQL. A dry run needs neither.`,
     );
   }
@@ -112,14 +113,15 @@ try {
     for (const id of result.due) {
       const photos = await objectCountOf(sql, "fotos", id);
       const fonts = await objectCountOf(sql, "fuentes", id);
-      console.log(`  ${id}  ${photos} photograph(s), ${fonts} font file(s)`);
+      const files = await objectCountOf(sql, "archivos", id);
+      console.log(`  ${id}  ${photos} photograph(s), ${fonts} font file(s), ${files} file(s)`);
     }
     console.log("\nNothing was deleted. Re-run with --confirm to end them.");
   } else {
     console.log(
       `accounts:purge: ended ${result.ended.length} account(s), removed ` +
-        `${result.sitesDeleted} site(s), ${result.photosDeleted} photograph(s) and ` +
-        `${result.fontsDeleted} font file(s).`,
+        `${result.sitesDeleted} site(s), ${result.photosDeleted} photograph(s), ` +
+        `${result.fontsDeleted} font file(s) and ${result.filesDeleted} file(s).`,
     );
     for (const id of result.ended) console.log(`  ${id}`);
     if (result.skipped.length > 0) {

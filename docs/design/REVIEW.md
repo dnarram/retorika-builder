@@ -12666,3 +12666,44 @@ verde y la de cuentas saltada (2 032 s)**.
 **Un error mío del día, para la memoria**: un `git checkout -- .` para deshacer un saboteo se llevó estas dos
 notas, escritas sin commit entre dos saboteos; se reescribieron. La regla ya existía: un saboteo se deshace por
 script, nunca con checkout, y lo que no está commiteado no sobrevive a uno.
+
+### Día 5 — la cuenta guarda ficheros (PR de `feat/la-cuenta-guarda-ficheros`, migración `0006` de `packages/db`)
+
+**Nada en pantalla todavía, y se dice**: este día pone en la cuenta el sitio donde vivirán los PDF a los que
+llevará un botón; el día 6 los usa. Es la mitad que el 1,5 del sprint 42 no contaba.
+
+**La base de datos.** Migración `0006`: el cubo **`archivos`**, privado, `file_size_limit` de **5 MiB** (tu
+respuesta 6a) y un solo tipo, `application/pdf`, con las cuatro políticas por carpeta `auth.uid()` copiadas
+de la `0004` con el cubo cambiado. `ACCOUNT_BUCKETS` gana la tercera entrada, y **el barrido de borrado
+deriva ahora sus recuentos de esa lista**: el `{ fotos: 0, fuentes: 0 }` escrito a mano de `deletion.ts` no
+habría contado un tercer cubo; `purgeAccountData` y `purgeDueAccounts` informan de `filesDeleted`, y
+`accounts:purge` cuenta los ficheros por cuenta en el ensayo y los nombra al confirmar. El runbook (§6 y el
+caso de los ficheros) dice qué comprobar y que **la `0006` se aplica a mano en desarrollo y producción antes
+del despliegue del día 6**, como la `0003` y la `0004`.
+
+**El editor.** `fileBytes.ts`: el tope de 5 MiB comprobado contra `File.size` antes de leer un byte, el
+olfateo de **cinco bytes** `%PDF-` (no el de la licencia, de cuatro y que también lee texto: dos puertas, dos
+reglas, sin abstraer a dos usos), el nombre guardado `archivo-<id>.pdf` (nunca el del dueño) y el nombre
+publicado limpio y único («Carta de otoño.pdf» → `carta-de-otono.pdf`, la segunda `carta-2.pdf`), y tres
+ficheros por web. `ownFiles.ts`: el almacén del navegador, `retorika.files`. `account/fileStorage.ts`,
+hermano de `fontStorage.ts`: subir tras olfatear (la parte multipart y la opción con su tipo), bajar con
+reolfateo, listar, borrar, reconciliar tras un guardado aceptado con `photoSyncPlan` tal cual, y traer lo que
+este navegador no tiene. La frase de guardado gana su tercer recuento: «· 1 fichero sin subir» / «· 3 ficheros
+sin subir», con la unidad a los dos lados, después de las fuentes. **Y los dos ayudantes de IndexedDB**, que
+`ownFonts.ts` escribió dos veces con la nota «dos usos, CLAUDE.md espera al tercero», llegan aquí a su tercero
+y viven una vez en `idb.ts`, usados por las fotos, las fuentes y los ficheros.
+
+**Pruebas.** `test:db` contra un Postgres scram propio en el 54329, parado y borrado después: **106** (85 + 16
+del cubo nuevo en `storage.pg.test.ts`, que ahora asevera el tope de cada cubo en lugar de los 2 MiB de
+todos, + 5 en `deletion.pg.test.ts`: encontrar solo lo suyo, vaciarlo el tercero antes de la transacción
+mirando desde dentro del borrador, dejar la cuenta en pie si el cubo se niega, el olvido de datos, y el
+ensayo que cuenta sin borrar). En el editor: `fileCaps.test.ts` ata el tope y el tipo a la migración,
+`fileBytes.test.ts`, `fileStorage.test.ts` (con el grabador de `fontStorage.test.ts` copiado: dos usos),
+`accountSentence.test.ts`. **Saboteos**, siete rojos: el cubo admitiendo PNG (la de topes y la de la base);
+sin política de borrar; una política que no mira al dueño (tres rojas); el barrido sin el tercer cubo (tres);
+subir sin olfatear; la frase sin los ficheros; el nombre publicado sin hacerse único.
+
+**Lo que corrió.** `pnpm typecheck` y `lint` limpios (85 avisos, los de `main`), `test` 4 883 en 227 ficheros,
+`test:invariants` 27, `secrets:scope` sin cruces (159 módulos, 35 de cliente), `test:db` 106, y **el e2e completo
+en local, solo y con `caffeinate -i`: 419 en verde y la de cuentas saltada (2 033 s)** —corrido aunque el día no
+cambia pantalla, porque `idb.ts` toca el almacén de las fotos que las caminatas usan—. El renderer no cambia.

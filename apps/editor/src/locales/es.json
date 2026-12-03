@@ -1061,6 +1061,8 @@
   "editor.saved.accountPhotosMissing.many": "Guardado en tu cuenta \u00b7 {count} fotos sin subir",
   "editor.saved.fontsMissing.one": "1 fuente sin subir",
   "editor.saved.fontsMissing.many": "{count} fuentes sin subir",
+  "editor.saved.filesMissing.one": "1 fichero sin subir",
+  "editor.saved.filesMissing.many": "{count} ficheros sin subir",
   "editor.saved.join": "{first} · {second}",
 
   "landing.title": "Tu web en cinco preguntas",

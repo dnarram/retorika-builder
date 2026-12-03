@@ -17,17 +17,37 @@ import es from "../locales/es.json" with { type: "json" };
  * a key of its own rather than by punctuation in code, so the sentence stays in `es.json`. In a
  * `.ts` of its own, out of `EditorShell.tsx`, so `accountSentence.test.ts` can call it.
  */
-export function accountSentence(photosMissing: number | null, fontsMissing: number | null): string {
+export function accountSentence(
+  photosMissing: number | null,
+  fontsMissing: number | null,
+  filesMissing: number | null = null,
+): string {
   const photos =
     photosMissing === null || photosMissing <= 0
       ? es["editor.saved.account"]
       : photosMissing === 1
         ? es["editor.saved.accountPhotosMissing.one"]
         : es["editor.saved.accountPhotosMissing.many"].replace("{count}", String(photosMissing));
-  if (fontsMissing === null || fontsMissing <= 0) return photos;
-  const fonts =
-    fontsMissing === 1
-      ? es["editor.saved.fontsMissing.one"]
-      : es["editor.saved.fontsMissing.many"].replace("{count}", String(fontsMissing));
-  return es["editor.saved.join"].replace("{first}", photos).replace("{second}", fonts);
+  const join = (first: string, second: string) =>
+    es["editor.saved.join"].replace("{first}", first).replace("{second}", second);
+  let sentence = photos;
+  if (fontsMissing !== null && fontsMissing > 0) {
+    sentence = join(
+      sentence,
+      fontsMissing === 1
+        ? es["editor.saved.fontsMissing.one"]
+        : es["editor.saved.fontsMissing.many"].replace("{count}", String(fontsMissing)),
+    );
+  }
+  // **And the files a button leads to** (sprint 43 día 5), counted by file — one file is one PDF —
+  // with the unit on both sides of the number, after the fonts.
+  if (filesMissing !== null && filesMissing > 0) {
+    sentence = join(
+      sentence,
+      filesMissing === 1
+        ? es["editor.saved.filesMissing.one"]
+        : es["editor.saved.filesMissing.many"].replace("{count}", String(filesMissing)),
+    );
+  }
+  return sentence;
 }
