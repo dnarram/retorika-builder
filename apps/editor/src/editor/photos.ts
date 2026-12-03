@@ -11,6 +11,7 @@ import {
   backgroundSrcFor,
   backgroundTypeFor,
 } from "./backgroundMotif.ts";
+import { finish, openDatabase } from "./idb.ts";
 import { type AcceptedImageType, extensionFor, isAcceptedImage, sniffImage } from "./imageBytes.ts";
 
 /**
@@ -390,7 +391,6 @@ export function photoType(bytes: Uint8Array): AcceptedImageType {
 // ---------------------------------------------------------------------------
 
 const DB_NAME = "retorika.photos";
-const DB_VERSION = 1;
 const STORE = "photos";
 
 /**
@@ -433,25 +433,6 @@ export interface StoredPhoto {
   bytes: Uint8Array;
 }
 
-function openDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = globalThis.indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE);
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("indexedDB.open failed"));
-  });
-}
-
-function finish(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onabort = () => reject(transaction.error ?? new Error("transaction aborted"));
-    transaction.onerror = () => reject(transaction.error ?? new Error("transaction failed"));
-  });
-}
-
 /**
  * `false` rather than a throw when the store will not take it — no quota, a private window,
  * site data switched off. The caller turns that into `No guardado`, the same as a full
@@ -463,7 +444,7 @@ export async function savePhoto(
   bytes: Uint8Array,
 ): Promise<boolean> {
   try {
-    const db = await openDatabase();
+    const db = await openDatabase(DB_NAME, STORE);
     const transaction = db.transaction(STORE, "readwrite");
     const stored: StoredPhoto = { scope: scopeKey(scope), src, bytes };
     transaction.objectStore(STORE).put(stored, keyFor(scope, src));
@@ -488,7 +469,7 @@ export async function savePhoto(
  */
 export async function loadPhotos(): Promise<StoredPhoto[]> {
   try {
-    const db = await openDatabase();
+    const db = await openDatabase(DB_NAME, STORE);
     const transaction = db.transaction(STORE, "readonly");
     const request = transaction.objectStore(STORE).getAll();
     await finish(transaction);
@@ -511,7 +492,7 @@ export async function loadPhotos(): Promise<StoredPhoto[]> {
 /** "Volver a empezar" means gone, here as well as in `localStorage`. */
 export async function clearPhotos(): Promise<void> {
   try {
-    const db = await openDatabase();
+    const db = await openDatabase(DB_NAME, STORE);
     const transaction = db.transaction(STORE, "readwrite");
     transaction.objectStore(STORE).clear();
     await finish(transaction);

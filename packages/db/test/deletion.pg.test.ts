@@ -75,6 +75,15 @@ async function withFont(owner: string, site: string, file = "propia-3f9a7c21-reg
   return `${owner}/${site}/${file}`;
 }
 
+/** One file a button leads to, in the `archivos` bucket (sprint 43 día 5), under the name the editor
+ * mints. */
+async function withFile(owner: string, site: string, file = "archivo-3f9a7c21.pdf") {
+  await sql`
+    insert into storage.objects (bucket_id, name, owner_id)
+    values ('archivos', ${`${owner}/${site}/${file}`}, ${owner})`;
+  return `${owner}/${site}/${file}`;
+}
+
 let sql: Sql;
 
 beforeEach(async () => {
@@ -609,5 +618,106 @@ describe("the owner's own fonts, in a second bucket (ADR 0056)", () => {
     expect(result.due).toEqual([user]);
     expect(result.fontsDeleted).toBe(0);
     expect(await objectCountOf(sql, "fuentes", user)).toBe(1);
+  });
+});
+
+/**
+ * **The files a button leads to, in a third bucket** (sprint 43 día 5, migration `0006`): the same five
+ * questions the fonts' block asks, so a third bucket is proven as the second was — found apart from the
+ * others, emptied in its turn before the transaction, a refusal that leaves the account standing, a data
+ * purge, and a dry run that counts and removes nothing.
+ */
+describe("the files a button leads to, in a third bucket (sprint 43)", () => {
+  async function overdueWithSite(email: string): Promise<string> {
+    const user = await withSite(email);
+    await requestDeletion(sql, user);
+    await sql`
+      update public.accounts
+         set deletion_requested_at = now() - make_interval(days => ${GRACE_WINDOW_DAYS + 1})
+       where id = ${user}`;
+    return user;
+  }
+
+  it("finds one bucket's objects and never another's", async () => {
+    const alice = await withSite("alice-archivos@example.com");
+    const site = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const photo = await withPhoto(alice, site);
+    const face = await withFont(alice, site);
+    const menu = await withFile(alice, site);
+    const prices = await withFile(alice, site, "archivo-0c4e9b17.pdf");
+    expect(await objectsOf(sql, "fotos", alice)).toEqual([photo]);
+    expect(await objectsOf(sql, "fuentes", alice)).toEqual([face]);
+    expect(await objectsOf(sql, "archivos", alice)).toEqual([prices, menu].sort());
+    expect(await objectCountOf(sql, "archivos", alice)).toBe(2);
+  });
+
+  it("vacía también el bucket de archivos, el último, antes de la transacción", async () => {
+    const user = await overdueWithSite("con-archivo@example.com");
+    const site = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const photo = await withPhoto(user, site);
+    const face = await withFont(user, site);
+    const menu = await withFile(user, site);
+
+    const seenWhileAsked: { bucket: AccountBucket; paths: string[]; accountRows: number }[] = [];
+    const remove: RemoveObjects = async (bucket, paths) => {
+      const [row] = await sql<{ count: string }[]>`
+        select count(*) from auth.users where id = ${user}`;
+      seenWhileAsked.push({ bucket, paths: [...paths], accountRows: Number(row?.count) });
+    };
+
+    const result = await purgeDueAccounts(sql, { confirm: true, removeObjects: remove });
+
+    expect(result.ended).toEqual([user]);
+    expect(result.photosDeleted).toBe(1);
+    expect(result.fontsDeleted).toBe(1);
+    expect(result.filesDeleted).toBe(1);
+    expect(seenWhileAsked).toEqual([
+      { bucket: "fotos", paths: [photo], accountRows: 1 },
+      { bucket: "fuentes", paths: [face], accountRows: 1 },
+      { bucket: "archivos", paths: [menu], accountRows: 1 },
+    ]);
+    const [authUser] = await sql<{ count: string }[]>`
+      select count(*) from auth.users where id = ${user}`;
+    expect(Number(authUser?.count)).toBe(0);
+  });
+
+  it("skips the account when the files cannot be removed, even after the other two went", async () => {
+    const user = await overdueWithSite("archivo-rebelde@example.com");
+    const site = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    await withPhoto(user, site);
+    await withFile(user, site);
+    const remove: RemoveObjects = async (bucket) => {
+      if (bucket === "archivos") throw new Error("archivos is unreachable");
+    };
+
+    const result = await purgeDueAccounts(sql, { confirm: true, removeObjects: remove });
+
+    expect(result.ended).toEqual([]);
+    expect(result.skipped).toEqual([{ userId: user, reason: "archivos is unreachable" }]);
+    expect(result.filesDeleted).toBe(0);
+    const [account] = await sql<{ count: string }[]>`
+      select count(*) from public.accounts where id = ${user}`;
+    expect(Number(account?.count), "an account whose files stayed was ended anyway").toBe(1);
+  });
+
+  it("removes the files of an account whose data is forgotten without ending it", async () => {
+    const user = await withSite("solo-datos-archivo@example.com");
+    const menu = await withFile(user, "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
+    const remover = recordingRemover();
+    const result = await purgeAccountData(sql, user, remover.remove);
+    expect(result.filesDeleted).toBe(1);
+    expect(result.photosDeleted).toBe(0);
+    expect(result.fontsDeleted).toBe(0);
+    expect(remover.buckets).toEqual(["archivos"]);
+    expect(remover.asked).toEqual([[menu]]);
+  });
+
+  it("counts the files in a dry run too, and removes nothing", async () => {
+    const user = await overdueWithSite("ensayo-archivo@example.com");
+    await withFile(user, "ffffffff-ffff-4fff-8fff-ffffffffffff");
+    const result = await purgeDueAccounts(sql);
+    expect(result.due).toEqual([user]);
+    expect(result.filesDeleted).toBe(0);
+    expect(await objectCountOf(sql, "archivos", user)).toBe(1);
   });
 });

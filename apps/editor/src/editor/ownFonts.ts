@@ -1,6 +1,7 @@
 import { ownFaceFile } from "@retorika/renderer";
 import type { OwnFont, OwnFontFace } from "@retorika/schema";
 import { FONT_MEDIA_TYPES } from "./fontBytes.ts";
+import { finish, openDatabase } from "./idb.ts";
 
 /**
  * The bytes of the fonts an owner brought, kept in the browser between reloads (ADR 0056, sprint
@@ -18,12 +19,12 @@ import { FONT_MEDIA_TYPES } from "./fontBytes.ts";
  * the fallback letter and a download refused. The bytes go with «Volver a empezar», as the
  * photographs' do; a few hundred kilobytes outliving a record is the cost of an undo that works.
  *
- * `openDatabase` and `finish` are written again rather than shared with `photos.ts`: two uses, and
- * CLAUDE.md waits for the third. The plan counted this as the third database; it is the second.
+ * `openDatabase` and `finish` were written again here rather than shared with `photos.ts`: two uses,
+ * and CLAUDE.md waits for the third. The third arrived in sprint 43 día 5 (`ownFiles.ts`), and the two
+ * now live once in `idb.ts`.
  */
 
 const DB_NAME = "retorika.fonts";
-const DB_VERSION = 1;
 const STORE = "files";
 
 /** A stored file as the editor holds it while a session is open: the object URL of its bytes and
@@ -89,25 +90,6 @@ export function mintFontId(taken: readonly Pick<OwnFont, "id">[]): string {
   }
 }
 
-function openDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = globalThis.indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE);
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("indexedDB.open failed"));
-  });
-}
-
-function finish(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onabort = () => reject(transaction.error ?? new Error("transaction aborted"));
-    transaction.onerror = () => reject(transaction.error ?? new Error("transaction failed"));
-  });
-}
-
 /**
  * Every file of one font in one transaction, or none: a face stored without its sibling is a font
  * half there. `false` rather than a throw when the store will not take them — the caller turns that
@@ -115,7 +97,7 @@ function finish(transaction: IDBTransaction): Promise<void> {
  */
 export async function saveFontFiles(files: readonly StoredFontFile[]): Promise<boolean> {
   try {
-    const db = await openDatabase();
+    const db = await openDatabase(DB_NAME, STORE);
     const transaction = db.transaction(STORE, "readwrite");
     const store = transaction.objectStore(STORE);
     for (const file of files) store.put(file, file.file);
@@ -131,7 +113,7 @@ export async function saveFontFiles(files: readonly StoredFontFile[]): Promise<b
  * the preview draws them in their fallback until the bytes come back from somewhere. */
 export async function loadFontFiles(): Promise<StoredFontFile[]> {
   try {
-    const db = await openDatabase();
+    const db = await openDatabase(DB_NAME, STORE);
     const transaction = db.transaction(STORE, "readonly");
     const request = transaction.objectStore(STORE).getAll();
     await finish(transaction);
@@ -150,7 +132,7 @@ export async function loadFontFiles(): Promise<StoredFontFile[]> {
 /** «Volver a empezar» means gone, here as in `localStorage` and the photographs' store. */
 export async function clearFontFiles(): Promise<void> {
   try {
-    const db = await openDatabase();
+    const db = await openDatabase(DB_NAME, STORE);
     const transaction = db.transaction(STORE, "readwrite");
     transaction.objectStore(STORE).clear();
     await finish(transaction);

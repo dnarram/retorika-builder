@@ -5,8 +5,8 @@ import type { Sql } from "./connect.ts";
  *
  * **Files are not rows, and that is the whole reason this module exists.** Migration `0003` stores
  * an owner's photographs in a private Supabase Storage bucket under `<owner>/<site>/<src>`
- * (ADR 0037), and migration `0004` their own fonts in a second one under `<owner>/<site>/<file>`
- * (ADR 0056). Deleting rows from `storage.objects` with SQL removes the bookkeeping and leaves the
+ * (ADR 0037), migration `0004` their own fonts in a second one under `<owner>/<site>/<file>`
+ * (ADR 0056), and migration `0006` the files their buttons lead to in a third (sprint 43). Deleting rows from `storage.objects` with SQL removes the bookkeeping and leaves the
  * bytes in the object store, so the sweep cannot stay pure SQL the way the rest of `deletion.ts`
  * is: it has to ask the Storage API to remove them, with a key that can.
  *
@@ -22,10 +22,12 @@ import type { Sql } from "./connect.ts";
 
 /**
  * The buckets that hold an owner's files, **in the order the sweep empties them**. Photographs
- * first because they came first and are the larger of the two; the order between them decides
- * nothing else, since both go before the transaction that ends the account.
+ * first because they came first and are the larger; then the fonts (0004); then the files a button
+ * leads to (0006, sprint 43 día 5). The order decides nothing else, since all go before the
+ * transaction that ends the account. **Every count the sweep reports is derived from this list**, so a
+ * fourth bucket is one entry here and nothing written by hand elsewhere.
  */
-export const ACCOUNT_BUCKETS = ["fotos", "fuentes"] as const;
+export const ACCOUNT_BUCKETS = ["fotos", "fuentes", "archivos"] as const;
 export type AccountBucket = (typeof ACCOUNT_BUCKETS)[number];
 
 /**

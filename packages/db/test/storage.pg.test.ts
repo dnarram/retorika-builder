@@ -40,12 +40,23 @@ const BUCKETS = [
     migration: "0003 (and 0005 for the types)",
     file: "foto-sec-cover-el-image.jpg",
     types: ["image/jpeg", "image/png"],
+    limit: 2 * 1024 * 1024,
   },
   {
     bucket: "fuentes",
     migration: "0004",
     file: "propia-3f9a7c21-regular.woff2",
     types: ["font/woff2", "font/woff", "font/ttf", "font/otf", "text/plain", "application/pdf"],
+    limit: 2 * 1024 * 1024,
+  },
+  {
+    // Sprint 43 día 5: the files a button leads to. One type, read from the bytes, and 5 MiB —
+    // `MAX_FILE_BYTES`, tied to this migration by `fileCaps.test.ts` (David's answer 6a).
+    bucket: "archivos",
+    migration: "0006",
+    file: "archivo-3f9a7c21.pdf",
+    types: ["application/pdf"],
+    limit: 5 * 1024 * 1024,
   },
 ] as const;
 
@@ -77,7 +88,7 @@ afterAll(async () => {
   await sql?.end();
 });
 
-describe.each(BUCKETS)("the $bucket bucket", ({ bucket, migration, file, types }) => {
+describe.each(BUCKETS)("the $bucket bucket", ({ bucket, migration, file, types, limit }) => {
   describe("the bucket itself", () => {
     it("is private, and carries the two caps the editor depends on", async () => {
       const [row] = await sql<
@@ -88,9 +99,9 @@ describe.each(BUCKETS)("the $bucket bucket", ({ bucket, migration, file, types }
       // Private: a published site never reads from here (ADR 0001), so the only reader is the editor
       // with the owner's own session.
       expect(row.public).toBe(false);
-      // 2 MiB in both: `MAX_PHOTO_BYTES` and `MAX_FONT_BYTES` are each this number, and each has a
-      // test in `apps/editor` that reads its migration and says so.
-      expect(Number(row.file_size_limit)).toBe(2 * 1024 * 1024);
+      // Each bucket's own cap: `MAX_PHOTO_BYTES`, `MAX_FONT_BYTES` and `MAX_FILE_BYTES` are each
+      // their bucket's number, and each has a test in `apps/editor` that reads its migration.
+      expect(Number(row.file_size_limit)).toBe(limit);
       expect(row.allowed_mime_types).toEqual(types);
     });
   });

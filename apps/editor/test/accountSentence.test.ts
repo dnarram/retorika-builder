@@ -28,4 +28,15 @@ describe("accountSentence", () => {
       "Guardado en tu cuenta · 2 fotos sin subir · 1 fuente sin subir",
     );
   });
+
+  /** Sprint 43 día 5: the files a button leads to, by file, after the fonts. */
+  it("counts the files a button leads to, with the unit on both sides of the number, after the fonts", () => {
+    expect(accountSentence(null, null, 1)).toBe("Guardado en tu cuenta · 1 fichero sin subir");
+    expect(accountSentence(0, 0, 3)).toBe("Guardado en tu cuenta · 3 ficheros sin subir");
+    expect(accountSentence(2, 1, 2)).toBe(
+      "Guardado en tu cuenta · 2 fotos sin subir · 1 fuente sin subir · 2 ficheros sin subir",
+    );
+    expect(accountSentence(null, null, 0)).toBe("Guardado en tu cuenta");
+    expect(accountSentence(null, null, null)).toBe("Guardado en tu cuenta");
+  });
 });
