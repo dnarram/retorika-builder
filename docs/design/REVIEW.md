@@ -12617,3 +12617,15 @@ y no el canto a media cobertura, y la tabla lo dice. Dos cambios antes de enseñ
 logo no la lleva y su halo era lo peor contrastado) y el borde subió de 0,8 a 1,2 (a 0,8 no pintaba un solo
 píxel sólido a 26 px). La recomendación anterior queda como comparación entre A, B y C; **la elección sigue
 siendo de David y por escrito**.
+
+**Segunda vuelta de D, el mismo día.** David: «D va por buen camino pero no del todo, hazlos más elaborados. Que
+parezcan verdaderas imágenes vanguardistas del 2027». D pasa de bloque plano con degradado a **objeto
+renderizado**: volumen con una luz arriba a la izquierda (degradados radiales de tres paradas), canto (una copia
+más oscura 1,5 px más abajo), borde de 1 px en la sombra de su color, brillo arriba y punto de luz especular
+desenfocado, reflejo de cristal cruzando la foto, el asta de la flecha y el mango del martillo, dos montañas con
+luz y un sol que brilla en Fotos, las palabras de la barra como luz en Menú, el brillo del golpe en el martillo,
+y una sombra de color corta debajo. Todo SVG estático: degradados y dos filtros (sombra y desenfoque), nada que
+se mueva; entre seis y doce capas por objeto. Medido otra vez: donde el borde de 1 px pinta un píxel entero de su color (9 de las 14 muestras
+con degradado) está entre 4,1:1 y 14:1; en las otras cinco, con el volumen y el canto encima, no llega a
+pintarlo a 26 px y solo se ve a 2×, lo que la página dice; el relleno más claro, el brillo y el punto de luz
+quedan bajo 3:1, como antes y como el antialias de «Hoy». Capturas a 1× y 2× regeneradas. **La elección sigue siendo de David y por escrito.**
