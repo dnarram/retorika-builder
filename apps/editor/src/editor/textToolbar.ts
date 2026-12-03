@@ -1,6 +1,6 @@
 import type { ContentElement, Role, StyleProperty, Theme } from "@retorika/schema";
 import { STYLE_REFS } from "@retorika/schema";
-import { type ColorKey, type PairKey, provedOn } from "@retorika/tokens";
+import { type PairKey, provedOn } from "@retorika/tokens";
 
 /**
  * The references each control may write, taken from the schema's own narrowed lists rather than
@@ -65,9 +65,9 @@ export function backgroundOf(role: Role, theme?: Pick<Theme, "color.fill">): Pai
  * would reproduce in miniature the hazard `REVIEW.md` refuses at full size.
  */
 export function colorRolesFor(role: Role, theme?: Pick<Theme, "color.fill">): ColorRef[] {
-  const admitted: readonly ColorKey[] = STYLE_REFS.color;
+  const admitted: readonly PairKey[] = STYLE_REFS.color;
   return provedOn(backgroundOf(role, theme)).filter((key): key is ColorRef =>
-    (admitted as readonly PairKey[]).includes(key),
+    admitted.includes(key),
   );
 }
 

@@ -1,4 +1,9 @@
-import { parseDocument, type RetorikaDocument, type Section } from "@retorika/schema";
+import {
+  parseDocument,
+  type RetorikaDocument,
+  type Section,
+  setElementStyle,
+} from "@retorika/schema";
 import { SCALES } from "@retorika/tokens";
 import { describe, expect, it } from "vitest";
 import { buildCss } from "../src/build.ts";
@@ -125,6 +130,55 @@ const CAP_CARD =
   '[data-section="sec-services"] [data-id="el-card-1-title"][data-role] { font-size: var(--size-heading); }';
 const CAP_SERVICES =
   '[data-section="sec-services"] [data-id="el-services-headline"][data-role] { font-size: var(--size-heading); }';
+
+/**
+ * **The fill's ink has a floor** (sprint 43 día 4, F18; note in ADR 0074): `color.onFill` is a reference
+ * an element may wear since 1.26.0, and `--color-on-fill` exists only on a theme with a fill of its own —
+ * so the rule reads it with the surface behind it, which is what a fill-less button is written in.
+ */
+describe("the fill's ink as a reference", () => {
+  const withButton = corpus.find((entry) => entry.name === "barbershop-cover");
+  if (!withButton) throw new Error("the barbershop-cover fixture is missing from the corpus");
+  const inked = setElementStyle(
+    withButton.document,
+    { sectionId: "sec-cover", elementId: "el-cta" },
+    "color",
+    { ref: "color.onFill" },
+  );
+
+  it("emits the reference with the surface as its floor", () => {
+    expect(styleRules(inked)).toContain(
+      '[data-section="sec-cover"] [data-id="el-cta"][data-role] { color: var(--color-on-fill, var(--color-surface)); }',
+    );
+  });
+
+  it("is the one reference with a floor: every other is a bare var()", () => {
+    const muted = setElementStyle(
+      withButton.document,
+      { sectionId: "sec-cover", elementId: "el-cta" },
+      "color",
+      { ref: "color.muted" },
+    );
+    expect(styleRules(muted)).toContain(
+      '[data-section="sec-cover"] [data-id="el-cta"][data-role] { color: var(--color-muted); }',
+    );
+  });
+
+  it("finds its own property on a theme with a fill, and the floor on one without", () => {
+    const filled = parseDocument({
+      ...inked,
+      theme: { ...inked.theme, "color.fill": "#FFCD00", "color.onFill": "#111111" },
+    });
+    expect(buildCss(filled, "html")).toContain("--color-on-fill: #111111");
+    expect(buildCss(inked, "html")).not.toContain("--color-on-fill:");
+  });
+
+  it("changes no byte of a site that never wore it", () => {
+    for (const entry of corpus) {
+      expect(buildCss(entry.document, "html"), entry.name).not.toContain("--color-on-fill, var(");
+    }
+  });
+});
 
 describe("an exact letter above the heading comes down to it on a phone (ADR 0083)", () => {
   it("caps the 96 px headline and the 56 px card title, and nothing at or below 40", () => {

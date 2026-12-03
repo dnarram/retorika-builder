@@ -3062,9 +3062,8 @@ describe("1.25.0 — a link may open a new tab", () => {
     ],
   });
 
-  it("is registered, and it is the one the chain ends at", () => {
+  it("is registered", () => {
     expect(step("1.25.0").version).toBe("1.25.0");
-    expect(SCHEMA_VERSION).toBe("1.25.0");
   });
 
   it("seals a 1.24.0 document and moves nothing", () => {
@@ -3098,5 +3097,96 @@ describe("1.25.0 — a link may open a new tab", () => {
   it("round-trips a document with no new tab", () => {
     const input = site("1.24.0");
     expect(step("1.25.0").down?.(step("1.25.0").up(input))).toEqual(input);
+  });
+});
+
+/**
+ * `0027` — the fill's ink is a reference an element may wear (sprint 43 día 4, F18; note in ADR 0074):
+ * `color.onFill` joins `STYLE_REFS.color`. `up` seals; `down` turns every such reference — in a
+ * section's element, inside a card, on a header part — into `color.surface`, lossy and said.
+ */
+describe("1.26.0 — the fill's ink is a reference", () => {
+  const site = (
+    version: string,
+    ref: "color.onFill" | "color.surface" | null,
+    headerRef = ref,
+  ) => ({
+    schemaVersion: version,
+    id: "doc-relleno",
+    siteName: "Taberna del Puerto",
+    theme: { ...theme, "color.fill": "#FFCD00", "color.onFill": "#111111" },
+    collections: [],
+    ...(headerRef ? { header: { style: { action: { color: { ref: headerRef } } } } } : {}),
+    pages: [
+      {
+        id: "home",
+        slug: "index",
+        title: "Taberna del Puerto",
+        sections: [
+          {
+            id: "sec-cover",
+            preset: { catalogId: "cover", variantId: "image-right" },
+            source: "catalog",
+            layout: null,
+            content: [
+              {
+                id: "el-cta",
+                role: "button",
+                hidden: false,
+                slot: "primaryAction",
+                value: { kind: "link", text: "Reservar", href: "https://reservas.example.com" },
+                ...(ref ? { style: { color: { ref } } } : {}),
+              },
+              {
+                id: "el-list",
+                role: "body",
+                hidden: false,
+                slot: "items",
+                items: [
+                  {
+                    id: "item-1",
+                    elements: [
+                      {
+                        id: "el-card-button",
+                        role: "button",
+                        hidden: false,
+                        slot: "action",
+                        value: { kind: "link", text: "Ver", href: "#sec-cover" },
+                        ...(ref ? { style: { color: { ref } } } : {}),
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  it("is registered, and it is the one the chain ends at", () => {
+    expect(step("1.26.0").version).toBe("1.26.0");
+    expect(SCHEMA_VERSION).toBe("1.26.0");
+  });
+
+  it("seals a 1.25.0 document and moves nothing", () => {
+    const before = site("1.25.0", null);
+    expect(step("1.26.0").up(before)).toEqual({ ...before, schemaVersion: "1.26.0" });
+  });
+
+  it("parses the fill's ink as a colour reference, where 1.25.0 could not", () => {
+    expect(() => parseDocument(site("1.26.0", "color.onFill"))).not.toThrow();
+  });
+
+  /** **`down` is lossy, and this is the loss, named:** the ink becomes the surface, everywhere. */
+  it("turns every fill's-ink reference into the surface on the way down — in a card and on a header part too", () => {
+    const back = step("1.26.0").down?.(site("1.26.0", "color.onFill")) ?? {};
+    expect(back).toEqual(site("1.25.0", "color.surface"));
+  });
+
+  it("round-trips a document that never wore it", () => {
+    const input = site("1.25.0", null);
+    expect(step("1.26.0").down?.(step("1.26.0").up(input))).toEqual(input);
   });
 });

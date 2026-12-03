@@ -36370,3 +36370,110 @@ describe("sprint 43 día 2 — el teléfono a pantalla completa y la página que
     }
   }, 180_000);
 });
+
+/**
+ * **Sprint 43 día 4 — el relleno en la barra, la pestaña a 1024 y el abanico con Esc** (F18 with schema
+ * 1.26.0, F15). A button filled with the theme's own colour offers the one colour proved on it; a page
+ * tab never collapses to a dot; the radial fan folds on Escape wherever the keyboard is, the canvas included.
+ */
+describe("sprint 43 día 4 — el relleno en la barra, la pestaña a 1024 y el abanico con Esc", () => {
+  it("a 1024 con un panel abierto la pestaña se lee, y con tres páginas ninguna baja de 72 px", async () => {
+    const context = await browser.newContext({ viewport: { width: 1024, height: 820 } });
+    const page = await context.newPage();
+    try {
+      await intoTheCanvas(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      await page.getByRole("button", { name: "Menú", exact: true }).click();
+      await motionSettled(page);
+      const tabs = page.locator('[data-testid="page-tabs"] button');
+      await expect(tabs).toHaveCount(1);
+      // One page: the tab takes the strip (up to its 180), so the business's name is read and not «…».
+      // At 1024 with «Menú» open the strip measures about 112 px; it was 51 of tab before this day.
+      const alone = await tabs.first().boundingBox();
+      const strip = await page.getByTestId("page-tabs").boundingBox();
+      expect(alone?.width ?? 0, "one tab at 1024 with «Menú» open").toBeGreaterThanOrEqual(72);
+      expect(alone?.width ?? 0).toBeGreaterThanOrEqual(Math.min(180, strip?.width ?? 0) - 1);
+      // And the words are words: at least 60 px of them are on screen before the ellipsis.
+      const label = tabs.first().locator("span");
+      expect(await label.evaluate((el) => el.clientWidth)).toBeGreaterThanOrEqual(60);
+      // Three pages: the third-rule applies and the floor holds — 72 px each — and the strip scrolls
+      // if it must, which at 1024 with a panel is the honest outcome.
+      await frame.locator('[data-section="sec-services"]').click({ position: { x: 8, y: 8 } });
+      await afterTheEdit(page, () => toNewPage(frame, "sec-services"));
+      await page.locator('[data-testid="page-tabs"] button').first().click();
+      await frame.locator('[data-section="sec-location"]').click({ position: { x: 8, y: 8 } });
+      await afterTheEdit(page, () => toNewPage(frame, "sec-location"));
+      await expect(tabs).toHaveCount(3);
+      await motionSettled(page);
+      for (const tab of await tabs.all()) {
+        expect((await tab.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(72);
+      }
+    } finally {
+      await context.close();
+    }
+  }, 240_000);
+
+  it("el abanico radial se pliega con Esc desde el cuerpo de la página y desde dentro del lienzo", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    try {
+      await intoTheRadialEditor(page);
+      // 1. Opened by the pointer resting, the keyboard on the body: Escape folds it.
+      await openByResting(page);
+      expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
+      await page.keyboard.press("Escape");
+      await expect(page.locator(RAIL_FAN)).toHaveCount(0);
+      // 2. The keyboard inside the canvas first — so no blur folds it — then the pointer opens the fan,
+      //    and an Escape typed in the frame folds it: the frame's document never reaches this window.
+      await page.mouse.move(640, 400);
+      await page.frameLocator(PREVIEW).first().locator('[data-section="sec-cover"]').focus();
+      await openByResting(page);
+      await expect(page.locator(RAIL_FAN)).toHaveCount(1);
+      await page.keyboard.press("Escape");
+      await expect(page.locator(RAIL_FAN)).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+
+  it("un botón relleno con el color propio del tema ofrece «Texto sobre relleno», y la hoja lleva el suelo", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await intoTheCanvas(page);
+      // The theme with a fill of its own, as a logo's yellow would leave it (ADR 0074).
+      await page.waitForFunction(() => localStorage.getItem("retorika.session.v1") !== null);
+      await page.evaluate(() => {
+        const stored = JSON.parse(localStorage.getItem("retorika.session.v1") ?? "{}");
+        const doc = stored.documents[stored.openIndex ?? 0];
+        doc.theme["color.fill"] = "#FFCD00";
+        doc.theme["color.onFill"] = "#111111";
+        localStorage.setItem("retorika.session.v1", JSON.stringify(stored));
+      });
+      await page.reload({ waitUntil: "networkidle" });
+      await sceneOver(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      const cta = frame.locator('[data-section="sec-cover"] [data-id="el-cta"]');
+      await cta.waitFor();
+      await cta.click();
+      const bar = frame.locator(".rb-toolbar");
+      await expect(bar).toHaveCount(1);
+      const swatches = bar.locator(".rb-toolbar-swatch");
+      await expect(swatches).toHaveCount(1);
+      await expect(swatches.first()).toHaveAttribute("data-ref", "color.onFill");
+      await expect(swatches.first()).toHaveAttribute("aria-label", "Texto sobre relleno");
+      await afterTheEdit(page, () => swatches.first().click());
+      const rule = await frame.locator("body").evaluate(() =>
+        [...document.querySelectorAll("style")]
+          .map((style) => style.textContent ?? "")
+          .join("\n")
+          .includes(
+            '[data-id="el-cta"][data-role] { color: var(--color-on-fill, var(--color-surface)); }',
+          ),
+      );
+      expect(rule, "the rule with its floor is in the canvas's stylesheet").toBe(true);
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+});

@@ -1080,7 +1080,23 @@ function RadialRail({
     const view = hub.current?.ownerDocument.defaultView;
     if (!view) return;
     view.addEventListener("blur", fold);
-    return () => view.removeEventListener("blur", fold);
+    /**
+     * **And Escape folds it from wherever the keyboard is** (sprint 43 día 4, F15): a fan opened by
+     * the pointer resting on the hub, with the keyboard on the page's body or in a panel, had no key
+     * to close it — Escape was heard only on the hub and its pills. Heard in capture on the window;
+     * the hub and the pills keep their own Escape (which also puts the keyboard back on the hub), so
+     * a press inside the group is left to them. Not `preventDefault`: an Escape that also lets go of
+     * something elsewhere lets go of it.
+     */
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !outsideTheGroup(event.target)) return;
+      fold();
+    };
+    view.addEventListener("keydown", onEscape, true);
+    return () => {
+      view.removeEventListener("blur", fold);
+      view.removeEventListener("keydown", onEscape, true);
+    };
   }, [open]);
   /** Nothing is pointed at while the sections are not what the fan shows. */
   useEffect(() => {
@@ -1467,6 +1483,7 @@ export function EditorShell({
   onRailLayoutChange,
   toolsHidden = false,
   onToggleTools,
+  frameEscapes = 0,
   onRailKeyboard,
   sections = [],
   onPointSection,
@@ -1610,6 +1627,9 @@ export function EditorShell({
    */
   toolsHidden?: boolean;
   onToggleTools?: () => void;
+  /** How many Escapes have been typed inside the canvas (sprint 43 día 4, F15): the radial fan folds
+   * on each, since a key pressed in the frame's document never reaches this one. */
+  frameEscapes?: number;
   /** Whether the keyboard is on the radial rail's hub or one of its pills — the help line says its
    * keys while it is (sprint 37 día 3). */
   onRailKeyboard?: (on: boolean) => void;
@@ -2253,7 +2273,24 @@ export function EditorShell({
                  * the font measures, and a fourth cannot fit by construction. The 180px keeps a
                  * single tab from sprawling once the strip is wide enough for that not to matter.
                  */
-                className={`ui-interactive flex h-9 max-w-[min(180px,calc((100%-14px)/3))] shrink cursor-pointer items-center rounded-ui px-5 text-sm font-semibold ${
+                /**
+                 * **And a tab never collapses to a dot** (sprint 43 día 4, F15; the sprint 32 finding).
+                 * At 1024 with a panel open the strip is about 170 px, and a third of it minus the
+                 * padding left eleven pixels of words: «…». The third-rule is the arithmetic of three
+                 * tabs, so it applies from three; one tab may take the strip and two share it. And a
+                 * floor of 72 px — four letters and the ellipsis — under which the strip scrolls
+                 * instead, which at 1024 with a panel and three pages it must: the rule «sin barra de
+                 * desplazamiento» was direction's at 1280, and the floor says which gives way.
+                 */
+                style={{
+                  maxWidth:
+                    pages.length >= 3
+                      ? "min(180px, calc((100% - 14px) / 3))"
+                      : pages.length === 2
+                        ? "min(180px, calc((100% - 6px) / 2))"
+                        : "180px",
+                }}
+                className={`ui-interactive flex h-9 min-w-[72px] shrink cursor-pointer items-center rounded-ui px-5 text-sm font-semibold ${
                   current
                     ? "bg-ui-border text-ui-ink"
                     : "text-ui-muted hover:bg-ui-bg hover:text-ui-ink"
@@ -2487,7 +2524,9 @@ export function EditorShell({
             onRailChange={onRailChange}
             // What the fan's pills say: the tool, the tools there are, the device, the page and its
             // sections. Any of them different, and an open fan is closed by construction.
-            foldWhen={`${rail}|${designTools}|${device}|${currentPageId}|${sections.map((s) => s.id).join(",")}`}
+            // And an Escape typed inside the canvas (sprint 43 día 4): the frame's document never
+            // reaches this window, so the editor counts them and the count is part of the context.
+            foldWhen={`${rail}|${designTools}|${device}|${currentPageId}|${frameEscapes}|${sections.map((s) => s.id).join(",")}`}
             sections={sections}
             onPointSection={onPointSection}
             onChooseSection={onChooseSection}

@@ -18,7 +18,7 @@ import {
  * role or a token is additive and bumps the minor; removing or renaming one breaks and
  * bumps the major.
  */
-export const SCHEMA_VERSION = "1.25.0";
+export const SCHEMA_VERSION = "1.26.0";
 
 const idSchema = z.string().min(1).max(128);
 

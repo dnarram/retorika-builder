@@ -245,7 +245,7 @@ export function listStyleExceptions(doc: RetorikaDocument): StyleException[] {
  * union reads as four failed branches and says nothing a caller can act on. Kept beside the schema
  * it describes and asserted against it in `style.test.ts`, so the two cannot drift. */
 const STYLE_REFS_TEXT: Record<StyleProperty, string> = {
-  color: "color.primary, color.secondary, color.surface, color.ink or color.muted",
+  color: "color.primary, color.secondary, color.surface, color.ink, color.muted or color.onFill",
   fontSize: "size.heading, size.subheading or size.body",
   fontFamily: "font.heading or font.body",
   padding: "space.xs, space.sm, space.md, space.lg or space.xl",

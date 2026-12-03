@@ -116,3 +116,22 @@ buttons, bars and favicon keep the colour exactly, as this ADR keeps a logo's. I
 presses «Dar más contraste a los textos» under the background's note; no palette, no generated site and
 no saved site changes on its own. Decided by development under David's delegation of 22 November, for
 his veto; the reasoning and the measures are in ADR 0081's día 7 note.
+
+## Note — the fill's ink is a reference an element may wear (3 December 2026, sprint 43 día 4, F18)
+
+Sprint 38 left the text bar with nothing to offer on a button filled with a logo's colour: the one colour
+proved on that fill is its own ink, `color.onFill`, and no reference could name it — `STYLE_REFS.color`
+held the five text colours of every theme, and `color.onFill` is optional, outside `TOKEN_KEYS`. Since
+**schema 1.26.0 (migration `0027`)** it is the sixth colour reference. What that decides:
+
+1. **The bar offers «Texto sobre relleno», and only it, on a filled button** — the pair this ADR added to
+   `CONTRAST_PAIRS`, now reachable; a fill-less button goes on offering the surface, as before.
+2. **The reference has a floor in the stylesheet.** `--color-on-fill` is emitted only by a theme with a
+   fill of its own (`fillVars`), and a reference saved under one theme must draw under any: rule 6 writes
+   it `var(--color-on-fill, var(--color-surface))`, the surface being what a fill-less button is written
+   in. It is the one reference with a floor; every other is a bare `var()`, and the renderer's test says so.
+3. **The schema is not widened without a version** (David's adjustment 6 of the sprint 43 plan): `up`
+   seals, `down` turns every such reference — in a section's element, inside a card, on a header part —
+   into `color.surface`, lossy and said in the migration.
+4. **No saved site changes**: nothing could carry the reference before, and the 31 corpus sites publish
+   the same bytes (the goldens are the proof).

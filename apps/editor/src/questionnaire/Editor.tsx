@@ -1630,6 +1630,8 @@ export function Editor({
    * panel back when the tools return.
    */
   const [toolsHidden, setToolsHidden] = useState(false);
+  /** Escapes typed inside the canvas, counted for the radial fan (sprint 43 día 4, F15). */
+  const [frameEscapes, setFrameEscapes] = useState(0);
   const toggleTools = () => setToolsHidden((hidden) => !hidden);
   /** Whether the switch's own question — «¿Quieres colocar tú cada elemento?» — is open. State rather
    * than a ref because the popover is React's to draw, unlike everything inside the canvas. */
@@ -6094,7 +6096,10 @@ export function Editor({
           button.type = "button";
           button.className = "rb-toolbar-swatch";
           button.dataset["ref"] = ref;
-          button.style.background = docNow.current.theme[ref];
+          // The swatch's own colour: the fill's ink is optional in the theme and falls to the surface,
+          // as the renderer draws it (sprint 43 día 4).
+          button.style.background =
+            docNow.current.theme[ref] ?? docNow.current.theme["color.surface"];
           const label = es[`editor.toolbar.colorOf.${ref}` as keyof typeof es];
           button.title = label;
           button.setAttribute("aria-label", label);
@@ -9990,6 +9995,10 @@ export function Editor({
     // in *its* document and never reaches the editor's. Without this the shortcut would work
     // everywhere except the one place the person is actually looking.
     iframeDoc.addEventListener("keydown", handleShortcut);
+    // An Escape in the frame folds the radial fan too (sprint 43 día 4): counted, never prevented.
+    iframeDoc.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") setFrameEscapes((n) => n + 1);
+    });
 
     const style = chrome(iframeDoc, "style");
     style.textContent = [
@@ -11617,6 +11626,7 @@ export function Editor({
       railLayoutRefused={railLayoutRefused === true}
       toolsHidden={toolsHidden}
       onToggleTools={toggleTools}
+      frameEscapes={frameEscapes}
       onRailKeyboard={setRailKeys}
       sections={pageSections}
       onPointSection={(sectionId) => {

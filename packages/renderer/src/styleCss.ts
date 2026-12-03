@@ -46,7 +46,12 @@ export function styleDeclarations(
     if (value === undefined) continue;
     const css =
       "ref" in value
-        ? `var(${tokenToCssVariable(value.ref)})`
+        ? // **The fill's ink has a floor** (sprint 43 día 4, F18): `--color-on-fill` is emitted only by
+          // a theme with a fill of its own (`fillVars`), and a reference saved under one theme is drawn
+          // under any; without the fill it is what a fill-less button is written in, the surface.
+          value.ref === "color.onFill"
+          ? "var(--color-on-fill, var(--color-surface))"
+          : `var(${tokenToCssVariable(value.ref)})`
         : cssThemeValue(`${label}.${property}`, value.exact);
     declarations.push(`${rename[property] ?? CSS_PROPERTY[property]}: ${css}`);
   }
