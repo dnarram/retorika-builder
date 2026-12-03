@@ -12617,3 +12617,52 @@ y no el canto a media cobertura, y la tabla lo dice. Dos cambios antes de enseñ
 logo no la lleva y su halo era lo peor contrastado) y el borde subió de 0,8 a 1,2 (a 0,8 no pintaba un solo
 píxel sólido a 26 px). La recomendación anterior queda como comparación entre A, B y C; **la elección sigue
 siendo de David y por escrito**.
+
+### Día 4 — el relleno en la barra (F18, esquema 1.26.0), la pestaña a 1024 y el abanico con Esc (F15) (PR de `fix/el-relleno-en-la-barra-la-pestana-y-el-radial`, nota en ADR 0074)
+
+**F18, con su versión** (ajuste 6 de David: el esquema no se amplía sin versión). `color.onFill` es la sexta
+referencia de color de `STYLE_REFS`: **esquema 1.26.0, migración `0027`** (`up` sella; `down` convierte cada
+referencia —en un elemento, dentro de una tarjeta, en una parte de la cabecera— en `color.surface`, con pérdida
+y dicho). La barra de texto ofrece **«Texto sobre relleno», y solo eso**, sobre un botón relleno con el color
+propio del tema: el par que la ADR 0074 añadió a `CONTRAST_PAIRS` y que ninguna referencia alcanzaba, por lo
+que la barra no ofrecía nada. **La referencia tiene suelo en la hoja**: `--color-on-fill` solo lo emite un tema
+con relleno propio, y una referencia guardada bajo un tema tiene que dibujarse bajo cualquiera, así que la
+regla 6 la escribe `var(--color-on-fill, var(--color-surface))` —la superficie, que es en lo que se escribe un
+botón sin relleno—; es la única referencia con suelo y la prueba del renderer lo asevera. La revisión de
+estilo resuelve el relleno al leerla (`resolveFill`), como lo pinta el renderer. **Ninguna web guardada cambia**:
+nada podía llevar la referencia antes, y las 35 goldens siguen idénticas. Nota en la ADR 0074.
+
+**F15, la pestaña.** A 1024 con un panel abierto la tira mide unos 112 px y la regla del tercio (`(100% −
+14px) / 3`) dejaba a una sola pestaña 51 px, once de palabras: «…», desde el sprint 32. La regla del tercio es
+la aritmética de tres pestañas, así que **se aplica desde tres**: una toma la tira (hasta sus 180), dos la
+comparten; y **un suelo de 72 px** —cuatro letras y la elipsis— bajo el que la tira desplaza, que a 1024 con
+panel y tres páginas es lo honesto (la regla «sin barra de desplazamiento» era de dirección a 1280). Medido:
+una pestaña a 1024 con «Menú» abierto, 112 px y al menos 60 de palabras; con tres, ninguna baja de 72.
+
+**F15, el abanico.** Abierto por el ratón en reposo sobre el eje, con el teclado en el cuerpo de la página o
+en un panel, no tenía tecla de cierre: Esc solo se oía en el eje y las píldoras. Ahora **se pliega con Esc desde
+cualquier foco**: un oyente en captura en la ventana mientras está abierto (el eje y las píldoras conservan el
+suyo, que además devuelve el teclado al eje; nada se previene). Y **desde dentro del lienzo**, cuyo documento
+nunca llega a esta ventana: el editor cuenta los Esc del marco y el recuento forma parte del contexto por el
+que el abanico se pliega por construcción (`foldWhen`).
+
+**Pruebas.** `migrations.test.ts` (1.26.0 registrada y final de la cadena; sella; parsea la referencia; `down`
+la convierte en tarjeta y cabecera; ida y vuelta), `style.test.ts` (la lista con `color.onFill` y sin
+`color.fill`; el mensaje de la negativa), `textToolbar.test.ts` (el botón relleno ofrece la tinta y solo ella;
+sin relleno, la superficie), `element-style.test.ts` del renderer (el suelo; la única referencia con suelo;
+`--color-on-fill` en un tema con relleno y no en uno sin; cero bytes en el corpus). Caminata «sprint 43 día 4»:
+a 1024 con «Menú» abierto la pestaña toma la tira y se lee, con tres páginas ninguna baja de 72; en radial, Esc
+desde el cuerpo pliega el abanico y Esc tecleado dentro del lienzo también; con un tema con relleno
+inyectado, el botón de la portada ofrece una sola muestra, «Texto sobre relleno», y al elegirla la hoja del
+lienzo lleva la regla con su suelo. **Saboteos**, seis rojos: el suelo quitado; `color.onFill` fuera de la
+lista; `down` sin tocar la cabecera; el suelo de la pestaña quitado; el oyente de Esc en la ventana quitado;
+los Esc del marco sin contar.
+
+**Lo que corrió.** `pnpm typecheck` y `lint` limpios (85 avisos, los mismos que `main`: el diff de avisos entre las
+dos ramas, fichero a fichero, es vacío), `test` 4 858 en 224 ficheros, `test:invariants` 27, `test:golden` 35 idénticas,
+`schema:guard` conforme con la 1.26.0 y su instantánea, **e2e completo en local, solo y con `caffeinate -i`: 419 en
+verde y la de cuentas saltada (2 032 s)**.
+
+**Un error mío del día, para la memoria**: un `git checkout -- .` para deshacer un saboteo se llevó estas dos
+notas, escritas sin commit entre dos saboteos; se reescribieron. La regla ya existía: un saboteo se deshace por
+script, nunca con checkout, y lo que no está commiteado no sobrevive a uno.
