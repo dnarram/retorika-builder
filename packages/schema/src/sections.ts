@@ -62,6 +62,12 @@ export function setSectionInMenu(
   });
 }
 
+/** Whether deleting this section is allowed: anything but a page's only section. */
+export function canDeleteSection(doc: RetorikaDocument, sectionId: string): boolean {
+  const found = findSection(doc, sectionId);
+  return found !== undefined && found.page.sections.length > 1;
+}
+
 /**
  * Real deletion, not a hide: ADR 0003 settled that there is no trash inside the document, and
  * ADR 0014 settled that this runs immediately, with no confirmation — the undo history the
@@ -72,6 +78,13 @@ export function setSectionInMenu(
 export function deleteSection(doc: RetorikaDocument, sectionId: string): RetorikaDocument {
   const found = findSection(doc, sectionId);
   if (!found) throw new Error(`deleteSection: no section "${sectionId}"`);
+  // **A page is never left with no section** (sprint 43 día 2, F13): ADR 0022 makes a page by
+  // converting a section precisely so that no empty page can exist, and an empty one has nowhere to
+  // click — the insertion pill is drawn between sections. Refused rather than repaired: the editor
+  // does not offer «Borrar» on a page's only section, and a page goes whole from «Páginas».
+  if (found.page.sections.length === 1) {
+    throw new Error(`deleteSection: "${sectionId}" is the only section of page "${found.page.id}"`);
+  }
 
   // The header's button goes with the section it pointed at (ADR 0057): left in place it would be a
   // reference to nothing, which the invariants refuse — and a delete that threw would look like a

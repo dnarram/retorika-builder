@@ -7,7 +7,10 @@ import { parseDocument } from "./parse.ts";
  *
  * There is no `addPage`, and that is the decision rather than an omission: [ADR 0022] says a page
  * is born by converting a section, so that no empty page can exist. The verb that creates one lives
- * with the conversion.
+ * with the conversion. **Until sprint 43 día 2 that promise had two holes** — `deleteSection` on a
+ * page's only section and `moveSectionToPage` of it — and this comment said «no empty page» over
+ * both. Now the first refuses and the second takes the page with it (F13); a site saved with an empty
+ * page before that still opens, and the canvas gives it one «Añadir sección aquí».
  *
  * **The first page is the entry and cannot move.** `packages/publisher` writes it as `index.html`
  * whatever it is slugged, and [ADR 0023] derives the menu from its sections — so swapping which

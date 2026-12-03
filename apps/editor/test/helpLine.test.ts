@@ -69,6 +69,30 @@ describe("the tools hidden, and the way back (sprint 43 día 1, ADR 0090)", () =
   });
 });
 
+describe("a page's only section says why it has no «Borrar» (sprint 43 día 2, F13)", () => {
+  it("says it in the quiet voice, over the chosen element's hint and the example-text warning", () => {
+    const says = quietSays(
+      at({
+        onlySection: true,
+        chosen: { text: true, movable: false, goes: false },
+        placeholders: 2,
+      }),
+    );
+    expect(says.child).toBe("quiet");
+    expect(says.text).toBe(es["editor.help.onlySection"]);
+    expect(says.text).toContain("«Páginas»");
+  });
+
+  it("says it over the section's own keys, and yields to the bar's and to writing", () => {
+    expect(quietSays(at({ onlySection: true, keyboard: "section" })).text).toBe(
+      es["editor.help.onlySection"],
+    );
+    expect(quietSays(at({ onlySection: true, keyboard: "bar" })).text).toBe(
+      keysFor("bar", "other"),
+    );
+  });
+});
+
 describe("a refusal says what it is and promises nothing it does not do (sprint 42 cierre)", () => {
   it("sends a photograph the browser no longer holds to «Fotos»", () => {
     const says = liveSays(at({ download: "refusedPhoto" }), 0);

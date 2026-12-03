@@ -1774,6 +1774,14 @@ export function EditorShell({
    */
   const toolsButton = useRef<HTMLButtonElement>(null);
   const hideTookFocus = useRef(false);
+  /**
+   * **The phone's way back** (sprint 43 día 2): on a phone the bar goes with the tools — three rows of
+   * it, and the bottom bar — so the way back is a round button of its own, under the thumb. A press
+   * on it gives the keyboard to the bar's button when the bar is back, where the same press would
+   * undo it again.
+   */
+  const floatButton = useRef<HTMLButtonElement>(null);
+  const showFromFloat = useRef(false);
   const changeRailLayout = (next: RailLayout) => {
     setRailSwitched(true);
     onRailLayoutChange?.(next);
@@ -1995,10 +2003,26 @@ export function EditorShell({
     wasHidden.current = toolsHidden;
     if (was === toolsHidden) return;
     const active = document.activeElement;
-    const dropped = active === null || active === document.body || !active.isConnected;
+    // A node still in the page but no longer drawn — the bar's button on a phone, whose bar has just
+    // gone with the tools — holds a focus the browser is about to take away: dropped too.
+    // Drawn means a box: `getClientRects`, never `offsetParent`, which is `null` for anything `fixed`
+    // — the round button is, and read by `offsetParent` it was never «drawn» (found by día 2's walk).
+    const drawnBox = (node: Element) => node.getClientRects().length > 0;
+    const dropped =
+      active === null || active === document.body || !active.isConnected || !drawnBox(active);
+    // The way back that is drawn: the bar's button, or on a phone the round one.
+    const wayBack = [toolsButton.current, floatButton.current].find(
+      (button) => button !== null && drawnBox(button),
+    );
     if (toolsHidden) {
       hideTookFocus.current = dropped;
-      if (dropped) toolsButton.current?.focus({ preventScroll: true });
+      if (dropped) wayBack?.focus({ preventScroll: true });
+      return;
+    }
+    if (showFromFloat.current) {
+      showFromFloat.current = false;
+      hideTookFocus.current = false;
+      toolsButton.current?.focus({ preventScroll: true });
       return;
     }
     if (!hideTookFocus.current) return;
@@ -2075,7 +2099,7 @@ export function EditorShell({
       <header
         ref={header}
         aria-label={es["editor.header.label"]}
-        className={`${arrival(arriving, 0)}flex h-[58px] shrink-0 items-center border-b border-ui-border bg-ui-surface px-4 phone:h-auto phone:flex-wrap phone:gap-x-2.5 phone:gap-y-2 phone:px-3 phone:py-2 tablet:h-auto tablet:flex-wrap tablet:gap-x-2.5 tablet:gap-y-2 tablet:py-2`}
+        className={`${arrival(arriving, 0)}${toolsHidden ? "phone:hidden " : ""}flex h-[58px] shrink-0 items-center border-b border-ui-border bg-ui-surface px-4 phone:h-auto phone:flex-wrap phone:gap-x-2.5 phone:gap-y-2 phone:px-3 phone:py-2 tablet:h-auto tablet:flex-wrap tablet:gap-x-2.5 tablet:gap-y-2 tablet:py-2`}
         style={arrivalDelay(arriving, 0)}
       >
         <button
@@ -2445,7 +2469,9 @@ export function EditorShell({
           height plus the home indicator's inset, which `viewport-fit: cover` makes non-zero. */}
       <div
         ref={railRow}
-        className="flex flex-grow overflow-hidden phone:pb-[calc(56px+env(safe-area-inset-bottom))]"
+        className={`flex flex-grow overflow-hidden ${
+          toolsHidden ? "" : "phone:pb-[calc(56px+env(safe-area-inset-bottom))]"
+        }`}
       >
         {/* `overflow-y-auto`, for the reason `panelShell` above gives and measured the same way: the
             rail is as tall as this row and its items are not. Eight of them need 705px, so in a
@@ -2702,9 +2728,49 @@ export function EditorShell({
     </div>
   );
 
+  /*
+   * **«Mostrar las herramientas» on a phone** (sprint 43 día 2, ADR 0090's note): with the tools hidden
+   * the bar is hidden too on a phone (`phone:hidden` above), so this is the way back — 44 px, round,
+   * bottom right over the safe area, where the thumb rests. Only on a phone (`hidden phone:flex`), and
+   * only while the tools are hidden. **Its ceiling is written**: `z-[19]`, over the canvas's own layers
+   * (a panel 11, the radial strip 12) and under every sheet, dialog and the building screen, which are
+   * 20 and come after the shell — so nothing that opens can ever be under it.
+   */
+  const floating =
+    toolsHidden && onToggleTools ? (
+      <button
+        ref={floatButton}
+        type="button"
+        data-testid="tools-show"
+        aria-label={es["editor.tools.show"]}
+        onClick={() => {
+          showFromFloat.current = true;
+          onToggleTools();
+        }}
+        className="ui-interactive fixed right-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-[19] hidden h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-ui-border bg-ui-surface text-ui-brand-deep shadow-ui-2 phone:flex"
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.9}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M3 15h18" />
+          <path d="M12 12.5V7M9.5 9.5 12 7l2.5 2.5" />
+        </svg>
+      </button>
+    ) : null;
+
   return (
     <>
       {shell}
+      {floating}
       {overlay}
     </>
   );

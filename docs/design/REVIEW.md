@@ -342,7 +342,9 @@ nobody inside can supply.
 
   A second consequence worth having here rather than only in the ADR: **there is no empty page.**
   The insertion pill is drawn *between* sections (`Editor.tsx`, `wireInsertion`), so a page with
-  none would have nowhere to click — the dead end the `+` would have led to.
+  none would have nowhere to click — the dead end the `+` would have led to. *(Sprint 43 día 2: this
+  was not true from the day «Borrar» could reach a page's only section, nor once a section could move
+  to another page; both roads are closed now, and a page saved empty gets one pill.)*
 
 - **The site's own menu, which this review previously ruled out, now exists.** The entry above says
   the mockup's `Inicio Servicios Galería Contacto Reserva` strip was not drawn because «the
@@ -12510,3 +12512,52 @@ la frase de oculto detrás de las ofertas (rojo la unitaria); `toolsFor` dando �
 
 **Lo que no decide**: el teléfono (día 2: cabecera y barra fuera, un botón bajo el pulgar); recordar el estado;
 Esc como vuelta; el dibujo del icono, que la familia del 43 redibujará.
+
+### Día 2 — en el teléfono la página ocupa la pantalla; una página no se queda sin secciones (PR de `fix/el-telefono-a-pantalla-completa-y-la-pagina-vacia`, nota en ADR 0090, F13)
+
+**El atajo, verificado.** David pulsó `⌘⇧E` en su Chrome de Mac con el editor abierto tras desplegar la
+#431: las herramientas se ocultaron y volvieron. La tabla del §5 de la ADR 0090 lo dice con su nombre y
+la fecha; Windows queda como no verificado, porque no hay una máquina a mano.
+
+**El teléfono** (respuesta 3a). Con las herramientas ocultas en ≤ 720 se van **la cabecera de tres filas y
+la barra de abajo**, y la fila devuelve los 56 px que guardaba para ella; la línea de ayuda se queda encima
+del lienzo. La vuelta es un **botón redondo de 44 px abajo a la derecha**, «Mostrar las herramientas»,
+solo en el teléfono y solo mientras duran ocultas, con su **techo escrito**: `z-index` 19, sobre las capas
+del lienzo y bajo toda hoja, diálogo y la pantalla de construcción. Medido a 390 × 844: la tarjeta pasa del
+90 % del alto. El dedo que oculta desde la barra deja el teclado en el redondo; el que pulsa el redondo, en
+el botón de la barra. Con el dedo la línea no nombra tecla: «Herramientas ocultas · su botón las vuelve a
+mostrar», verdad en el iPad (el de la barra) y en el teléfono (el redondo).
+
+**Un hallazgo de la caminata**: un elemento `fixed` no tiene `offsetParent`, así que la comprobación «está
+dibujado» daba por invisible al botón redondo y el teclado caía en el `body`. Se lee de `getClientRects()`.
+
+**F13, la página sin secciones: impedir, no reparar** (decisión *m*). El inventario encontró **dos vías** a
+una página vacía y la REVIEW (`:343`) y `pages.ts` decían que no había ninguna. `deleteSection` **se niega**
+a borrar la única sección de una página, y en el lienzo «Borrar» **no se dibuja** en ella (ausente, no
+atenuado, ADR 0025 §6); la línea de ayuda dice por qué —«Es la única sección de esta página, así que no se
+borra sola: para quitarla, borra la página en «Páginas»»— por encima de las teclas de la sección y por debajo
+de las de la barra y la escritura. `moveSectionToPage` de la única sección de una página **se lleva la página
+con ella** en el mismo paso (por `deletePage`, el verbo de «Páginas», con el botón de la barra que llevara
+allí), y lo dice una vez en la voz viva: «La sección ha pasado a «X» y se ha llevado su página, que se quedaba
+vacía»; un «Deshacer» devuelve las dos. La única sección de la primera página no se mueve a ningún sitio y no
+se ofrece. **Una web guardada con una página vacía**, que ya no puede hacerse pero pudo, se abre con **una
+píldora «Añadir sección aquí»** arriba de su `main` — y solo hace falta si la web no tiene pie: una página
+vacía toma prestado el de la portada (ADR 0023), y sus huecos ya eran una entrada. **Recuento**: ninguna de
+las 31 webs del corpus tiene una página vacía (una prueba lo fija). Una prueba antigua aseveraba «borrar la
+última sección deja una página vacía y válida»: decía como virtud lo que la ADR 0022 prohíbe, y se reescribe.
+
+**Pruebas.** `sections.test.ts` (la negativa, `canDeleteSection`, el recuento del corpus, la prueba antigua
+reescrita), `conversion.test.ts` (la página se va con su sección, enlaces y botón de la barra incluidos, nada
+muerto; la primera página no se mueve ni se ofrece), `helpLine.test.ts` (la frase, sobre las teclas de la
+sección y bajo las de la barra). Caminata «sprint 43 día 2» en una ventana de 390 × 844 con el dedo: se van la
+barra y la de abajo, el redondo mide 44 y está en pantalla, el teclado en él, la tarjeta llena el alto, la
+línea sin tecla, `z-index` 19; el dedo en el redondo devuelve todo y el teclado al botón de la barra. Y a 1280:
+una sección hecha página no tiene «Borrar» y la línea lo dice; llevada a la portada, las pestañas pasan a
+una, la voz viva lo dice, y un «Deshacer» devuelve las dos; una web sin pie guardada con una página vacía
+se abre con su píldora y una sección añadida allí aparece. **Saboteos**, cinco rojos: el redondo por encima
+de la hoja; `deleteSection` sin negarse; «Borrar» en la única sección; la página vacía sin píldora; el
+movimiento dejando la página vacía.
+
+**Lo que corrió.** `pnpm typecheck` y `lint` limpios (84 avisos: uno que añadió el día, quitado), `test` 4 849,
+`test:invariants` 27, **e2e completo en local, solo y con `caffeinate -i`: 416 en verde y la de cuentas
+saltada (2 022 s)**. El renderer no cambia.

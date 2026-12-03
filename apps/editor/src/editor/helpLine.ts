@@ -113,6 +113,9 @@ export interface HelpLineState {
   panel: PanelHint | null;
   /** The site has every page it may have: «Páginas» then has no instruction to give. */
   pagesFull: boolean;
+  /** The chosen section is its page's only one, so «Borrar» is not offered (sprint 43 día 2, F13):
+   * the line says why and where a page goes whole. */
+  onlySection: boolean;
   /** The owner has hidden the tools to see the page take the room (sprint 43 día 1, ADR 0090): the
    * line says so, and how they come back, where it would otherwise say the idle hint or make an offer. */
   toolsHidden: boolean;
@@ -310,6 +313,12 @@ export function quietSays(state: HelpLineState): HelpLineSays {
   // the keys of a text being written *after* the bound sentence, because «si lo cambias, cambia en
   // todos» is what has to be read before the first keystroke, and the bar's badge already says it
   // in two characters where the writing happens.
+  // **A page's only section says why it has no «Borrar»** (sprint 43 día 2), over the section's own
+  // keys — the verb that is missing is what the eye goes looking for, and the keys are the section's
+  // everywhere else — but under the bar's, its grip's and writing's, which are another place.
+  if (state.onlySection && (state.keyboard === null || state.keyboard === "section")) {
+    return quiet(es["editor.help.onlySection"]);
+  }
   const keys = state.keyboard && !state.touch ? keysFor(state.keyboard, state.platform) : null;
   if (keys && state.keyboard !== "writing") return quiet(keys);
   if (state.menuNote === "composition") return quiet(es["editor.composition.note"]);
@@ -392,5 +401,6 @@ export const HELP_AT_REST: HelpLineState = {
   gesture: null,
   panel: null,
   pagesFull: false,
+  onlySection: false,
   toolsHidden: false,
 };

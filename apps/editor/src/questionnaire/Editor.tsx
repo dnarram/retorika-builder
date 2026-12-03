@@ -18,6 +18,7 @@ import {
   type BackgroundScope,
   type BrandNameSize,
   bindList,
+  canDeleteSection,
   canFoldPage,
   type DeadDestination,
   type ElementAddress,
@@ -52,6 +53,7 @@ import {
   type Placement,
   type PlacementEdit,
   type PresetShape,
+  pageLeftEmptyBy,
   pagesToMoveTo,
   type RetorikaDocument,
   type RevertImpact,
@@ -1178,6 +1180,7 @@ export function Editor({
       | "dragRefused"
       | "stretching"
       | "carrying"
+      | "onlySection"
     >
   >({
     keyboard: null,
@@ -1188,6 +1191,7 @@ export function Editor({
     dragRefused: false,
     stretching: false,
     carrying: null,
+    onlySection: false,
   });
   const patchHelp = (patch: Partial<typeof help>) =>
     setHelp((current) => {
@@ -1344,6 +1348,18 @@ export function Editor({
   pageIdNow.current = pageId;
   const designToolsNow = useRef(designTools);
   designToolsNow.current = designTools;
+  /**
+   * **A section carried to another page, saying when it took its page with it** (sprint 43 día 2,
+   * F13): `moveSectionToPage` deletes the page a move leaves empty in the same step, and the owner
+   * did not ask for a page to go — so it is news, said in the live voice once. «Deshacer» brings both
+   * back. Read before the move: afterwards the page is not there to name. Both doors use it — the
+   * canvas's «A página» and the carry in «Páginas».
+   */
+  function moveSectionToPageSaying(sectionId: string, pageId: string, index?: number) {
+    const gone = pageLeftEmptyBy(doc, sectionId);
+    onMoveSectionToPage(sectionId, pageId, index);
+    if (gone) announce(es["editor.toast.pageLeftEmpty"].replace("{page}", gone.title));
+  }
   const propsNow = useRef({
     onAddItem,
     onDeleteSection,
@@ -1358,7 +1374,7 @@ export function Editor({
     onMoveUpOnMobile,
     onRemoveItem,
     onSectionToPage,
-    onMoveSectionToPage,
+    onMoveSectionToPage: moveSectionToPageSaying,
     onSelectPage,
     onSetElementStyle,
     onSetEntryField,
@@ -1384,7 +1400,7 @@ export function Editor({
     onMoveUpOnMobile,
     onRemoveItem,
     onSectionToPage,
-    onMoveSectionToPage,
+    onMoveSectionToPage: moveSectionToPageSaying,
     onSelectPage,
     onSetElementStyle,
     onSetEntryField,
@@ -4286,17 +4302,26 @@ export function Editor({
           },
         ),
       );
-      actions.appendChild(
-        action(
-          "delete",
-          es["editor.deleteSection"],
-          es["editor.verb.delete"],
-          "delete",
-          false,
-          `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>`,
-          () => propsNow.current.onDeleteSection(sectionId),
-        ),
-      );
+      /*
+       * **«Borrar» is absent on a page's only section** (sprint 43 día 2, F13; ADR 0022: no empty
+       * page): absent rather than dimmed (ADR 0025 §6), and the cluster says why to the help line,
+       * which says it in words — never over the page (ADR 0071).
+       */
+      if (canDeleteSection(docNow.current, sectionId)) {
+        actions.appendChild(
+          action(
+            "delete",
+            es["editor.deleteSection"],
+            es["editor.verb.delete"],
+            "delete",
+            false,
+            `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>`,
+            () => propsNow.current.onDeleteSection(sectionId),
+          ),
+        );
+      } else {
+        actions.dataset["onlySection"] = "";
+      }
       actions.appendChild(gripFor(actions, target, sectionId));
       if (arriving) for (const verb of actions.children) verb.classList.add(ARRIVES);
       /*
@@ -4687,7 +4712,6 @@ export function Editor({
     // under each. `wireOnce`'s mark is what stops the second pass; this is what makes one harmless.
     for (const old of iframeDoc.querySelectorAll(".rb-gap, .rb-overscroll")) old.remove();
     const sections = [...iframeDoc.querySelectorAll<HTMLElement>("[data-section]")];
-    if (sections.length === 0) return;
 
     /**
      * Close any open insertion menu, and optionally give the keyboard back to what opened it.
@@ -4866,6 +4890,16 @@ export function Editor({
 
     for (const [index, section] of sections.entries()) section.before(gap(index));
     sections[sections.length - 1]?.after(gap(sections.length));
+    /*
+     * **A page with no section still has its one gap** (sprint 43 día 2, F13). Nothing in the editor
+     * can make one any more — `deleteSection` refuses a page's only section and a move takes the page
+     * with it — but a site saved before that may hold one, and a page with nothing to press is a dead
+     * end: «Añadir sección aquí» at the top of the page's main, where its first section will land.
+     */
+    if (sections.length === 0) {
+      const main = iframeDoc.querySelector<HTMLElement>("main[data-page]") ?? iframeDoc.body;
+      main.prepend(gap(0));
+    }
 
     // The menu that was open, back in the gap that held it, with what had been typed in it.
     if (reopen && reopen.index >= 0 && reopen.sections === sections.length) {
@@ -9915,6 +9949,8 @@ export function Editor({
               ? "composition"
               : null,
         dragRefused: iframeDoc.querySelector(".rb-ghost-no") !== null,
+        // A page's only section chosen: its cluster has no «Borrar», and the line says why.
+        onlySection: iframeDoc.querySelector(".rb-actions[data-only-section]") !== null,
         // On the body, which is what this watcher observes; the root's classes it does not see.
         stretching: iframeDoc.body.classList.contains("rb-key-stretching"),
         // A grip held (sprint 42 día 3): the section's or a card's, from the press to the release.
@@ -11724,7 +11760,7 @@ export function Editor({
             onDeletePage={onDeletePage}
             onPageToSection={onPageToSection}
             onMoveSection={onMoveSection}
-            onMoveSectionToPage={onMoveSectionToPage}
+            onMoveSectionToPage={moveSectionToPageSaying}
             onOpenMenuFor={(target) => openMenuPanelAt.current(target)}
             canFold={(id) => canFoldPage(doc, id)}
             linksTo={(id) =>

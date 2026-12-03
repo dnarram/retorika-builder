@@ -1,6 +1,7 @@
 import { hrefForPage, listLinksTo } from "./destinations.ts";
 import type { ContentElement, Page, RetorikaDocument, Section } from "./document.ts";
 import { retargetAction } from "./header.ts";
+import { deletePage } from "./pages.ts";
 import { parseDocument } from "./parse.ts";
 import { findSection, mintSectionId } from "./sections.ts";
 import { mintSlug } from "./slug.ts";
@@ -362,6 +363,15 @@ export function moveSectionToPage(
   if (destination.id === found.page.id) {
     throw new Error(`moveSectionToPage: "${sectionId}" is already on page "${pageId}"`);
   }
+  // **The only section of the first page stays**: moving it would leave the site's entry with no
+  // section, and the entry cannot go (`deletePage`). Of any other page, it takes the page with it
+  // (below) — sprint 43 día 2, F13: no page is left empty.
+  const leavesEmpty = found.page.sections.length === 1;
+  if (leavesEmpty && doc.pages[0]?.id === found.page.id) {
+    throw new Error(
+      `moveSectionToPage: "${sectionId}" is the only section of the site's first page`,
+    );
+  }
   for (const page of [found.page, destination]) {
     if (page.binding) {
       throw new Error(
@@ -416,7 +426,7 @@ export function moveSectionToPage(
       : Math.max(0, Math.min(index, landed.length));
   landed.splice(at, 0, moved);
 
-  return parseDocument({
+  const movedDoc = parseDocument({
     ...doc,
     pages: doc.pages.map((page) => {
       if (page.id === source.id) {
@@ -446,6 +456,17 @@ export function moveSectionToPage(
       };
     }),
   });
+  // **The page it leaves empty goes in the same step**, with the header's button to it, by the same
+  // verb «Páginas» deletes a page with — one «Deshacer» brings back both.
+  return leavesEmpty ? deletePage(movedDoc, source.id) : movedDoc;
+}
+
+/** The page a move would take away with it: the section's own, when it is that page's only one and the
+ * page is not the first (sprint 43 día 2). The editor names it in the notice; `undefined` otherwise. */
+export function pageLeftEmptyBy(doc: RetorikaDocument, sectionId: string): Page | undefined {
+  const found = findSection(doc, sectionId);
+  if (found?.page.sections.length !== 1 || doc.pages[0]?.id === found.page.id) return undefined;
+  return found.page;
 }
 
 /** The pages a section may be moved to, in the document's order: every other page, unless the
@@ -454,5 +475,7 @@ export function moveSectionToPage(
 export function pagesToMoveTo(doc: RetorikaDocument, sectionId: string): Page[] {
   const found = findSection(doc, sectionId);
   if (!found || UNCONVERTIBLE.has(found.section.preset.catalogId) || found.page.binding) return [];
+  // The first page's only section goes nowhere: the entry would be left empty (sprint 43 día 2).
+  if (found.page.sections.length === 1 && doc.pages[0]?.id === found.page.id) return [];
   return doc.pages.filter((page) => page.id !== found.page.id && !page.binding);
 }

@@ -1,8 +1,12 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { RetorikaDocument, Section } from "../src/document.ts";
 import { parseDocument } from "../src/parse.ts";
 import {
   addItem,
+  canDeleteSection,
   clearSlot,
   deleteSection,
   duplicateSection,
@@ -135,16 +139,44 @@ describe("deleteSection", () => {
     expect(() => deleteSection(doc, "no-such-section")).toThrow(/no section "no-such-section"/);
   });
 
+  /** **A page is never left with no section** (sprint 43 día 2, F13; ADR 0022: no empty page). */
+  it("refuses a page's only section, and says which, where any other goes", () => {
+    const one = deleteSection(doc, "sec-cover");
+    expect(canDeleteSection(doc, "sec-cover")).toBe(true);
+    expect(canDeleteSection(one, "sec-location")).toBe(false);
+    expect(canDeleteSection(one, "no-such-section")).toBe(false);
+    expect(() => deleteSection(one, "sec-location")).toThrow(
+      /"sec-location" is the only section of page "home"/,
+    );
+  });
+
   it("produces a document that still parses", () => {
     const edited = deleteSection(doc, "sec-cover");
     expect(() => parseDocument(edited)).not.toThrow();
   });
 
-  it("deleting the last section on a page leaves an empty, still-valid page", () => {
+  it("finds no page without a section in the corpus, so the rule changes no saved fixture", () => {
+    // The count F13 asked for: a site that already holds an empty page still opens (it gets a pill),
+    // and none of the 31 the goldens are built from does.
+    const dir = fileURLToPath(new URL("../../../fixtures/documents/", import.meta.url));
+    const empty: string[] = [];
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+      const site = parseDocument(JSON.parse(readFileSync(join(dir, file), "utf8")));
+      for (const page of site.pages)
+        if (page.sections.length === 0) empty.push(`${file} ${page.id}`);
+    }
+    expect(empty).toEqual([]);
+  });
+
+  // **Until sprint 43 día 2 this said «deleting the last section on a page leaves an empty, still-valid
+  // page»** — the state ADR 0022 exists to prevent, asserted as a feature. F13 refuses it; a document
+  // that already holds an empty page (none in the corpus) still parses, and the canvas offers it a pill.
+  it("refuses to empty a page, while a document that already has an empty page still parses", () => {
     const onePage = documentWith([cover]);
-    const edited = deleteSection(onePage, "sec-cover");
-    expect(edited.pages[0]?.sections).toEqual([]);
-    expect(() => parseDocument(edited)).not.toThrow();
+    expect(() => deleteSection(onePage, "sec-cover")).toThrow(/only section/);
+    const empty = documentWith([]);
+    expect(empty.pages[0]?.sections).toEqual([]);
+    expect(() => parseDocument(empty)).not.toThrow();
   });
 });
 
