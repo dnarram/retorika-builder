@@ -12561,3 +12561,59 @@ movimiento dejando la página vacía.
 **Lo que corrió.** `pnpm typecheck` y `lint` limpios (84 avisos: uno que añadió el día, quitado), `test` 4 849,
 `test:invariants` 27, **e2e completo en local, solo y con `caffeinate -i`: 416 en verde y la de cuentas
 saltada (2 022 s)**. El renderer no cambia.
+
+### Día 3 — tres direcciones para los iconos, dibujadas, junto a los de hoy y con su contraste medido (PR de `docs/tres-direcciones-para-los-iconos`; nada de `apps/` cambia)
+
+**Lo que hay.** `docs/design/review/2026-12-los-iconos/index.html`, estática y sin dependencias, con los tokens
+de `globals.css` copiados: la columna **«Hoy»** (los trazados del editor tal cual) y las tres direcciones, cada
+una con Secciones, Fotos, Menú, «Subir» y «Borrar» a sus tamaños reales en su cromo —21 px en el azulejo de 46 en
+reposo, con el ratón y elegido; 21 en el eje radial de 44 con sus puntos; 16 en los discos de 32 azul y rojo; 11 en
+los discos de 24 del cromo de línea—, las cinco a lo grande para ver la construcción, la tira de signos (cruz,
+tick, cheurón, cabeza de flecha), un párrafo por dirección (estilo, geometría, referencias, conexión con la
+identidad) y **la tabla de contraste medida**. Las capturas a 1× y 2× están al lado (`rejilla-*.png`,
+`direccion-*.png`).
+
+**Las tres.** **A · «Bloques»**: formas rellenas con juntas de 2 px, dos tonos sólidos (el secundario es
+`--ui-border-strong`, nunca una opacidad; en el ítem elegido, `--ui-brand`; en los discos, blanco los dos). La
+pila del logo como Secciones. **B · «Trazo con martillo»**: monolínea de 1,5 con puntas cuadradas y exactamente
+un trazo de 2,5 en `--ui-brand` por icono, la parte sobre la que la herramienta actúa; los signos, la monolínea
+sola. **C · «Un solo trazo»**: cada icono un único `path` de 2 px redondo, con vueltas sobre sí mismo donde hace
+falta.
+
+**Medido, sobre el píxel pintado.** Un guion de la carpeta del trabajo (`s43/icons/capture.mjs`, Playwright y
+`sharp`) abre la página en Chromium, recorta cada glifo y cuenta los píxeles cuyo color es uno de los tokens del
+cromo (±3 por canal) contra el fondo de su contexto. **80 muestras, ninguna bajo 3:1**: en reposo, gris 5,43 y
+borde fuerte 3,24; con el ratón, tinta 16,63 y borde fuerte 3,02; elegido y en el eje, azul hondo 5,79 y azul
+4,14 sobre el tinte; blanco 4,71 sobre el azul y 4,83 sobre el rojo. Dos cosas que la medida enseñó: **a 11 px
+un trazo de 1,5 o de 2 no pinta un solo píxel sólido** en ninguna dirección (catorce muestras vacías en la
+primera captura), así que en el disco de 24 el trazo es el del cromo de línea, 2,6, con las puntas de cada
+dirección; y **el 75 % del gris sobre blanco es exactamente `--ui-border-strong`**, por lo que el antialias de
+«Hoy», B y C se lee como ese token en la tabla, y se dice en cada fila que no es un tono dibujado.
+
+**Lo que se cambió antes de enseñarlo** (criterio del día): en C, Secciones en zigzag se leía como una Z y Fotos
+sin la base del marco como una pestaña; ahora tres baldas en serpentina y el marco entero alrededor de la
+montaña. Riesgo nombrado de A: «Borrar» a 16 px se lee como dos columnas bajo una tapa; pide un asa el día de la
+implementación.
+
+**Mi recomendación: A.** Conecta con la marca sin explicación, es la que mejor aguanta a 21 px en 1× y la única
+que ninguna librería puede dar. B es la más elegante y la que mejor explica; C la más vanguardista y la menos
+robusta en pequeño. **La elección es de David y por escrito; hasta entonces no se cambia un icono.** El día 8
+implementa la dirección elegida si la elección llega antes del día 7.
+
+**Adenda del mismo día — la cuarta dirección, a petición de David.** Leídas las tres, David: «No me gustan
+demasiado los iconos del día 3. Mira el icono de logo de Retorika Builder, quiero iconos más realistas sin
+importar que el tamaño de estos sea un poco más grande. Pero iconos que se asemejen a la imagen del logotipo».
+**D · «Del logotipo»**, añadida a la página en la misma PR: objetos pequeños pintados como los bloques de la «R»
+—relleno en degradado con los tres del logo (cielo, azul, rosa) y el azul hondo del tronco para lo que sostiene,
+un borde de 1,2 px en la sombra de su propio color, un brillo blanco arriba—, más grandes (26 en el azulejo,
+24 en el eje, 20 en el disco); Secciones es la pila del logo literal, y el martillo del logo entra como «Diseño» /
+«A mano». Lo que D cambia del cromo, dicho: los verbos del lienzo pasan a un disco blanco (un objeto de color no
+cabe sobre azul ni rojo) y los iconos dejan de ser `currentColor`, lo que sustituye la regla «los vivos para
+iconos» por «los iconos llevan los colores del logo» (decisión de David, que iría en la ADR 0092). **Medido**:
+el tono sólido del borde de cada bloque está entre 4,1:1 (cielo sobre el tinte) y 14:1 en todos los contextos;
+lo que queda bajo 3:1 es el relleno del cielo (1,97:1 en su extremo claro), el brillo y el antialias de todo
+canto —también en «Hoy»: el píxel exterior de un trazo es siempre una mezcla—, así que el criterio es el borde
+y no el canto a media cobertura, y la tabla lo dice. Dos cambios antes de enseñarla: la sombra se quitó (el
+logo no la lleva y su halo era lo peor contrastado) y el borde subió de 0,8 a 1,2 (a 0,8 no pintaba un solo
+píxel sólido a 26 px). La recomendación anterior queda como comparación entre A, B y C; **la elección sigue
+siendo de David y por escrito**.

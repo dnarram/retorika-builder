@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tres direcciones para los iconos</title>
+<style>
+  /* Los tokens del cromo, copiados de apps/editor/src/app/globals.css (2 de diciembre de 2026). Esta
+     página no importa nada: es estática y se abre desde disco. */
+  :root {
+    --ui-bg: #f5f7fa; --ui-surface: #ffffff; --ui-border: #e8ecf2; --ui-border-strong: #8490a1;
+    --ui-ink: #0f172a; --ui-muted: #5b6b82; --ui-brand: #156fe7; --ui-brand-surface: #e8f1fe;
+    --ui-brand-deep: #105cb1; --ui-danger: #dc2626; --ui-ok: #03d26e;
+    --ui-radius-sm: 8px; --ui-radius: 12px; --ui-radius-lg: 16px;
+    --ui-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.05);
+    --ui-shadow-2: 0 2px 4px rgba(15, 23, 42, 0.06), 0 8px 20px rgba(15, 23, 42, 0.09);
+    --line-border: #d5dee9;
+  }
+  html { background: var(--ui-bg); color: var(--ui-ink); font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; padding: 32px 24px 64px; max-width: 1180px; margin-inline: auto; }
+  h1 { font-size: 28px; letter-spacing: -0.01em; margin: 0 0 8px; }
+  h2 { font-size: 20px; margin: 48px 0 12px; }
+  h3 { font-size: 15px; margin: 24px 0 8px; color: var(--ui-muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+  p { max-width: 72ch; }
+  p.lead { color: var(--ui-muted); margin-top: 0; }
+  .dirs { display: grid; grid-template-columns: 110px repeat(5, 1fr); gap: 12px 16px; align-items: center; }
+  /* D en los verbos: el disco pasa a blanco, con el borde del cromo de línea; un objeto de color no cabe sobre azul. */
+  .disc.white { background: var(--ui-surface); border: 1px solid var(--line-border); }
+  .dirs > .rowhead { font-size: 13px; color: var(--ui-muted); }
+  .dirs > .colhead { font-size: 13px; font-weight: 600; text-align: center; }
+  .cell { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
+  .sample { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  /* El azulejo del raíl: 46 × 46, radio 12. En reposo sin caja; con el ratón, el fondo de la app; elegido,
+     el tinte de la marca (el `rail-mark` que desliza). */
+  .tile { width: 46px; height: 46px; border-radius: var(--ui-radius); --p: var(--ui-muted); --s: var(--ui-border-strong); --a: var(--ui-brand); background: var(--ui-surface); }
+  .tile.hover { background: var(--ui-bg); --p: var(--ui-ink); }
+  .tile.chosen { background: var(--ui-brand-surface); --p: var(--ui-brand-deep); --s: var(--ui-brand); --a: var(--ui-brand); }
+  /* El eje radial: disco de 44 sobre el tinte, con sus puntos. */
+  .hub { position: relative; width: 56px; height: 56px; background: var(--ui-surface); }
+  .hub .disc { position: absolute; left: 6px; top: 6px; width: 44px; height: 44px; border-radius: 50%; background: var(--ui-brand-surface); --p: var(--ui-brand-deep); --s: var(--ui-brand); --a: var(--ui-brand); display: flex; align-items: center; justify-content: center; }
+  .hub .dots { position: absolute; inset: 0; color: var(--ui-border-strong); }
+  /* Los verbos: disco de 32 con aro blanco de 2, glifo de 16 blanco. */
+  .disc { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; box-shadow: var(--ui-shadow-2); --p: #ffffff; --s: #ffffff; --a: #ffffff; }
+  .disc.blue { background: var(--ui-brand); }
+  .disc.red { background: var(--ui-danger); }
+  /* El cromo de línea: disco de 24, glifo de 11. */
+  .line { width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box; background: var(--ui-surface); border: 1px solid var(--line-border); --p: var(--ui-ink); --s: var(--ui-ink); --a: var(--ui-brand); }
+  .line.red { background: var(--ui-danger); border: 2px solid #fff; --p: #fff; --s: #fff; --a: #fff; }
+  .sheet { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); padding: 20px 24px; box-shadow: var(--ui-shadow-1); margin: 16px 0; }
+  .signs { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .signs .sample { width: 30px; height: 30px; --p: var(--ui-ink); --s: var(--ui-ink); --a: var(--ui-brand); }
+  table.contrast { border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  table.contrast th, table.contrast td { border-bottom: 1px solid var(--ui-border); padding: 4px 10px; text-align: left; }
+  table.contrast td.ok { color: #0f766e; } table.contrast td.ko { color: var(--ui-danger); font-weight: 600; }
+  .ref { color: var(--ui-muted); font-size: 13px; }
+  .cell .ref { flex-basis: 100%; font-size: 11px; line-height: 1.3; text-align: center; }
+  svg { display: block; }
+  .big { display: flex; gap: 24px; align-items: center; margin: 8px 0 16px; }
+  .big svg { width: 96px; height: 96px; }
+  code { font-size: 13px; background: var(--ui-bg); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>Tres direcciones para los iconos del editor</h1>
+<p class="lead">Sprint 43, día 3 — 3 de diciembre de 2026. Nada de esto está en el editor: son propuestas para que David elija una por escrito. La columna «Hoy» es la referencia, y no cambiar es una opción.</p>
+
+<p>Lo que las tres comparten y no se discute: rejilla de 24 con área viva de 20 (de 2 a 22), <code>currentColor</code> por los tokens del cromo, <code>aria-hidden</code>, la palabra al lado como hoy, 21 px en el azulejo de 46, 21 en el eje de 44, 16 en el disco de 32, 11 en el disco de 24. Cada dirección dibuja <strong>Secciones, Fotos y Menú</strong> del raíl y <strong>«Subir» y «Borrar»</strong> como verbos; debajo, lo que hace con los signos (cruz, tick, cheurón, cabeza de flecha) y el contraste medido de cada tono sobre el píxel pintado por Chromium.</p>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- ======== HOY: los trazados del editor tal como están (EditorShell.tsx, Editor.tsx) ======== -->
+  <symbol id="hoy-sections" viewBox="0 0 24 24"><g fill="none" stroke="var(--p)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></g></symbol>
+  <symbol id="hoy-photos" viewBox="0 0 24 24"><g fill="none" stroke="var(--p)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L6 20"/></g></symbol>
+  <symbol id="hoy-menu" viewBox="0 0 24 24"><g fill="none" stroke="var(--p)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><path d="M5 15h3M10.5 15h3M16 15h3"/><path d="M3 20h18"/></g></symbol>
+  <symbol id="hoy-up" viewBox="0 0 24 24"><g fill="none" stroke="var(--p)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></g></symbol>
+  <symbol id="hoy-delete" viewBox="0 0 24 24"><g fill="none" stroke="var(--p)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></g></symbol>
+  <symbol id="hoy-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="hoy-tick" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" fill="none" stroke="var(--p)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="hoy-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="hoy-arrow" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="var(--p)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+
+  <!-- ======== A · BLOQUES: formas rellenas con juntas de 2 px, dos tonos sólidos ======== -->
+  <symbol id="a-sections" viewBox="0 0 24 24">
+    <rect x="7" y="4" width="9" height="7" rx="2" fill="var(--p)"/>
+    <rect x="2" y="13" width="9" height="7" rx="2" fill="var(--p)"/>
+    <rect x="13" y="13" width="9" height="7" rx="2" fill="var(--s)"/>
+  </symbol>
+  <symbol id="a-photos" viewBox="0 0 24 24">
+    <rect x="2" y="3" width="20" height="18" rx="2.5" fill="var(--p)"/>
+    <path d="M4 19 L12 11 L20 19 Z" fill="var(--s)"/>
+    <rect x="15" y="5" width="4" height="4" rx="1" fill="var(--s)"/>
+  </symbol>
+  <symbol id="a-menu" viewBox="0 0 24 24">
+    <rect x="2" y="3" width="20" height="6" rx="2" fill="var(--p)"/>
+    <rect x="2" y="11" width="5" height="4" rx="1" fill="var(--s)"/>
+    <rect x="9.5" y="11" width="5" height="4" rx="1" fill="var(--s)"/>
+    <rect x="17" y="11" width="5" height="4" rx="1" fill="var(--s)"/>
+    <rect x="2" y="17" width="20" height="4" rx="1.5" fill="var(--p)"/>
+  </symbol>
+  <symbol id="a-up" viewBox="0 0 24 24">
+    <path d="M12 2 L17.5 7.5 L6.5 7.5 Z" fill="var(--p)"/>
+    <rect x="10" y="9.5" width="4" height="6" rx="1" fill="var(--p)"/>
+    <rect x="3" y="17.5" width="18" height="4" rx="1.5" fill="var(--s)"/>
+  </symbol>
+  <symbol id="a-delete" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="4" rx="1.5" fill="var(--p)"/>
+    <rect x="5" y="9" width="6" height="12" rx="2" fill="var(--p)"/>
+    <rect x="13" y="9" width="6" height="12" rx="2" fill="var(--s)"/>
+  </symbol>
+  <!-- Los signos de A: un trazo de 2 con puntas cuadradas; un signo no es un bloque. -->
+  <symbol id="a-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="square"/></symbol>
+  <symbol id="a-tick" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
+  <symbol id="a-chevron" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
+  <symbol id="a-arrow" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
+
+  <!-- A en el disco de 24: el cromo de línea pesa 2,6 (hoy) sea cual sea la familia — a 11 px un trazo de 2 no pinta un solo píxel sólido, medido. Las puntas son las de la dirección. -->
+  <symbol id="a-close-line" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="var(--p)" stroke-width="2.6" stroke-linecap="square"/></symbol>
+  <symbol id="a-arrow-line" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="var(--p)" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
+
+  <!-- ======== B · TRAZO CON MARTILLO: monolínea de 1,5 con puntas cuadradas y un trazo de 2,5 que pega ======== -->
+  <symbol id="b-sections" viewBox="0 0 24 24">
+    <g fill="none" stroke="var(--p)" stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter"><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></g>
+    <rect x="8" y="4" width="8" height="7" rx="1.5" fill="none" stroke="var(--a)" stroke-width="2.5"/>
+  </symbol>
+  <symbol id="b-photos" viewBox="0 0 24 24">
+    <g fill="none" stroke="var(--p)" stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="16.5" cy="8.5" r="1.6"/></g>
+    <path d="M3.5 17 L9 11.5 L13 15.5 L16 12.5 L20.5 17" fill="none" stroke="var(--a)" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+  </symbol>
+  <symbol id="b-menu" viewBox="0 0 24 24">
+    <g fill="none" stroke="var(--p)" stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M6 13.5h3M10.5 13.5h3M15 13.5h3"/><path d="M6 17.5h12"/></g>
+    <path d="M3 8.25H21" fill="none" stroke="var(--a)" stroke-width="2.5"/>
+  </symbol>
+  <symbol id="b-up" viewBox="0 0 24 24">
+    <path d="M5 20.25H19" fill="none" stroke="var(--p)" stroke-width="1.5"/>
+    <path d="M12 16.5V5.5M7 10.5l5-5 5 5" fill="none" stroke="var(--a)" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+  </symbol>
+  <symbol id="b-delete" viewBox="0 0 24 24">
+    <g fill="none" stroke="var(--p)" stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter"><path d="M6 8l1 13h10l1-13"/><path d="M9 8V5h6v3"/></g>
+    <path d="M3 8.25H21" fill="none" stroke="var(--a)" stroke-width="2.5"/>
+  </symbol>
+  <!-- Los signos de B: la monolínea sola, 1,5, sin acento: un signo no actúa sobre nada. -->
+  <symbol id="b-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="var(--p)" stroke-width="1.5" stroke-linecap="butt"/></symbol>
+  <symbol id="b-tick" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="var(--p)" stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter"/></symbol>
+  <symbol id="b-chevron" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="var(--p)" stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter"/></symbol>
+  <symbol id="b-arrow" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="var(--p)" stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter"/></symbol>
+
+  <symbol id="b-close-line" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="var(--p)" stroke-width="2.6" stroke-linecap="butt"/></symbol>
+  <symbol id="b-arrow-line" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="var(--p)" stroke-width="2.6" stroke-linecap="butt" stroke-linejoin="miter"/></symbol>
+
+  <!-- ======== C · UN SOLO TRAZO: cada icono es un único path, 2 px, puntas redondas ======== -->
+  <symbol id="c-sections" viewBox="0 0 24 24"><path d="M4 5H20V10H4V15H20V20H4" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="c-photos" viewBox="0 0 24 24"><path d="M3 17L8.5 11.5L12.5 15.5L15.5 12.5L21 18V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2H19a2 2 0 0 0 2-2" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="c-menu" viewBox="0 0 24 24"><path d="M21 9H3V3H21V13H3V17H21" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="c-up" viewBox="0 0 24 24"><path d="M6 11L12 5L18 11L12 5V20H4H20" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="c-delete" viewBox="0 0 24 24"><path d="M9 7V4H15V7H20H4L6 20H18L20 7" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- Los signos de C: el mismo trazo de 2 redondo, en un solo recorrido donde se puede (la cruz no). -->
+  <symbol id="c-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="c-tick" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="c-chevron" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="c-arrow" viewBox="0 0 24 24"><path d="M6 11l6-6 6 6l-6-6V20" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="c-close-line" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="var(--p)" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="c-arrow-line" viewBox="0 0 24 24"><path d="M6 11l6-6 6 6l-6-6V20" fill="none" stroke="var(--p)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="hoy-close-line" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="var(--p)" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="hoy-arrow-line" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="var(--p)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+
+  <!-- ======== D · DEL LOGOTIPO: los bloques del logo tal como están pintados — degradado, borde más oscuro, brillo ======== -->
+  <linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#04c8fc"/><stop offset="1" stop-color="#1e82fe"/></linearGradient>
+  <linearGradient id="g-blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#167dfc"/><stop offset="1" stop-color="#388bfb"/></linearGradient>
+  <linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ed2c68"/><stop offset="1" stop-color="#f21a57"/></linearGradient>
+  <linearGradient id="g-navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b4fd1"/><stop offset="1" stop-color="#0b2f8f"/></linearGradient>
+  <linearGradient id="g-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <filter id="d-shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="0.7" stdDeviation="0.6" flood-color="#021837" flood-opacity="0.28"/></filter>
+  <!-- Un bloque: relleno en degradado, borde de 0,8 en su sombra y un brillo arriba. -->
+  <symbol id="d-sections" viewBox="0 0 24 24">
+    <g>
+      <rect x="2" y="13" width="10" height="8" rx="2.4" fill="url(#g-blue)" stroke="#0e5fd6" stroke-width="1.2"/>
+      <rect x="14" y="13" width="8" height="8" rx="2.4" fill="url(#g-rose)" stroke="#c4164a" stroke-width="1.2"/>
+      <rect x="6.5" y="3" width="10" height="8" rx="2.4" fill="url(#g-sky)" stroke="#0a74d8" stroke-width="1.2"/>
+    </g>
+    <rect x="3" y="14" width="8" height="3.5" rx="1.6" fill="url(#g-shine)"/>
+    <rect x="15" y="14" width="6" height="3.5" rx="1.6" fill="url(#g-shine)"/>
+    <rect x="7.5" y="4" width="8" height="3.5" rx="1.6" fill="url(#g-shine)"/>
+  </symbol>
+  <symbol id="d-photos" viewBox="0 0 24 24">
+    <g>
+      <rect x="2" y="3" width="20" height="18" rx="3" fill="url(#g-navy)" stroke="#082468" stroke-width="1.2"/>
+    </g>
+    <rect x="4.5" y="5.5" width="15" height="13" rx="1.8" fill="url(#g-sky)"/>
+    <path d="M4.5 18.5 L10.5 11.5 L14 15 L16.5 12.5 L19.5 16 V17.2 A1.3 1.3 0 0 1 18.2 18.5 Z" fill="#0b3fa8"/>
+    <circle cx="15.5" cy="9" r="1.9" fill="url(#g-rose)" stroke="#c4164a" stroke-width="1"/>
+    <rect x="5" y="6" width="14" height="4" rx="1.4" fill="url(#g-shine)"/>
+  </symbol>
+  <symbol id="d-menu" viewBox="0 0 24 24">
+    <g>
+      <rect x="2" y="3" width="20" height="6.5" rx="2.2" fill="url(#g-navy)" stroke="#082468" stroke-width="1.2"/>
+      <rect x="2" y="11.5" width="5.2" height="4.4" rx="1.4" fill="url(#g-sky)" stroke="#0a74d8" stroke-width="1.1"/>
+      <rect x="9.4" y="11.5" width="5.2" height="4.4" rx="1.4" fill="url(#g-blue)" stroke="#0e5fd6" stroke-width="1.1"/>
+      <rect x="16.8" y="11.5" width="5.2" height="4.4" rx="1.4" fill="url(#g-rose)" stroke="#c4164a" stroke-width="1.1"/>
+      <rect x="2" y="17.9" width="20" height="3.6" rx="1.5" fill="url(#g-blue)" stroke="#0e5fd6" stroke-width="1.1"/>
+    </g>
+    <rect x="3" y="4" width="18" height="2.8" rx="1.2" fill="url(#g-shine)"/>
+  </symbol>
+  <symbol id="d-up" viewBox="0 0 24 24">
+    <g>
+      <rect x="3" y="17.5" width="18" height="4" rx="1.6" fill="url(#g-navy)" stroke="#082468" stroke-width="1.2"/>
+      <path d="M12 1.8 L18.6 8.4 H14.5 V15.5 H9.5 V8.4 H5.4 Z" fill="url(#g-sky)" stroke="#0a74d8" stroke-width="1.2" stroke-linejoin="round"/>
+    </g>
+    <path d="M12 3.2 L16.4 7.6 H7.6 Z" fill="url(#g-shine)"/>
+  </symbol>
+  <symbol id="d-delete" viewBox="0 0 24 24">
+    <g>
+      <path d="M5 8.5 H19 L17.6 20 A1.8 1.8 0 0 1 15.8 21.5 H8.2 A1.8 1.8 0 0 1 6.4 20 Z" fill="url(#g-rose)" stroke="#c4164a" stroke-width="1.2" stroke-linejoin="round"/>
+      <rect x="3" y="4.5" width="18" height="3.6" rx="1.4" fill="url(#g-navy)" stroke="#082468" stroke-width="1.2"/>
+      <rect x="9.5" y="2.4" width="5" height="2.6" rx="1" fill="url(#g-navy)" stroke="#082468" stroke-width="1"/>
+    </g>
+    <rect x="6.3" y="9.6" width="11.4" height="2.8" rx="1.2" fill="url(#g-shine)"/>
+    <path d="M9.6 11 V18.5 M14.4 11 V18.5" stroke="#fff" stroke-opacity="0.55" stroke-width="1" stroke-linecap="round"/>
+  </symbol>
+  <!-- El martillo del logo como «Diseño» / «A mano»: cabeza en el azul del martillo de la «R», mango en el azul hondo. -->
+  <symbol id="d-design" viewBox="0 0 24 24">
+    <g>
+      <path d="M14.5 3.2 L21 9.7 L18.6 12.1 L17.3 10.8 L15 13.1 L10.9 9 L13.2 6.7 L12 5.5 Z" fill="url(#g-blue)" stroke="#0e5fd6" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M10.3 11.4 L13.2 14.3 L6.2 21.3 A1.6 1.6 0 0 1 3.9 21.3 L3.3 20.7 A1.6 1.6 0 0 1 3.3 18.4 Z" fill="url(#g-navy)" stroke="#082468" stroke-width="1.2" stroke-linejoin="round"/>
+    </g>
+    <path d="M14.5 4.6 L19.2 9.3 L17.6 10.2 L13.4 6 Z" fill="url(#g-shine)"/>
+  </symbol>
+  <!-- Los signos de D: trazos en el azul hondo del logo, 2,2 redondos; un signo no es un objeto. -->
+  <symbol id="d-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="#0b2f8f" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="d-tick" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="#0b2f8f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="d-chevron" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="#0b2f8f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="d-arrow" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="#0b2f8f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="d-close-line" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="var(--p)" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="d-arrow-line" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="var(--p)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<script>
+  // La página dibuja las muestras desde una tabla, para que las tres direcciones y «Hoy» pasen por el
+  // mismo cromo exactamente. Sin dependencias: esto se abre desde disco.
+  const DIRS = [["hoy", "Hoy"], ["a", "A · Bloques"], ["b", "B · Trazo con martillo"], ["c", "C · Un solo trazo"], ["d", "D · Del logotipo"]];
+  // D se dibuja más grande, como pidió David (3 de diciembre): 26 en el azulejo, 24 en el eje, 20 en el disco.
+  const PX = (dir, px) => (dir !== "d" ? px : { 21: 26, 16: 20, 11: 12 }[px] ?? px);
+  const ICONS = [["sections", "Secciones"], ["photos", "Fotos"], ["menu", "Menú"], ["up", "Subir"], ["delete", "Borrar"]];
+  const RAIL = ["sections", "photos", "menu"];
+  const VERBS = ["up", "delete"];
+  const SIGNS = [["close", "cruz"], ["tick", "tick"], ["chevron", "cheurón"], ["arrow", "cabeza de flecha"]];
+  const use = (dir, icon, px) => `<svg width="${PX(dir, px)}" height="${PX(dir, px)}"><use href="#${dir}-${icon}"/></svg>`;
+  const sample = (cls, dir, icon, px, ctx) => `<span class="sample ${cls}" data-dir="${dir}" data-icon="${icon}" data-ctx="${ctx}">${use(dir, icon, px)}</span>`;
+  const dots = () => { let d = ""; for (let i = 0; i < 6; i++) { const t = -Math.PI / 2 + (i * 2 * Math.PI) / 6; d += `<circle cx="${28 + 26 * Math.cos(t)}" cy="${28 + 26 * Math.sin(t)}" r="1.5" fill="currentColor"/>`; } return `<svg class="dots" width="56" height="56" viewBox="0 0 56 56">${d}</svg>`; };
+  function grid(title, rows) {
+    let h = `<h3>${title}</h3><div class="dirs"><div></div>${DIRS.map(([, name]) => `<div class="colhead">${name}</div>`).join("")}`;
+    for (const [icon, label] of rows) {
+      h += `<div class="rowhead">${label}</div>` + DIRS.map(([dir]) => `<div class="cell">${CELL(dir, icon)}</div>`).join("");
+    }
+    return h + `</div>`;
+  }
+  let CELL;
+  const out = [];
+  CELL = (dir, icon) => ["", "hover", "chosen"].map((state) => sample(`tile ${state}`, dir, icon, 21, `tile-${state || "rest"}`)).join("");
+  out.push(grid("El azulejo del raíl, 46 × 46: en reposo, con el ratón, elegido (21 px)", ICONS.filter(([i]) => RAIL.includes(i))));
+  CELL = (dir, icon) => `<span class="sample hub" data-dir="${dir}" data-icon="${icon}" data-ctx="hub">${dots()}<span class="disc">${use(dir, icon, 21)}</span></span>`;
+  out.push(grid("El eje del menú radial, disco de 44 con sus puntos (21 px)", ICONS.filter(([i]) => RAIL.includes(i))));
+  CELL = (dir, icon) => dir === "d"
+    ? sample("disc white", dir, icon, 16, "disc-white") + `<span class="ref">disco blanco: un objeto de color no cabe sobre azul ni rojo</span>`
+    : sample("disc blue", dir, icon, 16, "disc-blue") + sample("disc red", dir, icon, 16, "disc-red");
+  out.push(grid("Los verbos del lienzo, disco de 32 azul y rojo (16 px)", ICONS.filter(([i]) => VERBS.includes(i))));
+  // En el disco de 24 el trazo es el del cromo de línea, 2,6, con las puntas de cada dirección: a 11 px un
+  // trazo de 1,5 o de 2 no pinta un solo píxel sólido (medido en la primera captura de este día).
+  CELL = (dir, icon) => sample("line", dir, `${icon}-line`, 11, "line") + sample("line red", dir, `${icon}-line`, 11, "line-red");
+  out.push(grid("El cromo de línea, disco de 24 blanco y rojo (11 px, trazo del cromo de línea): la cabeza de flecha y la cruz", [["arrow", "antes / después"], ["close", "Quitar"]]));
+  document.currentScript.insertAdjacentHTML("afterend", out.join(""));
+</script>
+
+<h2>Las tres, a lo grande, para ver la construcción</h2>
+<script>
+  const big = [];
+  for (const [dir, name] of DIRS) {
+    if (dir === "d") {
+      big.push(`<div class="sheet"><strong>${name}</strong><div class="big">${[...ICONS.map(([i]) => i), "design"].map((i) => use(dir, i, 96)).join("")}</div><div class="signs">${SIGNS.map(([s, l]) => `<span class="sample" title="${l}">${use(dir, s, 24)}</span>`).join("")}<span class="ref">— los signos; y el sexto, el martillo del logo como «Diseño» / «A mano»</span></div></div>`);
+      continue;
+    }
+    big.push(`<div class="sheet"><strong>${name}</strong><div class="big" style="--p: var(--ui-ink); --s: var(--ui-border-strong); --a: var(--ui-brand)">${ICONS.map(([i]) => use(dir, i, 96)).join("")}</div><div class="signs">${SIGNS.map(([s, l]) => `<span class="sample" title="${l}">${use(dir, s, 24)}</span>`).join("")}<span class="ref">— los signos: cruz, tick, cheurón, cabeza de flecha</span></div></div>`);
+  }
+  document.currentScript.insertAdjacentHTML("afterend", big.join(""));
+</script>
+
+<h2>A · «Bloques» — de los bloques del logo</h2>
+<p><strong>Estilo.</strong> Formas rellenas, sin contorno, construidas con rectángulos de esquina 2 separados por <strong>juntas de 2 px</strong> —la junta entre los bloques de la «R»—. Dos tonos sólidos, nunca una opacidad: el principal en <code>currentColor</code> (gris en reposo, tinta con el ratón, azul hondo elegido) y el secundario en <code>--ui-border-strong</code> en reposo (3,24:1 sobre blanco, el token que ya existe para lo que identifica un control) y en <code>--ui-brand</code> en el ítem elegido. En el disco de un verbo, los dos tonos son blanco: a 16 px un segundo tono no se lee.</p>
+<p><strong>Geometría.</strong> Secciones es la pila del logo: dos bloques abajo y uno encima desplazado. Fotos es un bloque con una montaña y un sol dentro, recortados por la junta. Menú es la barra y tres entradas sobre el cuerpo de la página. «Subir» es una flecha de tres bloques sobre su base; «Borrar» una tapa y un cubo partido por su junta. Los signos no son bloques: un trazo de 2 con puntas cuadradas.</p>
+<p><strong>Referencias.</strong> La propia marca; los glifos sólidos de Linear y Raycast; los pictogramas de Otl Aicher para Múnich 72, que son bloques con juntas.</p>
+<p><strong>Conexión con la identidad.</strong> Literal: la «R» está hecha de bloques y las herramientas también; y no hay librería que lo publique, porque nadie tiene una familia de bloques con junta. Riesgo medido: a 21 px en una pantalla 1× la junta de 2 tiene que seguir viéndose (capturas a 1× y 2×, debajo).</p>
+<div data-contrast="a"><table class="contrast"><thead><tr><th>Dónde</th><th>Tono pintado</th><th>Cobertura máx. del glifo</th><th>Contraste</th><th>3:1</th></tr></thead><tbody><tr><td>azulejo en reposo (blanco)</td><td>borde fuerte #8490a1</td><td>8.7 %</td><td>3.24:1</td><td class="ok">sí</td></tr><tr><td>azulejo en reposo (blanco)</td><td>gris #5b6b82</td><td>35.5 %</td><td>5.43:1</td><td class="ok">sí</td></tr><tr><td>azulejo con el ratón (#f5f7fa)</td><td>borde fuerte #8490a1</td><td>6.8 %</td><td>3.02:1</td><td class="ok">sí</td></tr><tr><td>azulejo con el ratón (#f5f7fa)</td><td>tinta #0f172a</td><td>35.3 %</td><td>16.63:1</td><td class="ok">sí</td></tr><tr><td>azulejo elegido (#e8f1fe)</td><td>azul #156fe7</td><td>8.7 %</td><td>4.14:1</td><td class="ok">sí</td></tr><tr><td>azulejo elegido (#e8f1fe)</td><td>azul hondo #105cb1</td><td>35.5 %</td><td>5.79:1</td><td class="ok">sí</td></tr><tr><td>eje radial (#e8f1fe)</td><td>azul #156fe7</td><td>8.7 %</td><td>4.14:1</td><td class="ok">sí</td></tr><tr><td>eje radial (#e8f1fe)</td><td>azul hondo #105cb1</td><td>35.5 %</td><td>5.79:1</td><td class="ok">sí</td></tr><tr><td>disco azul (#156fe7)</td><td>blanco</td><td>21.5 %</td><td>4.71:1</td><td class="ok">sí</td></tr><tr><td>disco rojo (#dc2626)</td><td>blanco</td><td>21.5 %</td><td>4.83:1</td><td class="ok">sí</td></tr><tr><td>disco de línea (blanco)</td><td>tinta #0f172a</td><td>6.3 %</td><td>17.85:1</td><td class="ok">sí</td></tr><tr><td>disco de línea rojo (#dc2626)</td><td>blanco</td><td>6.3 %</td><td>4.83:1</td><td class="ok">sí</td></tr></tbody></table></div>
+
+<h2>B · «Trazo con martillo» — monolínea fina y un trazo que pega</h2>
+<p><strong>Estilo.</strong> Contorno a <strong>1,5 px con puntas cuadradas</strong> —lo redondo es lo que delata la librería—, construcción geométrica estricta (45°, radios de 2), y en cada icono <strong>exactamente un trazo de 2,5 px en <code>--ui-brand</code></strong>: la parte sobre la que la herramienta actúa. En el disco de un verbo el acento es blanco, y sigue siendo el grueso. Los signos son la monolínea sola: un signo no actúa sobre nada.</p>
+<p><strong>Geometría.</strong> Secciones: la pila en línea, con el bloque de arriba grueso y azul. Fotos: el marco fino y la montaña gruesa. Menú: el marco fino y la barra gruesa. «Subir»: la base fina y la flecha gruesa. «Borrar»: el cubo fino y la tapa gruesa.</p>
+<p><strong>Referencias.</strong> La señalética editorial suiza; los iconos de Framer y de Arc (monolínea con un acento); el martillo de la marca, el único trazo grueso de la «R».</p>
+<p><strong>Conexión con la identidad.</strong> Por la regla ya escrita del cromo: los vivos para iconos, los hondos para texto; el acento es el azul vivo, como la regla del raíl. Riesgo medido: dos grosores en 21 px (1,5 y 2,5) a 1× (capturas debajo).</p>
+<div data-contrast="b"><table class="contrast"><thead><tr><th>Dónde</th><th>Tono pintado</th><th>Cobertura máx. del glifo</th><th>Contraste</th><th>3:1</th></tr></thead><tbody><tr><td>azulejo en reposo (blanco)</td><td>borde fuerte #8490a1 <span class="ref">(antialias: el 75 % del gris sobre blanco es exactamente este token; no es un tono dibujado)</span></td><td>1.9 %</td><td>3.24:1</td><td class="ok">sí</td></tr><tr><td>azulejo en reposo (blanco)</td><td>azul #156fe7</td><td>6.2 %</td><td>4.71:1</td><td class="ok">sí</td></tr><tr><td>azulejo en reposo (blanco)</td><td>gris #5b6b82</td><td>10.3 %</td><td>5.43:1</td><td class="ok">sí</td></tr><tr><td>azulejo con el ratón (#f5f7fa)</td><td>azul #156fe7</td><td>6.2 %</td><td>4.39:1</td><td class="ok">sí</td></tr><tr><td>azulejo con el ratón (#f5f7fa)</td><td>tinta #0f172a</td><td>9.9 %</td><td>16.63:1</td><td class="ok">sí</td></tr><tr><td>azulejo elegido (#e8f1fe)</td><td>azul #156fe7</td><td>6.2 %</td><td>4.14:1</td><td class="ok">sí</td></tr><tr><td>azulejo elegido (#e8f1fe)</td><td>azul hondo #105cb1</td><td>9.9 %</td><td>5.79:1</td><td class="ok">sí</td></tr><tr><td>eje radial (#e8f1fe)</td><td>azul #156fe7</td><td>6.2 %</td><td>4.14:1</td><td class="ok">sí</td></tr><tr><td>eje radial (#e8f1fe)</td><td>azul hondo #105cb1</td><td>9.9 %</td><td>5.79:1</td><td class="ok">sí</td></tr><tr><td>disco azul (#156fe7)</td><td>blanco</td><td>4.2 %</td><td>4.71:1</td><td class="ok">sí</td></tr><tr><td>disco rojo (#dc2626)</td><td>blanco</td><td>4.2 %</td><td>4.83:1</td><td class="ok">sí</td></tr><tr><td>disco de línea (blanco)</td><td>tinta #0f172a</td><td>6.3 %</td><td>17.85:1</td><td class="ok">sí</td></tr><tr><td>disco de línea rojo (#dc2626)</td><td>blanco</td><td>6.3 %</td><td>4.83:1</td><td class="ok">sí</td></tr></tbody></table></div>
+
+<h2>C · «Un solo trazo» — cada icono es una línea continua</h2>
+<p><strong>Estilo.</strong> Un único <code>path</code> sin levantar la pluma, a <strong>2 px con puntas redondas</strong>, que recorre la forma y vuelve: el dibujo que haría alguien a mano de un golpe. Donde hace falta, el trazo vuelve sobre sí mismo (la flecha, la tapa). Un solo tono.</p>
+<p><strong>Geometría.</strong> Secciones: tres baldas unidas en serpentina (una primera versión en zigzag se leía como una Z a 21 px, y se cambió antes de enseñarla). Fotos: la montaña y, sin cortar, el marco entero alrededor (sin la base del marco se leía como una pestaña). Menú: la barra y dos entradas en serpentina. «Subir»: la flecha y su base de un trazo. «Borrar»: el asa, la tapa y el cubo en un recorrido.</p>
+<p><strong>Referencias.</strong> El dibujo de línea continua; los iconos del selector de Notion; el badge «Diseñada a mano» del propio lienzo.</p>
+<p><strong>Conexión con la identidad.</strong> Con la promesa del producto —«corriges, no construyes», «a mano»— más que con el logo. Riesgo: a 16 px en un disco un solo trazo pierde detalle; es la más vanguardista y la menos robusta en pequeño.</p>
+<div data-contrast="c"><table class="contrast"><thead><tr><th>Dónde</th><th>Tono pintado</th><th>Cobertura máx. del glifo</th><th>Contraste</th><th>3:1</th></tr></thead><tbody><tr><td>azulejo en reposo (blanco)</td><td>borde fuerte #8490a1 <span class="ref">(antialias: el 75 % del gris sobre blanco es exactamente este token; no es un tono dibujado)</span></td><td>7.2 %</td><td>3.24:1</td><td class="ok">sí</td></tr><tr><td>azulejo en reposo (blanco)</td><td>gris #5b6b82</td><td>16.5 %</td><td>5.43:1</td><td class="ok">sí</td></tr><tr><td>azulejo con el ratón (#f5f7fa)</td><td>tinta #0f172a</td><td>16.5 %</td><td>16.63:1</td><td class="ok">sí</td></tr><tr><td>azulejo elegido (#e8f1fe)</td><td>azul hondo #105cb1</td><td>16.5 %</td><td>5.79:1</td><td class="ok">sí</td></tr><tr><td>eje radial (#e8f1fe)</td><td>azul hondo #105cb1</td><td>16.5 %</td><td>5.79:1</td><td class="ok">sí</td></tr><tr><td>disco azul (#156fe7)</td><td>blanco</td><td>9.0 %</td><td>4.71:1</td><td class="ok">sí</td></tr><tr><td>disco rojo (#dc2626)</td><td>blanco</td><td>9.0 %</td><td>4.83:1</td><td class="ok">sí</td></tr><tr><td>disco de línea (blanco)</td><td>tinta #0f172a</td><td>6.9 %</td><td>17.85:1</td><td class="ok">sí</td></tr><tr><td>disco de línea rojo (#dc2626)</td><td>blanco</td><td>6.9 %</td><td>4.83:1</td><td class="ok">sí</td></tr></tbody></table></div>
+
+<h2>D · «Del logotipo» — los bloques del logo, tal como están pintados</h2>
+<p class="ref">Añadida el 3 de diciembre tras la lectura de David de las tres primeras: «quiero iconos más realistas sin importar que el tamaño sea un poco más grande, que se asemejen a la imagen del logotipo».</p>
+<p><strong>Estilo.</strong> Objetos pequeños pintados como los bloques de la «R»: <strong>relleno en degradado</strong> con los tres del logo (cielo <code>#04c8fc → #1e82fe</code>, azul <code>#167dfc → #388bfb</code>, rosa <code>#ed2c68 → #f21a57</code>) y un cuarto, el azul hondo del tronco del martillo, para lo que sostiene; <strong>un borde de 1,2 px en la sombra de su propio color</strong> (lo que da el contraste de 3:1 a un bloque claro sobre blanco, y lo que hace que el objeto tenga canto; una primera versión a 0,8 no pintaba un solo píxel sólido a 26 px, medido) y <strong>un brillo blanco arriba</strong> como el de los bloques del logo. Sin sombra: el logo no la tiene, y en la medida su halo era el contorno peor contrastado. El tamaño sube: 26 px en el azulejo de 46, 24 en el eje, 20 en el disco. El color no cambia con el estado: en reposo, con el ratón y elegido el icono es el mismo objeto, y el ítem elegido se dice con el tinte, la palabra en azul hondo y la regla, las tres señales de hoy.</p>
+<p><strong>Geometría.</strong> Secciones es <strong>la pila del logo, literal</strong>: cielo arriba, azul abajo a la izquierda, rosa abajo a la derecha. Fotos es un marco azul hondo con un cielo dentro, una montaña y un sol rosa. Menú es la barra azul hondo, tres bloques de los tres colores y el cuerpo azul. «Subir» es una flecha de cielo sobre una base azul hondo. «Borrar» es un cubo rosa con tapa y asa azul hondo. Y <strong>el martillo del logo</strong>, cabeza en el azul del martillo de la «R» y mango azul hondo, para «Diseño» / «A mano». Los signos son trazos de 2,2 en azul hondo: un signo no es un objeto.</p>
+<p><strong>Lo que cambia del cromo.</strong> Los verbos del lienzo no pueden ir sobre el disco azul ni el rojo: un objeto de color sobre azul no se lee. Con D el disco pasa a blanco con el borde del cromo de línea, y el rojo de «Borrar» lo lleva el propio cubo. Los iconos dejan de ser <code>currentColor</code>: la regla «los vivos para iconos» (ADR 0015) se sustituye por «los iconos llevan los colores del logo», que es una decisión de David y se escribiría en la ADR 0092.</p>
+<p><strong>Conexión con la identidad.</strong> La más directa posible: son los bloques del logo, con su pintura. Riesgo medido: el cielo del logo empieza en un cian que sobre blanco da 1,97:1; el borde en su sombra es lo que lleva cada bloque claro por encima de 3:1, y la tabla lo mide píxel a píxel. A 1× el brillo y el borde de 1,2 tienen que seguir viéndose (capturas).</p>
+<div data-contrast="d"><table class="contrast"><thead><tr><th>Dónde</th><th>Tono pintado</th><th>Cobertura máx. del glifo</th><th>Contraste</th><th>3:1</th></tr></thead><tbody><tr><td>azulejo en reposo (blanco)</td><td>borde del bloque azul #0e5fd6</td><td>6.6 %</td><td>5.79:1</td><td class="ok">sí</td></tr><tr><td>azulejo en reposo (blanco)</td><td>borde del azul hondo #082468</td><td>5.8 %</td><td>14.36:1</td><td class="ok">sí</td></tr><tr><td>azulejo en reposo (blanco)</td><td>borde del bloque rosa #c4164a</td><td>1.9 %</td><td>5.90:1</td><td class="ok">sí</td></tr><tr><td>azulejo en reposo (blanco)</td><td>borde del bloque cielo #0a74d8</td><td>2.0 %</td><td>4.66:1</td><td class="ok">sí</td></tr><tr><td>azulejo con el ratón (#f5f7fa)</td><td>borde del bloque azul #0e5fd6</td><td>6.6 %</td><td>5.40:1</td><td class="ok">sí</td></tr><tr><td>azulejo con el ratón (#f5f7fa)</td><td>borde del azul hondo #082468</td><td>6.0 %</td><td>13.38:1</td><td class="ok">sí</td></tr><tr><td>azulejo con el ratón (#f5f7fa)</td><td>borde del bloque rosa #c4164a</td><td>1.9 %</td><td>5.50:1</td><td class="ok">sí</td></tr><tr><td>azulejo con el ratón (#f5f7fa)</td><td>borde del bloque cielo #0a74d8</td><td>2.0 %</td><td>4.35:1</td><td class="ok">sí</td></tr><tr><td>azulejo elegido (#e8f1fe)</td><td>borde del bloque azul #0e5fd6</td><td>6.6 %</td><td>5.09:1</td><td class="ok">sí</td></tr><tr><td>azulejo elegido (#e8f1fe)</td><td>borde del azul hondo #082468</td><td>6.0 %</td><td>12.61:1</td><td class="ok">sí</td></tr><tr><td>azulejo elegido (#e8f1fe)</td><td>borde del bloque rosa #c4164a</td><td>1.9 %</td><td>5.18:1</td><td class="ok">sí</td></tr><tr><td>azulejo elegido (#e8f1fe)</td><td>borde del bloque cielo #0a74d8</td><td>2.0 %</td><td>4.10:1</td><td class="ok">sí</td></tr><tr><td>eje radial (#e8f1fe)</td><td>borde del bloque azul #0e5fd6</td><td>6.6 %</td><td>5.09:1</td><td class="ok">sí</td></tr><tr><td>eje radial (#e8f1fe)</td><td>borde del azul hondo #082468</td><td>6.0 %</td><td>12.61:1</td><td class="ok">sí</td></tr><tr><td>eje radial (#e8f1fe)</td><td>borde del bloque rosa #c4164a</td><td>1.9 %</td><td>5.18:1</td><td class="ok">sí</td></tr><tr><td>eje radial (#e8f1fe)</td><td>borde del bloque cielo #0a74d8</td><td>2.0 %</td><td>4.10:1</td><td class="ok">sí</td></tr><tr><td>disco de línea (blanco)</td><td>tinta #0f172a</td><td>6.4 %</td><td>17.85:1</td><td class="ok">sí</td></tr><tr><td>disco de línea rojo (#dc2626)</td><td>blanco</td><td>6.4 %</td><td>4.83:1</td><td class="ok">sí</td></tr></tbody></table><p class="ref">Arriba, los tonos sólidos encontrados: en D son los <strong>bordes</strong> de los bloques (el borde es lo que identifica la forma, que es lo que la WCAG 1.4.11 pide a 3:1). Un degradado no tiene tono que nombrar, así que debajo se mide píxel a píxel lo demás: de los píxeles del glifo a media cobertura, cuántos quedan bajo 3:1 contra el fondo —el relleno del cielo (1,97:1 sobre blanco en su extremo más claro) y el brillo— y el peor. El canto a media cobertura queda bajo 3:1 en todo icono con antialias, también en «Hoy» (el píxel exterior de un trazo es siempre una mezcla con el fondo), y por eso no es criterio: lo es el tono del borde.</p><table class="contrast"><thead><tr><th>Icono</th><th>Dónde</th><th>Relleno bajo 3:1</th><th>Peor píxel del relleno</th></tr></thead><tbody><tr><td>sections</td><td>azulejo en reposo (blanco)</td><td>45.1 %</td><td>1.69:1</td></tr><tr><td>sections</td><td>azulejo con el ratón (#f5f7fa)</td><td>47.1 %</td><td>1.57:1</td></tr><tr><td>sections</td><td>azulejo elegido (#e8f1fe)</td><td>51.5 %</td><td>1.48:1</td></tr><tr><td>photos</td><td>azulejo en reposo (blanco)</td><td>24.2 %</td><td>1.58:1</td></tr><tr><td>photos</td><td>azulejo con el ratón (#f5f7fa)</td><td>28.1 %</td><td>1.48:1</td></tr><tr><td>photos</td><td>azulejo elegido (#e8f1fe)</td><td>29.3 %</td><td>1.39:1</td></tr><tr><td>menu</td><td>azulejo en reposo (blanco)</td><td>6.0 %</td><td>1.81:1</td></tr><tr><td>menu</td><td>azulejo con el ratón (#f5f7fa)</td><td>7.8 %</td><td>1.82:1</td></tr><tr><td>menu</td><td>azulejo elegido (#e8f1fe)</td><td>10.0 %</td><td>2.09:1</td></tr><tr><td>sections</td><td>eje radial (#e8f1fe)</td><td>51.2 %</td><td>1.48:1</td></tr><tr><td>photos</td><td>eje radial (#e8f1fe)</td><td>29.3 %</td><td>1.39:1</td></tr><tr><td>menu</td><td>eje radial (#e8f1fe)</td><td>10.0 %</td><td>2.09:1</td></tr><tr><td>up</td><td>disco blanco</td><td>40.4 %</td><td>1.86:1</td></tr><tr><td>delete</td><td>disco blanco</td><td>8.8 %</td><td>2.21:1</td></tr></tbody></table></div>
+
+<h2>Mi recomendación, para que la veas antes de elegir</h2>
+<p class="ref">Escrita antes de D. David leyó las tres primeras y pidió la cuarta: lo que sigue vale como comparación entre A, B y C.</p>
+<p><strong>A, «Bloques».</strong> Es la que conecta con la marca sin explicación —la «R» es de bloques y las herramientas también—, la que mejor aguanta a 21 px en una pantalla 1× (formas sólidas, sin trazos finos que se disuelvan) y la única que ninguna librería puede dar. Su riesgo, medido: «Borrar» a 16 px se lee como dos columnas bajo una tapa, y pide un asa en el día de la implementación. <strong>B</strong> es la más elegante y la que mejor explica cada herramienta (el trazo grueso dice «aquí actúa»), pero mezcla dos grosores en 21 px y a 16 px en el disco el acento solo se distingue por el grueso. <strong>C</strong> es la más vanguardista y la menos robusta en pequeño: Secciones y Fotos necesitaron una segunda versión para leerse. La elección es tuya y por escrito; hasta entonces no se cambia un icono.</p>
+
+<h2>Hoy, medido con la misma regla</h2>
+<div data-contrast="hoy"><table class="contrast"><thead><tr><th>Dónde</th><th>Tono pintado</th><th>Cobertura máx. del glifo</th><th>Contraste</th><th>3:1</th></tr></thead><tbody><tr><td>azulejo en reposo (blanco)</td><td>borde fuerte #8490a1 <span class="ref">(antialias: el 75 % del gris sobre blanco es exactamente este token; no es un tono dibujado)</span></td><td>1.9 %</td><td>3.24:1</td><td class="ok">sí</td></tr><tr><td>azulejo en reposo (blanco)</td><td>gris #5b6b82</td><td>12.6 %</td><td>5.43:1</td><td class="ok">sí</td></tr><tr><td>azulejo con el ratón (#f5f7fa)</td><td>tinta #0f172a</td><td>12.0 %</td><td>16.63:1</td><td class="ok">sí</td></tr><tr><td>azulejo elegido (#e8f1fe)</td><td>azul hondo #105cb1</td><td>12.0 %</td><td>5.79:1</td><td class="ok">sí</td></tr><tr><td>eje radial (#e8f1fe)</td><td>azul hondo #105cb1</td><td>12.0 %</td><td>5.79:1</td><td class="ok">sí</td></tr><tr><td>disco azul (#156fe7)</td><td>blanco</td><td>11.8 %</td><td>4.71:1</td><td class="ok">sí</td></tr><tr><td>disco rojo (#dc2626)</td><td>blanco</td><td>11.8 %</td><td>4.83:1</td><td class="ok">sí</td></tr><tr><td>disco de línea (blanco)</td><td>tinta #0f172a</td><td>6.9 %</td><td>17.85:1</td><td class="ok">sí</td></tr><tr><td>disco de línea rojo (#dc2626)</td><td>blanco</td><td>6.9 %</td><td>4.83:1</td><td class="ok">sí</td></tr></tbody></table></div>
+
+<p class="ref">La tabla de contraste de cada dirección la escribe <code>capture.mjs</code> (carpeta del trabajo del día), que abre esta página en Chromium, captura cada muestra a 1× y lee los colores de los píxeles pintados: los que cubren más del 2 % de la muestra se comparan con el fondo según WCAG 1.4.11 (3:1 para lo que identifica un control). Las capturas a 1× y 2× están al lado de este fichero.</p>
+</body>
+</html>
