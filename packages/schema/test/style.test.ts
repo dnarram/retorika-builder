@@ -11,6 +11,7 @@ import {
   admitsExact,
   type ElementStyle,
   elementStyleSchema,
+  FILL_KEYS,
   STYLE_PROPERTIES,
   STYLE_REFS,
   type StyleProperty,
@@ -183,9 +184,15 @@ describe("the closed vocabulary", () => {
   });
 
   it("names only real tokens, so a reference can never be dead", () => {
+    // The fill's ink is the one reference outside TOKEN_KEYS (sprint 43 día 4): optional in the theme,
+    // and the renderer gives it a floor, so it is never dead either.
     for (const property of STYLE_PROPERTIES) {
-      for (const ref of STYLE_REFS[property]) expect(TOKEN_KEYS, ref).toContain(ref);
+      for (const ref of STYLE_REFS[property]) {
+        expect([...TOKEN_KEYS, ...FILL_KEYS], ref).toContain(ref);
+      }
     }
+    expect(STYLE_REFS.color).toContain("color.onFill");
+    expect(STYLE_REFS.color).not.toContain("color.fill");
   });
 
   it("admits color.accent nowhere", () => {
@@ -343,7 +350,9 @@ describe("setElementStyle", () => {
     expect(() =>
       // biome-ignore lint/suspicious/noExplicitAny: the call a browser's stored JSON can make.
       setElementStyle(doc, address, "color", { ref: "space.md" } as any),
-    ).toThrow(/color\.primary, color\.secondary, color\.surface, color\.ink or color\.muted/);
+    ).toThrow(
+      /color\.primary, color\.secondary, color\.surface, color\.ink, color\.muted or color\.onFill/,
+    );
   });
 
   it("refuses an exact value the renderer could not emit, with the shape in the message", () => {

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.25.0",
+  "schemaVersion": "1.26.0",
   "document": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -570,7 +570,8 @@
                               "color.secondary",
                               "color.surface",
                               "color.ink",
-                              "color.muted"
+                              "color.muted",
+                              "color.onFill"
                             ]
                           }
                         },
@@ -752,7 +753,8 @@
                               "color.secondary",
                               "color.surface",
                               "color.ink",
-                              "color.muted"
+                              "color.muted",
+                              "color.onFill"
                             ]
                           }
                         },
@@ -934,7 +936,8 @@
                               "color.secondary",
                               "color.surface",
                               "color.ink",
-                              "color.muted"
+                              "color.muted",
+                              "color.onFill"
                             ]
                           }
                         },
@@ -1116,7 +1119,8 @@
                               "color.secondary",
                               "color.surface",
                               "color.ink",
-                              "color.muted"
+                              "color.muted",
+                              "color.onFill"
                             ]
                           }
                         },
@@ -1298,7 +1302,8 @@
                               "color.secondary",
                               "color.surface",
                               "color.ink",
-                              "color.muted"
+                              "color.muted",
+                              "color.onFill"
                             ]
                           }
                         },
@@ -2241,7 +2246,8 @@
                           "color.secondary",
                           "color.surface",
                           "color.ink",
-                          "color.muted"
+                          "color.muted",
+                          "color.onFill"
                         ]
                       }
                     },

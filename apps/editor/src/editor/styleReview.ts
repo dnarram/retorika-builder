@@ -12,6 +12,7 @@ import {
   AA_NORMAL_TEXT,
   contrastRatio,
   mixHex,
+  type PairKey,
   relativeLuminance,
   resolveFill,
   type UnreadablePair,
@@ -306,7 +307,8 @@ function buttonColourReferences(doc: RetorikaDocument): StyleException[] {
           slot: element.slot,
           role: element.role,
           property: "color",
-          exact: doc.theme[value.ref],
+          // The reference resolved as the renderer paints it: the fill's ink falls to the surface.
+          exact: resolveFill(doc.theme)[value.ref as PairKey],
           ...(text === undefined ? {} : { label: text }),
           hidden: false,
         });

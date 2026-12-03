@@ -775,6 +775,7 @@
   "editor.toolbar.colorOf.color.secondary": "Subtítulos",
   "editor.toolbar.colorOf.color.muted": "Texto suave",
   "editor.toolbar.colorOf.color.surface": "Fondo",
+  "editor.toolbar.colorOf.color.onFill": "Texto sobre relleno",
   "editor.toolbar.destination": "A dónde lleva",
   "editor.toolbar.destination.here": "En esta página",
   "editor.toolbar.destination.pages": "Otras páginas",

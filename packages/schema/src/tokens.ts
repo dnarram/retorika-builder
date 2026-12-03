@@ -70,14 +70,26 @@ export type StyleProperty = (typeof STYLE_PROPERTIES)[number];
 /** Which references each property admits. Data rather than four schemas, because the toolbar has
  * to offer exactly this list and a second copy of it would drift from the one that validates. */
 export const STYLE_REFS = {
-  color: ["color.primary", "color.secondary", "color.surface", "color.ink", "color.muted"],
+  /** The five text colours of every theme, and **the fill's own ink** (sprint 43 día 4, F18; schema
+   * 1.26.0): the one colour proved on a button filled with a logo's colour, which no reference could
+   * name until now, so the toolbar offered that button nothing. `color.onFill` is a `FillKey`, optional
+   * in the theme: the renderer gives the reference a floor (`color.surface`, which is what a fill-less
+   * button is written in), so a saved reference draws the same whatever theme the site wears later. */
+  color: [
+    "color.primary",
+    "color.secondary",
+    "color.surface",
+    "color.ink",
+    "color.muted",
+    "color.onFill",
+  ],
   fontSize: ["size.heading", "size.subheading", "size.body"],
   /** The two families the theme already carries, and therefore the two the ZIP already ships
    * (ADR 0032). No token is invented here: both are keys of the namespace above. */
   fontFamily: ["font.heading", "font.body"],
   padding: ["space.xs", "space.sm", "space.md", "space.lg", "space.xl"],
   borderRadius: ["radius.sm", "radius.md", "radius.lg"],
-} as const satisfies Record<StyleProperty, readonly TokenKey[]>;
+} as const satisfies Record<StyleProperty, readonly (TokenKey | FillKey)[]>;
 
 /**
  * What an exact value may be, per property — narrower than what the renderer's `cssThemeValue`

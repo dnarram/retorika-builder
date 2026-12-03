@@ -106,12 +106,13 @@ describe("the colours the bar offers", () => {
   });
 
   // ADR 0074, sprint 38 día 1: a theme with a fill of its own fills the button with it, and the one
-  // colour proved there is the fill's ink, which no reference names — so the row is empty, never five
-  // unmeasured references. Without one, the button is the primary and offers the surface as before.
-  it("offers no colour on a button filled with a theme's own fill, and the surface on one without", () => {
+  // colour proved there is the fill's ink. **Since sprint 43 día 4 (F18) a reference names it**, so the
+  // row offers exactly that one — never five unmeasured references. Without a fill, the button is the
+  // primary and offers the surface as before.
+  it("offers the fill's ink, and only it, on a button filled with a theme's own fill; the surface on one without", () => {
     const filled = { "color.fill": "#FFCD00" };
     expect(backgroundOf("button", filled)).toBe("color.fill");
-    expect(colorRolesFor("button", filled)).toEqual([]);
+    expect(colorRolesFor("button", filled)).toEqual(["color.onFill"]);
     expect(backgroundOf("button", {})).toBe("color.primary");
     expect(colorRolesFor("button", {})).toEqual(["color.surface"]);
     // The words on the page are on the surface whatever fills the button.
