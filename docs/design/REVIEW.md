@@ -12599,3 +12599,21 @@ implementación.
 que ninguna librería puede dar. B es la más elegante y la que mejor explica; C la más vanguardista y la menos
 robusta en pequeño. **La elección es de David y por escrito; hasta entonces no se cambia un icono.** El día 8
 implementa la dirección elegida si la elección llega antes del día 7.
+
+**Adenda del mismo día — la cuarta dirección, a petición de David.** Leídas las tres, David: «No me gustan
+demasiado los iconos del día 3. Mira el icono de logo de Retorika Builder, quiero iconos más realistas sin
+importar que el tamaño de estos sea un poco más grande. Pero iconos que se asemejen a la imagen del logotipo».
+**D · «Del logotipo»**, añadida a la página en la misma PR: objetos pequeños pintados como los bloques de la «R»
+—relleno en degradado con los tres del logo (cielo, azul, rosa) y el azul hondo del tronco para lo que sostiene,
+un borde de 1,2 px en la sombra de su propio color, un brillo blanco arriba—, más grandes (26 en el azulejo,
+24 en el eje, 20 en el disco); Secciones es la pila del logo literal, y el martillo del logo entra como «Diseño» /
+«A mano». Lo que D cambia del cromo, dicho: los verbos del lienzo pasan a un disco blanco (un objeto de color no
+cabe sobre azul ni rojo) y los iconos dejan de ser `currentColor`, lo que sustituye la regla «los vivos para
+iconos» por «los iconos llevan los colores del logo» (decisión de David, que iría en la ADR 0092). **Medido**:
+el tono sólido del borde de cada bloque está entre 4,1:1 (cielo sobre el tinte) y 14:1 en todos los contextos;
+lo que queda bajo 3:1 es el relleno del cielo (1,97:1 en su extremo claro), el brillo y el antialias de todo
+canto —también en «Hoy»: el píxel exterior de un trazo es siempre una mezcla—, así que el criterio es el borde
+y no el canto a media cobertura, y la tabla lo dice. Dos cambios antes de enseñarla: la sombra se quitó (el
+logo no la lleva y su halo era lo peor contrastado) y el borde subió de 0,8 a 1,2 (a 0,8 no pintaba un solo
+píxel sólido a 26 px). La recomendación anterior queda como comparación entre A, B y C; **la elección sigue
+siendo de David y por escrito**.
