@@ -2495,7 +2495,10 @@ describe("the owner's exact letter in the bar (F12)", () => {
     const doc = withBrand("40px");
     const bare = parseDocument({
       ...doc,
-      header: { ...doc.header, brand: { ...doc.header?.brand, logo: undefined } },
+      header: {
+        ...doc.header,
+        brand: { ...doc.header?.brand, logo: undefined, logoSize: undefined },
+      },
     });
     const fold = headerWidths(bare).phone;
     if (fold === "always") throw new Error("a 40 px name folds this bar at a width");
