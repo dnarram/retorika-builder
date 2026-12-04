@@ -36645,3 +36645,81 @@ describe("sprint 43 día 6 — un botón lleva a un PDF de la web", () => {
     }
   }, 300_000);
 });
+
+/**
+ * **Sprint 43 día 7 — la letra exacta de la cabecera baja en el móvil** (F12, note in ADR 0083). On
+ * `cabecera-con-marca`, whose name is drawn at the reading size — so nothing but the new ceiling can
+ * bring it down — «Menú», «Tamaño exacto de «Marca»» at 200 px: the name is wider than any screen, so the bar is the
+ * phone's at every width and the name comes down to the subheading; at 40 px the wide canvas draws it at
+ * 40 and «Ver en móvil» at the subheading. The sentence that says so appears once an exact size is
+ * written, and not before.
+ */
+describe("sprint 43 día 7 — la letra exacta de la cabecera baja en el móvil", () => {
+  it("200 px: la barra del teléfono en todos los anchos; 40 px: 40 en el ordenador y el subtítulo en el móvil; la frase lo dice", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+      const saved = JSON.parse(
+        readFileSync(
+          join(import.meta.dirname, "../../../fixtures/documents/cabecera-con-marca.json"),
+          "utf8",
+        ),
+      ) as { siteName: string };
+      await page.goto(QUESTIONNAIRE_URL, { waitUntil: "networkidle" });
+      await page.evaluate((document_) => {
+        localStorage.setItem(
+          "retorika.session.v1",
+          JSON.stringify({
+            payloadVersion: 1,
+            savedAt: new Date().toISOString(),
+            answers: { businessName: (document_ as { siteName: string }).siteName },
+            documents: [document_],
+            openIndex: 0,
+          }),
+        );
+      }, saved);
+      await page.reload({ waitUntil: "networkidle" });
+      await sceneOver(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      await frame.locator("main[data-page]").waitFor();
+      const brandPx = () =>
+        frame
+          .locator(".rb-header .rb-brand-name")
+          .first()
+          .evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+      // The site's own name size before anything: the bar's reading size, 16 px.
+      expect(await brandPx()).toBe(16);
+
+      await page.getByRole("switch", { name: "Herramientas de diseño" }).click();
+      await page.getByRole("button", { name: "Sí, enciéndelas" }).click();
+      await page.getByRole("button", { name: "Menú", exact: true }).click();
+      const phoneSentence = page.getByText(
+        "En el móvil, la marca no pasa del tamaño de los subtítulos",
+      );
+      await expect(phoneSentence).toHaveCount(0);
+
+      const size = page.getByLabel("Tamaño exacto de «Marca», en píxeles");
+      await afterTheEdit(page, async () => {
+        await size.fill("200");
+        await size.blur();
+      });
+      await expect(phoneSentence).toBeVisible();
+      // Wider than any screen: the phone's bar at 1280 too, and the name at the subheading.
+      await expect.poll(brandPx).toBe(24);
+      await expect(frame.locator(".rb-header .rb-nav-narrow").first()).toBeVisible();
+
+      await afterTheEdit(page, async () => {
+        await size.fill("40");
+        await size.blur();
+      });
+      // 40 px folds this bar at 1062: the canvas lays out at 1280, so the wide bar, at 40.
+      await expect.poll(brandPx).toBe(40);
+
+      await page.getByRole("button", { name: "Ver en móvil" }).click();
+      await deviceArrived(page, NARROWEST_WIDTH);
+      await expect.poll(brandPx).toBe(24);
+    } finally {
+      await context.close();
+    }
+  }, 240_000);
+});

@@ -365,6 +365,7 @@
   "editor.menuPanel.exactColor": "Color exacto de «{part}»",
   "editor.menuPanel.exactBarColor": "Color exacto del fondo de «{part}»",
   "editor.menuPanel.exactSize": "Tamaño exacto de «{part}», en píxeles",
+  "editor.menuPanel.exactSizePhone": "En el móvil, la marca no pasa del tamaño de los subtítulos, y los enlaces y el botón no pasan del tamaño del texto: así la barra cabe en la pantalla.",
   "editor.header.partOf": "Barra de arriba · {part}",
   "editor.header.part.bar": "barra",
   "editor.header.part.brand": "marca",
