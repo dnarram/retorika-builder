@@ -36492,7 +36492,7 @@ describe("sprint 43 día 6 — un botón lleva a un PDF de la web", () => {
   const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
   const carta = { name: "Carta de otoño.pdf", mimeType: "application/pdf", buffer: PDF };
 
-  async function openCoverFields(page: Page, frame: FrameLocator) {
+  async function openCoverFields(frame: FrameLocator) {
     await frame.locator('[data-section="sec-cover"]').click();
     await frame.getByRole("button", { name: "Campos de esta sección" }).click();
   }
@@ -36518,7 +36518,7 @@ describe("sprint 43 día 6 — un botón lleva a un PDF de la web", () => {
       await intoTheCanvas(page);
       const frame = page.frameLocator(PREVIEW).first();
       const reservar = frame.locator('[data-section="sec-cover"] [data-slot="primaryAction"]');
-      await openCoverFields(page, frame);
+      await openCoverFields(frame);
       await page.getByLabel("Lleva a").first().selectOption("file");
 
       // A PNG renamed .pdf: refused in words, and the button does not change.
@@ -36594,7 +36594,7 @@ describe("sprint 43 día 6 — un botón lleva a un PDF de la web", () => {
       await intoTheCanvas(page);
       const frame = page.frameLocator(PREVIEW).first();
       const reservar = frame.locator('[data-section="sec-cover"] [data-slot="primaryAction"]');
-      await openCoverFields(page, frame);
+      await openCoverFields(frame);
       await page.getByLabel("Lleva a").first().selectOption("file");
       await afterTheEdit(page, () => page.getByLabel("Elegir un PDF").first().setInputFiles(carta));
       await page.getByRole("button", { name: "Cerrar los campos" }).click();
