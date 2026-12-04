@@ -207,6 +207,39 @@ describe("bundleToZip", () => {
     expect(b?.contents).toEqual(incompressible);
   });
 
+  it("stores a PDF of the site whole, even one deflate would shrink, and decides every other path as before (ADR 0091)", () => {
+    // Compressible on purpose: a run of one letter deflates to almost nothing, so a STORED entry here
+    // is the rule for `archivos/*.pdf` and not deflate losing — the memory a request takes, measured.
+    const pdf = new TextEncoder().encode(`%PDF-1.4\n${"a".repeat(4000)}`);
+    const same = new TextEncoder().encode("a".repeat(4000));
+    const bundle: SiteBundle = {
+      files: [
+        { path: "archivos/carta.pdf", contents: pdf, contentType: "application/pdf" },
+        {
+          path: "fonts/LICENCIA-propia-3f9a7c21.pdf",
+          contents: pdf,
+          contentType: "application/pdf",
+        },
+        { path: "index.html", contents: same, contentType: "text/html; charset=utf-8" },
+      ],
+      manifest: {
+        siteId: "s",
+        schemaVersion: "1.0.0",
+        entry: "index.html",
+        pages: [],
+        assets: [],
+        fonts: [],
+      },
+    };
+    const [carta, licence, index] = parseZip(bundleToZip(bundle));
+    expect(carta?.name).toBe("archivos/carta.pdf");
+    expect(carta?.method).toBe(0);
+    expect(carta?.contents).toEqual(pdf);
+    // A licence PDF is the font's, not a file of the site: deflated as it always was.
+    expect(licence?.method).toBe(8);
+    expect(index?.method).toBe(8);
+  });
+
   it.each([
     ["an absolute path", "/index.html"],
     ["a parent path", "../index.html"],

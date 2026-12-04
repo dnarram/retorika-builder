@@ -427,9 +427,11 @@ export async function POST(request: Request): Promise<Response> {
     throw error;
   }
 
-  // Copied into a fresh, concrete ArrayBuffer: bundleToZip's Uint8Array is backed by whatever
-  // Buffer.concat handed it, typed as the generic ArrayBufferLike that Response's BodyInit does
-  // not accept. `assets` carries the owner's uploaded photos and nothing else — the placeholder
+  // A view, not a copy, over the bytes `bundleToZip` wrote: its Uint8Array is typed over the generic
+  // ArrayBufferLike that Response's BodyInit does not accept, and until sprint 43 día 6 that was
+  // answered with a copy — 15 MiB more for a site with three 5 MiB PDFs, measured (ADR 0091). The
+  // buffer is a plain ArrayBuffer (Buffer.concat never hands a shared one), and the view keeps its
+  // own offset and length, so a small archive cut from Node's pool sends only its bytes. `assets` carries the owner's uploaded photos and nothing else — the placeholder
   // is a self-contained data: URI (packages/catalog/src/placeholder-image.ts) which buildSite
   // leaves inline and needs no bundled file for.
   // The faces this site's stylesheet will name, with their licence texts, read before the bundle is
@@ -447,17 +449,16 @@ export async function POST(request: Request): Promise<Response> {
   // amended) it is what the ZIP's `sitemap.xml` is built on — as well as `og:url`. It is already
   // an `https://` origin and nothing else: `siteUrlIssue` guards the schema, which is stricter
   // than the publisher's own `assertOrigin`. No address typed, no sitemap, exactly as before.
-  const zip = new Uint8Array(
-    bundleToZip(
-      buildSite(document, {
-        siteId: document.id,
-        assets,
-        fonts,
-        files,
-        ...(document.siteUrl === undefined ? {} : { baseUrl: document.siteUrl }),
-      }),
-    ),
+  const written = bundleToZip(
+    buildSite(document, {
+      siteId: document.id,
+      assets,
+      fonts,
+      files,
+      ...(document.siteUrl === undefined ? {} : { baseUrl: document.siteUrl }),
+    }),
   );
+  const zip = new Uint8Array(written.buffer as ArrayBuffer, written.byteOffset, written.byteLength);
 
   return new Response(zip, {
     status: 200,

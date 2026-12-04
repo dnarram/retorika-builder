@@ -44,6 +44,11 @@ interface Entry {
   offset: number;
 }
 
+/** A PDF a button leads to, as the publisher writes it (ADR 0091). */
+function isSiteFile(path: string): boolean {
+  return path.startsWith("archivos/") && path.endsWith(".pdf");
+}
+
 /** A ZIP of bundle.files. The manifest is not in it. Deterministic for the same bundle. */
 export function bundleToZip(bundle: SiteBundle): Uint8Array {
   const files = [...bundle.files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
@@ -61,9 +66,16 @@ export function bundleToZip(bundle: SiteBundle): Uint8Array {
     if (file.path === previous) throw new Error(`bundleToZip: duplicate path "${file.path}"`);
     previous = file.path;
 
-    const deflated = deflateRawSync(file.contents, { level: 9 });
-    const method = deflated.length < file.contents.length ? DEFLATED : STORED;
-    const data = method === DEFLATED ? deflated : file.contents;
+    // **A PDF of the site is stored, never deflated** (ADR 0091): its pages are already compressed
+    // streams, so level 9 wins a few per cent of five megabytes at the price of zlib's working memory
+    // and a second copy of the file per request — measured on `next start`, sprint 43 día 6. Every
+    // other path is decided as before, so no other archive changes a byte.
+    const deflated = isSiteFile(file.path)
+      ? undefined
+      : deflateRawSync(file.contents, { level: 9 });
+    const method =
+      deflated !== undefined && deflated.length < file.contents.length ? DEFLATED : STORED;
+    const data = method === DEFLATED && deflated !== undefined ? deflated : file.contents;
     const entry: Entry = {
       name: Buffer.from(file.path, "ascii"),
       method,
