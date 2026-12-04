@@ -9,7 +9,7 @@ import {
 } from "@retorika/schema";
 import { describe, expect, it } from "vitest";
 import { buildSite, type SiteBundle } from "../src/index.ts";
-import { fixtureFontBundle } from "./fixtureFonts.ts";
+import { fixtureFileBundle, fixtureFontBundle } from "./fixtureFonts.ts";
 
 /**
  * The acceptance criterion of phase 0, as a test: "publicar un sitio de una sección …,
@@ -50,6 +50,7 @@ async function bundleFor(name: string, document: RetorikaDocument): Promise<Site
     baseUrl: "https://example.test",
     assets,
     fonts: fixtureFontBundle(document),
+    files: fixtureFileBundle(document),
   });
 }
 
@@ -140,6 +141,13 @@ function doubleClickProblems(bundle: SiteBundle): string[] {
       if (SCHEME.test(value)) {
         const scheme = value.slice(0, value.indexOf(":") + 1).toLowerCase();
         if (!OUTBOUND_SCHEMES.includes(scheme)) problems.push(`${where} uses ${scheme}`);
+        continue;
+      }
+      // **A file of the site** (ADR 0091, sprint 43 día 6): `./archivos/<name>.pdf`, which must be a
+      // file the bundle carries — the second relative form a link may take, and judged as strictly.
+      const file = /^\.\/(archivos\/[a-z0-9-]+\.pdf)$/.exec(value);
+      if (file) {
+        if (!paths.has(file[1] ?? "")) problems.push(`${where} names no file in the bundle`);
         continue;
       }
       const internal = INTERNAL_PAGE.exec(value);

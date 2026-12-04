@@ -50,12 +50,14 @@ import { describe, expect, it } from "vitest";
 
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
 
-/** How many `aria-modal` dialogs the application has. Thirteen since sprint 38 día 3, which added the
+/** How many `aria-modal` dialogs the application has. Fifteen since sprint 43 día 6, which added the
+ * download's word about a PDF a button leads to that the browser no longer holds (ADR 0091); fourteen
+ * since sprint 42 día 1 (the buttons that lead nowhere); thirteen since sprint 38 día 3, which added the
  * download's word about a theme whose own colours do not read; twelve since sprint 29 día 5, which added the
  * import of an own font and the download's word about its files; ten since sprint 29 día 1, which
  * added the letter chooser; nine since sprint 25 día 5, which added the one that says two texts are
  * sitting on top of each other (ADR 0050 §6). */
-const MODAL_COUNT = 14;
+const MODAL_COUNT = 15;
 
 /**
  * The prose that names the count, so a failure says where to go. Listed rather than asserted on:

@@ -8,12 +8,17 @@ import {
   imageSourcesOf,
   listDeadDestinations,
   listEditableFields,
+  MAX_FILE_BYTES,
+  MAX_FILES,
   MAX_PAGES,
   type OwnLicenceFormat,
   parseDocument,
   type RetorikaDocument,
+  referencedFileIds,
+  storedFileName,
 } from "@retorika/schema";
 import { MAX_PHOTO_BYTES, MAX_PHOTOS } from "../../../editor/downloadGate.ts";
+import { sniffPdf } from "../../../editor/fileBytes.ts";
 import {
   MAX_FONT_BYTES,
   MAX_LICENCE_BYTES,
@@ -53,7 +58,12 @@ export const runtime = "nodejs";
 // (`MAX_LICENCE_BYTES`): 4 × 2 + 2 × 1 = 10 MiB. The plan said 4; below 10, a document the editor
 // lets an owner build would meet a bare 413 here, which is the failure `MAX_PHOTOS` moved to
 // `downloadGate.ts` to end. The limit per address in `publicGuard.ts` bounds how often.
-const MAX_BODY_BYTES = (12 + 10) * 1024 * 1024;
+//
+// **And the files a button leads to, since sprint 43 día 6** (ADR 0091): three PDFs of 5 MiB at most
+// (`MAX_FILES`, `MAX_FILE_BYTES`), 15 MiB exact. The body is read whole (`formData()`), so this is also
+// the memory one request may take on the server; measured on Render's plan before the day merged, and
+// written in ADR 0091.
+const MAX_BODY_BYTES = (12 + 10 + 15) * 1024 * 1024;
 /** Faces a request may carry: two fonts of two faces. A licence is one per font. */
 const MAX_FONT_PARTS = 4;
 const MAX_LICENCE_PARTS = 2;
@@ -82,7 +92,7 @@ class RequestError extends Error {
      * owner can meet from the editor carries one; the rest are the editor's own defects or a
      * hand-made request, and the generic sentence is the honest one for them.
      */
-    readonly code?: "dead-destination" | "missing-photo",
+    readonly code?: "dead-destination" | "missing-photo" | "missing-file",
   ) {
     super(message);
   }
@@ -319,6 +329,49 @@ async function readFonts(form: FormData, doc: RetorikaDocument): Promise<Map<str
   return bytes;
 }
 
+/**
+ * **The files a button leads to** (ADR 0091, sprint 43 día 6), checked as strictly as the photographs:
+ *
+ * - A `file` part's name must be `archivo-<id>.pdf` for a file a **visible** link of the document leads
+ *   to; anything else is refused rather than dropped, for `readPhotos`' reason. At most `MAX_FILES`.
+ * - Each is at most `MAX_FILE_BYTES` — checked on the part's size before its bytes are read — and
+ *   **re-sniffed**: its first five bytes must be `%PDF-`. The name and the browser's type are the
+ *   caller's choice; only the bytes are evidence. Nothing is parsed.
+ * - Every file a visible link leads to must have arrived — **named** (`missing-file`), because it is a
+ *   refusal the owner can meet and fix: the browser no longer holds the PDF, and «Campos» picks it again.
+ */
+async function readFiles(form: FormData, doc: RetorikaDocument): Promise<Map<string, Uint8Array>> {
+  const wanted = new Set(referencedFileIds(doc).map(storedFileName));
+  const uploads = form.getAll("file").filter((entry): entry is File => entry instanceof File);
+  if (uploads.length > MAX_FILES) throw new RequestError(`too many files (${uploads.length})`, 413);
+
+  const bytes = new Map<string, Uint8Array>();
+  for (const upload of uploads) {
+    const name = upload.name;
+    if (!wanted.has(name)) {
+      throw new RequestError(`file "${name}" is not one a link of the document leads to`, 400);
+    }
+    if (bytes.has(name)) throw new RequestError(`file "${name}" was sent twice`, 400);
+    if (upload.size > MAX_FILE_BYTES) {
+      throw new RequestError(`file "${name}" exceeds ${MAX_FILE_BYTES} bytes`, 413);
+    }
+    const data = new Uint8Array(await upload.arrayBuffer());
+    if (!sniffPdf(data)) throw new RequestError(`file "${name}" is not a PDF`, 400);
+    bytes.set(name, data);
+  }
+
+  for (const name of wanted) {
+    if (!bytes.has(name)) {
+      throw new RequestError(
+        `the document leads to the file "${name}", which was not sent`,
+        400,
+        "missing-file",
+      );
+    }
+  }
+  return bytes;
+}
+
 export async function POST(request: Request): Promise<Response> {
   // Twenty requests a minute per address, shared with `/api/fuentes/inspeccionar` (sprint 29 día 5,
   // ADR 0056 §10): the two public routes that take a stranger's bytes and work on them. Before the
@@ -352,6 +405,7 @@ export async function POST(request: Request): Promise<Response> {
   let document: RetorikaDocument;
   let assets: Map<string, Uint8Array>;
   let ownFonts: Map<string, Uint8Array>;
+  let files: Map<string, Uint8Array>;
   try {
     document = parseDocument(rawDocument);
     assertBounds(document);
@@ -359,6 +413,7 @@ export async function POST(request: Request): Promise<Response> {
     assertNoDeadDestinations(document);
     assets = await readPhotos(form, document);
     ownFonts = await readFonts(form, document);
+    files = await readFiles(form, document);
   } catch (error) {
     if (error instanceof RequestError) {
       return new Response(error.message, {
@@ -398,6 +453,7 @@ export async function POST(request: Request): Promise<Response> {
         siteId: document.id,
         assets,
         fonts,
+        files,
         ...(document.siteUrl === undefined ? {} : { baseUrl: document.siteUrl }),
       }),
     ),

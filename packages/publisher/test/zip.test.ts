@@ -9,7 +9,7 @@ import {
 } from "@retorika/schema";
 import { describe, expect, it } from "vitest";
 import { buildSite, bundleToZip, type SiteBundle } from "../src/index.ts";
-import { fixtureFontBundle } from "./fixtureFonts.ts";
+import { fixtureFileBundle, fixtureFontBundle } from "./fixtureFonts.ts";
 
 const FIXTURES_DIR = join(import.meta.dirname, "..", "..", "..", "fixtures");
 const DOCUMENTS_DIR = join(FIXTURES_DIR, "documents");
@@ -42,6 +42,7 @@ async function bundleFor(name: string, document: RetorikaDocument): Promise<Site
     baseUrl: "https://example.test",
     assets,
     fonts: fixtureFontBundle(document),
+    files: fixtureFileBundle(document),
   });
 }
 

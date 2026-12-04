@@ -1080,3 +1080,92 @@ export function FontFilesDialog({
     </div>
   );
 }
+
+/**
+ * **A PDF a button leads to, and this browser no longer has it** (ADR 0091, sprint 43 día 6). Each file
+ * by the owner's own name, with the two ways out side by side: **«Elegir el fichero»** — a real file
+ * input, so the picker opens from the press and the same file under the same name takes its place —
+ * and **«Quitar el enlace»**, which hides the buttons that lead to it in one step (rule 3). «Volver»
+ * always; no «Descargar igualmente»: the route refuses what it was not sent, so it could only fail.
+ */
+export function FilesMissingDialog({
+  files,
+  onPick,
+  onUnlink,
+  onClose,
+}: {
+  files: readonly { id: string; name: string }[];
+  onPick: (id: string, file: File) => void;
+  onUnlink: (id: string) => void;
+  onClose: () => void;
+}) {
+  const titleId = useId();
+  const container = useFocusTrap(true, onClose);
+  return (
+    <div className="fixed inset-0 z-20 flex items-center justify-center bg-[#0F172A]/45 p-5">
+      <div
+        ref={container}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="flex max-h-full w-full max-w-[520px] flex-col rounded-2xl bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.28)]"
+      >
+        <h2 id={titleId} className="m-0 text-[17px] font-bold text-ui-ink">
+          {es["editor.download.filesMissing.title"]}
+        </h2>
+        <p className="mt-2 mb-0 text-[14px] leading-snug text-ui-muted">
+          {es["editor.download.filesMissing.body"]}
+        </p>
+        <ul className="mt-4 mb-0 flex min-h-0 list-none flex-col gap-2 overflow-y-auto p-0">
+          {files.map((file) => (
+            <li
+              key={file.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-[9px] border border-ui-border px-3 py-2.5 text-[13px] text-ui-ink"
+            >
+              <span className="min-w-0 truncate font-medium">«{file.name}»</span>
+              <span className="flex gap-2">
+                <label className="ui-interactive flex h-9 cursor-pointer items-center rounded-[10px] border border-ui-border bg-white px-3 text-[13px] font-medium text-ui-ink focus-within:outline-2 focus-within:outline-ui-brand">
+                  {es["editor.download.filesMissing.pick"]}
+                  <input
+                    type="file"
+                    accept="application/pdf"
+                    className="sr-only"
+                    aria-label={es["editor.download.filesMissing.pickNamed"].replace(
+                      "{name}",
+                      file.name,
+                    )}
+                    onChange={(event) => {
+                      const picked = event.target.files?.[0];
+                      if (picked) onPick(file.id, picked);
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => onUnlink(file.id)}
+                  aria-label={es["editor.download.filesMissing.unlinkNamed"].replace(
+                    "{name}",
+                    file.name,
+                  )}
+                  className="ui-interactive h-9 cursor-pointer rounded-[10px] border border-ui-border bg-white px-3 text-[13px] font-medium text-ui-ink"
+                >
+                  {es["editor.download.filesMissing.unlink"]}
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-5 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-10 cursor-pointer rounded-[10px] border-0 bg-ui-brand px-5 text-[14px] font-semibold text-white"
+          >
+            {es["editor.download.filesMissing.close"]}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

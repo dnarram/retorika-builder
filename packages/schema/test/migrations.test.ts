@@ -3165,9 +3165,8 @@ describe("1.26.0 — the fill's ink is a reference", () => {
     ],
   });
 
-  it("is registered, and it is the one the chain ends at", () => {
+  it("is registered", () => {
     expect(step("1.26.0").version).toBe("1.26.0");
-    expect(SCHEMA_VERSION).toBe("1.26.0");
   });
 
   it("seals a 1.25.0 document and moves nothing", () => {
@@ -3188,5 +3187,107 @@ describe("1.26.0 — the fill's ink is a reference", () => {
   it("round-trips a document that never wore it", () => {
     const input = site("1.25.0", null);
     expect(step("1.26.0").down?.(step("1.26.0").up(input))).toEqual(input);
+  });
+});
+
+/**
+ * `0028` — a button may lead to a file of the site (ADR 0091, sprint 43 día 6): `files` on the document
+ * and `archivo:<id>` on a link. `up` seals; `down` drops `files` and hides every link to one, its href
+ * emptied and its new tab dropped — in a card too — lossy and said.
+ */
+describe("1.27.0 — a button may lead to a file", () => {
+  const site = (version: string, withFile: boolean) => ({
+    schemaVersion: version,
+    id: "doc-carta",
+    siteName: "Taberna del Puerto",
+    theme,
+    collections: [],
+    ...(withFile ? { files: [{ id: "3f9a7c21", name: "carta.pdf", bytes: 1200 }] } : {}),
+    pages: [
+      {
+        id: "home",
+        slug: "index",
+        title: "Taberna del Puerto",
+        sections: [
+          {
+            id: "sec-cover",
+            preset: { catalogId: "cover", variantId: "image-right" },
+            source: "catalog",
+            layout: null,
+            content: [
+              {
+                id: "el-cta",
+                role: "button",
+                hidden: false,
+                slot: "primaryAction",
+                value: withFile
+                  ? {
+                      kind: "link",
+                      text: "Ver la carta",
+                      href: "archivo:3f9a7c21",
+                      target: "blank",
+                    }
+                  : { kind: "link", text: "Ver la carta", href: "https://reservas.example.com" },
+              },
+              {
+                id: "el-list",
+                role: "body",
+                hidden: false,
+                slot: "items",
+                items: [
+                  {
+                    id: "item-1",
+                    elements: [
+                      {
+                        id: "el-card",
+                        role: "button",
+                        hidden: false,
+                        slot: "action",
+                        value: withFile
+                          ? { kind: "link", text: "PDF", href: "archivo:3f9a7c21" }
+                          : { kind: "link", text: "PDF", href: "#sec-cover" },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  it("is registered, and it is the one the chain ends at", () => {
+    expect(step("1.27.0").version).toBe("1.27.0");
+    expect(SCHEMA_VERSION).toBe("1.27.0");
+  });
+
+  it("seals a 1.26.0 document and moves nothing", () => {
+    const before = site("1.26.0", false);
+    expect(step("1.27.0").up(before)).toEqual({ ...before, schemaVersion: "1.27.0" });
+  });
+
+  it("parses a file and a link to it that opens a new tab", () => {
+    expect(() => parseDocument(site("1.27.0", true))).not.toThrow();
+  });
+
+  /** **`down` is lossy, and this is the loss, named:** the files go, and the links to them hide. */
+  it("drops the files and hides every link to one — href emptied, new tab dropped, in a card too", () => {
+    const back = step("1.27.0").down?.(site("1.27.0", true)) ?? {};
+    expect(back).not.toHaveProperty("files");
+    expect(back.schemaVersion).toBe("1.26.0");
+    const pages = back.pages as { sections: { content: Record<string, unknown>[] }[] }[];
+    const content = pages[0]?.sections[0]?.content ?? [];
+    expect(content[0]).toMatchObject({ hidden: true, value: { kind: "link", href: "" } });
+    expect(content[0]?.value).not.toHaveProperty("target");
+    const items = (content[1]?.items ?? []) as { elements: Record<string, unknown>[] }[];
+    const card = items[0]?.elements[0];
+    expect(card).toMatchObject({ hidden: true, value: { kind: "link", href: "" } });
+  });
+
+  it("round-trips a document that never had a file", () => {
+    const input = site("1.26.0", false);
+    expect(step("1.27.0").down?.(step("1.27.0").up(input))).toEqual(input);
   });
 });

@@ -1469,6 +1469,7 @@ export function EditorShell({
   savedWhere = "browser",
   photosMissing = null,
   fontsMissing = null,
+  filesMissing = null,
   onSaveToAccount,
   rail,
   onRailChange,
@@ -1511,7 +1512,8 @@ export function EditorShell({
     | "busy"
     | "refused"
     | "refusedDead"
-    | "refusedPhoto";
+    | "refusedPhoto"
+    | "refusedFile";
   onDownload: () => void;
   /**
    * The building screen, drawn **outside** the shell's root so the root can be `inert` beneath it
@@ -1591,6 +1593,8 @@ export function EditorShell({
   photosMissing?: number | null | undefined;
   /** The same for the owner's own fonts, counted by font, with the same `null` (sprint 29 día 6). */
   fontsMissing?: number | null | undefined;
+  /** And for the PDFs a button leads to, by file, with the same `null` (sprint 43 día 6). */
+  filesMissing?: number | null | undefined;
   /** Absent when there is no account configured at all, and then no button is drawn. */
   onSaveToAccount?: (() => void) | undefined;
   rail: RailItemId;
@@ -2463,7 +2467,7 @@ export function EditorShell({
                 {saveStatus !== "saved"
                   ? es["editor.unsaved"]
                   : savedWhere === "account"
-                    ? accountSentence(photosMissing, fontsMissing)
+                    ? accountSentence(photosMissing, fontsMissing, filesMissing)
                     : es["editor.saved"]}
               </span>
             ) : null}

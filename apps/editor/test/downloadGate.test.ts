@@ -1186,3 +1186,64 @@ describe("a bar whose words fold it past the phone", () => {
     expect(result.fold?.weight).toBe("desktop");
   });
 });
+
+/**
+ * **A PDF a visible button leads to, whose bytes this browser does not have** (ADR 0091, sprint 43 día
+ * 6): a block, after the fonts and before the dead buttons, naming each file by the owner's name. A file
+ * only a hidden button names travels nowhere and blocks nothing.
+ */
+describe("downloadGateFor — the PDFs a button leads to (sprint 43 día 6)", () => {
+  const adjunto = parseDocument(
+    JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, "../../../fixtures/documents/archivo-adjunto.json"),
+        "utf8",
+      ),
+    ),
+  );
+  const both = new Set(["archivo-3f9a7c21.pdf", "archivo-0c4e9b17.pdf"]);
+
+  it("is not blocked when the browser holds every PDF a visible button leads to", () => {
+    const gate = downloadGateFor(counts({}), adjunto, new Set(), [], [], new Map(), null, both);
+    expect(gate.kind).not.toBe("filesMissing");
+  });
+
+  it("blocks, naming the file by the owner's name, when one is not held — before the dead buttons", () => {
+    const gate = downloadGateFor(
+      counts({ sample: 2, total: 2 }),
+      adjunto,
+      new Set(["photos", "contrast", "overflow", "layout", "fonts"]),
+      [],
+      [],
+      new Map(),
+      null,
+      new Set(["archivo-3f9a7c21.pdf"]),
+    );
+    expect(gate).toEqual({
+      kind: "filesMissing",
+      files: [{ id: "0c4e9b17", name: "Lista de precios.pdf" }],
+    });
+  });
+
+  it("asks nothing about a PDF only a hidden button leads to", () => {
+    const hidden = structuredClone(adjunto);
+    for (const section of hidden.pages[0]?.sections ?? []) {
+      for (const element of section.content) {
+        if (element.value?.kind === "link" && element.value.href === "archivo:0c4e9b17") {
+          element.hidden = true;
+        }
+      }
+    }
+    const gate = downloadGateFor(
+      counts({}),
+      hidden,
+      new Set(),
+      [],
+      [],
+      new Map(),
+      null,
+      new Set(["archivo-3f9a7c21.pdf"]),
+    );
+    expect(gate.kind).not.toBe("filesMissing");
+  });
+});

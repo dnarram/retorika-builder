@@ -81,6 +81,7 @@ export {
   FINE_PER_COLUMN,
   FORBIDDEN_DOCUMENT_KEYS,
   GRID_COLUMNS,
+  NEW_TAB_HREF,
   pageSchema,
   placementSchema,
   ROW_STEP_PX,
@@ -96,6 +97,21 @@ export {
   setElementText,
   setImageFocus,
 } from "./fields.ts";
+export type { SiteFile } from "./files.ts";
+export {
+  addFile,
+  FILE_HREF,
+  FILE_ID_PATTERN,
+  fileIdOf,
+  linksToFile,
+  MAX_FILE_BYTES,
+  MAX_FILES,
+  publishedFileName,
+  publishedFilePaths,
+  referencedFileIds,
+  siteFileSchema,
+  storedFileName,
+} from "./files.ts";
 export type { MeasuredBox } from "./fineGrid.ts";
 export {
   coarseToFine,

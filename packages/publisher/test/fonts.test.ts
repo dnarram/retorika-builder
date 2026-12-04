@@ -16,7 +16,7 @@ import { FONT_DATA_KEYS, fontDataFor } from "../src/fontData/index.ts";
 import { FONT_SOURCES, licencesFor } from "../src/fonts.ts";
 import { copyrightNotice, reservesPresentedName } from "../src/licences.ts";
 import { buildSite } from "../src/site.ts";
-import { fixtureFontBundle } from "./fixtureFonts.ts";
+import { fixtureFileBundle, fixtureFontBundle } from "./fixtureFonts.ts";
 
 /**
  * The three conditions this sprint's plan attached to shipping the faces, each with its own test.
@@ -86,6 +86,7 @@ async function bundleFor(document: RetorikaDocument) {
     siteId: "s",
     assets: assetsFor(document),
     fonts: fixtureFontBundle(document),
+    files: fixtureFileBundle(document),
   });
 }
 

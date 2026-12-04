@@ -18,6 +18,7 @@ import type {
   PlacementEdit,
   RetorikaDocument,
   Section,
+  SiteFile,
   SlotAddress,
   SlotFill,
   StyleProperty,
@@ -29,6 +30,7 @@ import {
   addCollection as addCollectionToDoc,
   addEntryPage as addEntryPageToDoc,
   addEntry as addEntryToDoc,
+  addFile,
   addItem as addItemToDoc,
   addOwnFont as addOwnFontToDoc,
   applyMark as applyMarkInDoc,
@@ -187,6 +189,8 @@ export type SnapshotCause =
   /** «Quitar esos enlaces» after a delete (sprint 42 día 5): buttons hidden across any number of
    * sections and pages, so it names none, like `fixDestinations`. */
   | { type: "hideLinks" }
+  /** A file a button leads to, attached — and the button pointed at it in the same step (ADR 0091). */
+  | { type: "attachFile"; sectionId?: string }
   /**
    * One half of the site's letter chosen in the letter chooser (sprint 29 día 1). Names no section,
    * like `setTheme`, and unlike it names the half — because **a chooser session is one step**: the
@@ -381,6 +385,19 @@ export type HistoryAction =
        * every section at once, so one «Deshacer» gives every href back. */
       type: "fixDestinations";
       variant: number;
+    }
+  | {
+      /**
+       * **A PDF a button leads to** (ADR 0091, sprint 43 día 6): the file's record added to the
+       * document and, when `fill` is given, the link pointed at `archivo:<id>` — **one** step, so one
+       * «Deshacer» takes back both and no state exists in which a button names a file the document
+       * does not list. Without `fill` it replaces a file's record (the same id, picked again from the
+       * download's dialog) and points nothing new.
+       */
+      type: "attachFile";
+      variant: number;
+      file: SiteFile;
+      fill?: SlotFill;
     }
   | {
       /** «Quitar esos enlaces» (sprint 42 día 5, decision i): the buttons a delete left leading
@@ -1673,6 +1690,16 @@ function apply(history: History, action: HistoryAction): History {
       const document = fixDestinationsInDoc(history.present.document);
       if (document === history.present.document) return history;
       return step(history, document, { type: "fixDestinations" });
+    }
+    case "attachFile": {
+      // The record first: `addFile` keeps only the files a link still names, so pointing the link
+      // second would have it drop the file it is about to name — the new one is kept by id.
+      const withFile = addFile(history.present.document, action.file);
+      const document = action.fill ? fillSlotInDoc(withFile, action.fill) : withFile;
+      return step(history, document, {
+        type: "attachFile",
+        ...(action.fill ? { sectionId: action.fill.sectionId } : {}),
+      });
     }
     case "hideLinks": {
       const document = hideLinks(history.present.document, action.links);
