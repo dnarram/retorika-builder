@@ -2489,6 +2489,23 @@ describe("the owner's exact letter in the bar (F12)", () => {
     }
   });
 
+  it("counts a 40 px name in the wide bar's height when no logo is taller than it", async () => {
+    // With the large logo (56 px) the name's 52 px line hides under it; without one the name is the
+    // tallest thing on the line, and an estimate that read the name at its token said 31.
+    const doc = withBrand("40px");
+    const bare = parseDocument({
+      ...doc,
+      header: { ...doc.header, brand: { ...doc.header?.brand, logo: undefined } },
+    });
+    const fold = headerWidths(bare).phone;
+    if (fold === "always") throw new Error("a 40 px name folds this bar at a width");
+    const m = await measure(bare, fold + 1);
+    const said = `${fold + 1}: ${JSON.stringify(m)}`;
+    expect(m.brandPx, said).toBe(40);
+    expect(m.estimate, said).toBeGreaterThanOrEqual(m.bar - 1);
+    expect(m.estimate, said).toBeLessThanOrEqual(m.bar + 4);
+  });
+
   it("estimates logo-amarillo's bar within 4 px at 390 and 1280", async () => {
     for (const width of [390, 1280]) {
       const m = await measure(fixture("logo-amarillo"), width);
