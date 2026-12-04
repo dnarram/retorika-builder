@@ -16682,8 +16682,17 @@ describe("nada sobresale en un móvil", () => {
         title: "Falta el archivo de tu fuente",
         doc: () => corpus("letra-propia"),
       },
+      // Two buttons lead to PDFs this browser holds none of (sprint 43 día 6, ADR 0091): the block,
+      // third, after the fonts and before the dead buttons.
+      {
+        kind: "filesMissing",
+        title: "Falta un PDF al que lleva un botón",
+        // As written: `corpus` points every link at its own section, which would leave a new tab on a
+        // `#` link — a document the schema refuses — and no button leading to a file.
+        doc: () => asWritten("archivo-adjunto"),
+      },
       // The cover's button to `#reservas`, a section the fixture never had (sprint 42 día 1): the
-      // block, third, before the count of photographs it also carries.
+      // block, fourth, before the count of photographs it also carries.
       {
         kind: "deadDestinations",
         title: "Hay botones que no llevan a ningún sitio",

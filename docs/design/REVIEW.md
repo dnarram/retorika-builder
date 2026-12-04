@@ -12707,3 +12707,77 @@ subir sin olfatear; la frase sin los ficheros; el nombre publicado sin hacerse �
 `test:invariants` 27, `secrets:scope` sin cruces (159 módulos, 35 de cliente), `test:db` 106, y **el e2e completo
 en local, solo y con `caffeinate -i`: 419 en verde y la de cuentas saltada (2 033 s)** —corrido aunque el día no
 cambia pantalla, porque `idb.ts` toca el almacén de las fotos que las caminatas usan—. El renderer no cambia.
+
+### Día 6 — un botón lleva a un PDF de la web, y el PDF viaja en el ZIP (PR de `feat/un-boton-lleva-a-un-pdf`, ADR 0091, esquema 1.27.0, notas en 0089 y 0079)
+
+**Lo que ves.** En «Campos», «Lleva a» tiene una opción nueva, «Un fichero (PDF)». Al elegirla aparece «Elegir
+un PDF»; eliges la carta y el botón ya lleva a ella, en una pestaña nueva (tu respuesta 6a: la casilla viene
+marcada), y la fila dice «Carta de otoño.pdf · 1,2 MB» con «Cambiar el PDF». Un fichero que no es un PDF
+—aunque se llame `.pdf`— se rechaza con palabras y el botón no cambia; uno de más de 5 MB, también; un cuarto,
+también. Al descargar, el ZIP lleva `archivos/carta-de-otono.pdf` y el botón de la web apunta ahí: **abierta la
+web con doble clic, sin red, el botón abre la carta en otra pestaña**. Si este navegador ya no tiene el PDF (otro
+ordenador, el almacén borrado) y la cuenta tampoco, la descarga **se para** y lo nombra: «Falta un PDF al que
+lleva un botón», con «Elegir otra vez «Carta de otoño.pdf»» —y la descarga sigue sola en cuanto lo eliges— o
+«Quitar los botones que llevan a «Carta de otoño.pdf»», que los oculta en un paso que «Deshacer» devuelve.
+
+**Cómo está hecho.** El documento guarda la lista de ficheros (`files`: id, tu nombre y el tamaño, nunca los
+bytes) y el botón dice `archivo:<id>`. La ruta publicada se deriva de tu nombre al pintar, sin guardarse: si
+cambias el nombre, cambia la ruta, y nada puede discrepar del ZIP. Elegir el PDF es **un solo paso** del
+historial: el fichero y el botón juntos, para que nunca exista un botón que lleve a un fichero que el documento
+no tiene. Solo viajan los PDF de botones visibles; uno oculto guarda su fichero para cuando vuelva. Los bytes
+siguen el camino de tus fuentes: el navegador los guarda, la cuenta los sube al cubo `archivos` del día 5, la
+ruta los vuelve a olfatear y el publicador los escribe. Esquema **1.27.0**, migración `0028` (la vuelta a
+1.26.0 oculta esos botones y vacía su destino: con pérdida, dicho).
+
+**La memoria de la descarga, que pediste medir en Render — medida en local, no en Render, y te toca decidir.**
+La ruta lee el cuerpo entero en memoria. Lo medí con el servidor de producción de Next (`next build` y `next
+start`, lo que corre Render), las peticiones desde otro proceso y tres PDF de 5 MiB de bytes aleatorios:
+
+| Caso | Una descarga | Ocho seguidas | Cuatro pares a la vez |
+|---|---|---|---|
+| 3 × 5 MiB, con el montón que Node pone en un contenedor de 512 MB | 308 MB | 397–417 MB | **502 MB** |
+| 3 × 3 MiB (el tope de reserva del plan) | 260 MB | 357 MB | **500 MB** |
+| 10 MiB de fotos, posible antes de hoy | — | 286 MB | 345 MB |
+| 10 MiB de PDF | 245 MB | 351 MB | 355 MB |
+
+Tres lecturas. **Un mega de PDF cuesta lo que un mega de foto**: el PDF no trae un coste nuevo, sube el techo del
+cuerpo de 22 a 37 MiB. **Bajar el tope a 3 MiB no arregla la concurrencia**: cuatro pares llegan a 500 MB igual.
+Y el umbral del plan (pico bajo 350 MB) **no se cumple en local** con descargas simultáneas. Quité hoy dos copias
+que eran nuestras (el ZIP guarda el PDF sin recomprimirlo, y la respuesta ya no copia el ZIP): la primera
+descarga baja unos 25 MB, no más. **Lo que no he podido medir es Render**: no hay servicio de vista previa
+para una rama, y el plan permite medirlo «en el propio servicio tras el despliegue, si David lo prefiere». El
+guion `scripts/download-memory.mjs` envía exactamente ese caso; se lee en «Metrics» → «Memory» del servicio.
+Dos caminos, y el recomendado primero:
+
+1. **Fusionar, redesplegar y medir en Render con el guion** (5 minutos tuyos). Si el pico pasa de 350 MB, el
+   siguiente paso es que la ruta lea el cuerpo por partes —cada PDF directo al paquete, sin las copias—, que es
+   **un día**; el riesgo mientras tanto es que dos descargas pesadas a la vez reinicien la instancia gratuita y
+   esa descarga falle con «No se ha podido descargar. Vuelve a intentarlo.».
+2. **No fusionar hasta leer por partes** (un día más dentro del sprint, a costa de otro).
+
+**Pruebas.** Esquema: la lista y sus reglas (10), la migración de ida y vuelta, `schema:guard` desde `7defd3f`
+con las dos versiones del sprint. Renderer: `archivo:` dibujado como `./archivos/<nombre>.pdf` en los dos
+destinos, con `target`, `rel` y las palabras para lectores; ningún `archivo:` en una página. Publicador: el
+ZIP guarda el PDF entero; `buildSite` se niega sin sus bytes. Ruta: el PDF viaja byte a byte y el enlace
+apunta ahí; un PNG renombrado, una parte que ningún botón nombra y uno de 5 MiB + 1 se rechazan; uno que falta
+se nombra (`missing-file`). Puerta: no bloquea con los PDF en el navegador; bloquea nombrando el que falta,
+antes de los botones muertos; un PDF de un botón oculto no pide nada. Historial: adjuntar es un paso. Nueva
+fixture `archivo-adjunto` (dos PDF sintéticos de unos 600 bytes, generados; ningún fichero tuyo) con su golden;
+**las otras 35 goldens, idénticas**. La guarda de `file://` acepta la segunda forma relativa, `./archivos/…`,
+solo si el fichero está en el paquete; `pnpm size` pesa los PDF en su propia línea, como bytes tuyos.
+**Caminata «sprint 43 día 6»**, dos: la del PDF (PNG renombrado rechazado, el PDF elegido, el ZIP, el
+`file://`) y la de los bytes perdidos (elegir otra vez reanuda la descarga; quitar el enlace oculta el botón y
+«Deshacer» lo devuelve). La segunda encontró un fallo real: tras elegir otra vez, la puerta se juzgaba con los
+ficheros de antes y volvía a cerrarse; ahora espera a que el fichero esté guardado. **Saboteos**, nueve rojos:
+el renderer dejando `archivo:`; un id no listado vivo; la ruta sin olfatear; la puerta contando el PDF de un
+botón oculto; adjuntar sin apuntar el botón; la vuelta de la migración sin ocultar; sin pestaña nueva para un
+fichero; la descarga sin reanudarse tras elegir; el ZIP recomprimiendo el PDF. La vista sobre el ZIP no tiene
+prueba que pueda fallar (con archivos de más de 4 KB su desplazamiento siempre es cero), y la ADR lo dice.
+
+**Lo que corrió.** `pnpm typecheck` y `lint` limpios (85 avisos, los de `main`), `test` 4 920 en 228 ficheros,
+`test:invariants` 27, `test:golden` 36 (35 idénticas y la nueva), `test:a11y` 2 411, `lighthouse` 27, `size`
+(los PDF en su línea), `schema:guard 7defd3f..HEAD`, `secrets:scope` sin cruces. **El e2e completo en local,
+solo y con `caffeinate -i` (2 045 s): 420 en verde, la de cuentas saltada y una roja** —la que comprueba que la
+caminata de las puertas cubre todas las clases de diálogo: le faltaba la fila del PDF—. Añadida (con la
+fixture tal como está escrita: el ayudante que apunta cada botón a su sección dejaba una pestaña nueva en un
+`#`, que el esquema rechaza), ese bloque corrió entero en verde a 320, 390 y 1024 con «Estilo».
