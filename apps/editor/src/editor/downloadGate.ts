@@ -9,6 +9,8 @@ import {
   type OverlappingTexts,
   overlappingTexts,
   type RetorikaDocument,
+  referencedFileIds,
+  storedFileName,
 } from "@retorika/schema";
 import type { UnreadablePair } from "@retorika/tokens";
 import { HEAVY_FONT_BYTES } from "./fontBytes.ts";
@@ -163,6 +165,14 @@ export type DownloadGate =
    */
   | { kind: "fontsMissing"; families: string[] }
   /**
+   * **A PDF a visible button leads to, whose bytes this browser does not have** (ADR 0091, sprint 43
+   * día 6) — a store cleared, a site opened on another computer whose account did not hand them back.
+   * A block, third, for `fontsMissing`'s reason: `/api/download` refuses a document that leads to a
+   * file it was not sent (`missing-file`). The dialog names each file by the owner's own name and
+   * offers the two ways out: pick it again, or hide the buttons that lead to it.
+   */
+  | { kind: "filesMissing"; files: { id: string; name: string }[] }
+  /**
    * A button or a link that leads nowhere (sprint 42 día 1): the same refusal `/api/download` has
    * made since sprint 3, said **here**, before the request, with the button's own words — until
    * this day the server's 400 reached the owner as «No se ha podido descargar. Vuelve a intentarlo»,
@@ -258,6 +268,9 @@ export function downloadGateFor(
    * document holds the logo's name, never its pixels.
    */
   logoLuminance: number | null = null,
+  /** The stored names (`archivo-<id>.pdf`) of the files this browser holds — runtime state, like the
+   * font files above (ADR 0091). */
+  heldFiles: ReadonlySet<string> = new Set(),
 ): DownloadGate {
   // First, and before even the photo count: this one makes the request impossible rather than
   // unwise, and no amount of «Descargar igualmente» can get past it.
@@ -274,6 +287,19 @@ export function downloadGateFor(
   });
   if (missing.length > 0) {
     return { kind: "fontsMissing", families: missing.map((font) => font.family) };
+  }
+
+  // The same for a file a visible button leads to (ADR 0091): the ones the ZIP would ship, and only
+  // those — a file a hidden button names travels nowhere and blocks nothing.
+  const wantedFiles = referencedFileIds(doc);
+  const filesMissing = (doc.files ?? []).filter(
+    (file) => wantedFiles.includes(file.id) && !heldFiles.has(storedFileName(file.id)),
+  );
+  if (filesMissing.length > 0) {
+    return {
+      kind: "filesMissing",
+      files: filesMissing.map((file) => ({ id: file.id, name: file.name })),
+    };
   }
 
   // Third, and still before the photo count: the server refuses the document over one dead link
@@ -363,6 +389,7 @@ export function downloadGateFor(
 export const DIALOG_KINDS = [
   "photosFailed",
   "fontsMissing",
+  "filesMissing",
   "deadDestinations",
   "tooManyPhotos",
   "theme",

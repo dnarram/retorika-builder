@@ -31,11 +31,14 @@ import {
   type OwnFont,
   type RetorikaDocument,
   type Section,
+  type SlotFill,
+  storedFileName,
 } from "@retorika/schema";
 import { withFamily, withOwnFont, withPalette, withScale, withTypePair } from "@retorika/tokens";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { loadAccountDesignTools, saveAccountDesignTools } from "../account/designTools.ts";
+import { fetchSiteFiles, reconcileSiteFiles } from "../account/fileStorage.ts";
 import { fetchSiteFonts, reconcileSiteFonts, siteFontFiles } from "../account/fontStorage.ts";
 import {
   downloadPhoto,
@@ -65,6 +68,7 @@ import {
   wasPlacementEverMoved,
   wasSectionEverEdited,
 } from "../editor/documentHistory.ts";
+import { fileRefusal, mintFileId } from "../editor/fileBytes.ts";
 import { logoPatch, logoRemovedPatch } from "../editor/headerState.ts";
 import {
   isUntouchedStart,
@@ -75,6 +79,7 @@ import {
 } from "../editor/logoColours.ts";
 import { logoColoursOf } from "../editor/logoImage.ts";
 import { PHONE_BREAKPOINT } from "../editor/overflowCheck.ts";
+import { clearFiles, loadFiles, type StoredFile, saveFile } from "../editor/ownFiles.ts";
 import {
   clearFontFiles,
   type FontFileHandle,
@@ -623,6 +628,17 @@ export function Variants({
    * the same `null` for «not looked yet» (sprint 29 día 6).
    */
   const [fontsMissing, setFontsMissing] = useState<number | null>(null);
+  /**
+   * **The PDFs a button leads to, as this browser holds them** (ADR 0091, sprint 43 día 6), by stored
+   * name, with the object URL of their bytes and their size: the download reads them back through the
+   * URL and the gate asks which are missing. One map for the whole browser, as the fonts', because a
+   * stored name carries a random id.
+   */
+  const [heldFiles, setHeldFiles] = useState<ReadonlyMap<string, { url: string; size: number }>>(
+    new Map(),
+  );
+  /** How many of this site's PDFs are not in the account, with the same `null` (sprint 43 día 6). */
+  const [filesMissing, setFilesMissing] = useState<number | null>(null);
   const accountOwnerId = initialAccountSite?.ownerId ?? null;
 
   /**
@@ -751,12 +767,32 @@ export function Variants({
   );
 
   /** Both reconciliations, photographs first, for one accepted save. */
+  /** And for the PDFs a button leads to (ADR 0091), under the same rule: only after an accepted save. */
+  const reconcileFiles = useCallback(
+    async (document: RetorikaDocument, site: { id: string; ownerId: string }) => {
+      const { short } = await reconcileSiteFiles(
+        browserClient(),
+        { ownerId: site.ownerId, siteId: site.id },
+        (document.files ?? []).map((file) => storedFileName(file.id)),
+        [...heldFiles.keys()],
+        async (file) => {
+          const handle = heldFiles.get(file);
+          return handle ? (await fetch(handle.url)).blob() : undefined;
+        },
+      );
+      setFilesMissing(short.length);
+    },
+    [heldFiles],
+  );
+
+  /** The three reconciliations, photographs first, for one accepted save. */
   const reconcileAccount = useCallback(
     async (document: RetorikaDocument, site: { id: string; ownerId: string }) => {
       await reconcilePhotos(document, site);
       await reconcileFonts(document, site);
+      await reconcileFiles(document, site);
     },
-    [reconcilePhotos, reconcileFonts],
+    [reconcilePhotos, reconcileFonts, reconcileFiles],
   );
 
   /**
@@ -1042,6 +1078,59 @@ export function Variants({
    * the props in the effect below, because `OpenFromAccount` hands in a new array on every render
    * and an effect that listed it would re-run — and its cleanup revokes object URLs in use.
    */
+  /** The same for the PDFs a site opened from the account leads to (ADR 0091), read once. */
+  const [accountFileNames] = useState(() =>
+    initialAccountSite === undefined
+      ? []
+      : (initialDocuments?.[initialOpenIndex ?? 0]?.files ?? []).map((file) =>
+          storedFileName(file.id),
+        ),
+  );
+
+  // **The PDFs, put back once on mount and fetched from the account when this browser lacks them**
+  // (ADR 0091, sprint 43 día 6) — the fonts' effect below, for one file a PDF. A file that does not
+  // arrive is left to the download gate's `filesMissing`, which names it and offers to pick it again.
+  useEffect(() => {
+    let cancelled = false;
+    const created: string[] = [];
+    const keep = (files: readonly StoredFile[]) => {
+      if (cancelled || files.length === 0) return;
+      setHeldFiles((current) => {
+        const next = new Map(current);
+        for (const { file, bytes } of files) {
+          if (next.has(file)) continue;
+          const buffer = new ArrayBuffer(bytes.byteLength);
+          new Uint8Array(buffer).set(bytes);
+          const url = URL.createObjectURL(new Blob([buffer], { type: "application/pdf" }));
+          created.push(url);
+          next.set(file, { url, size: bytes.byteLength });
+        }
+        return next;
+      });
+    };
+    void (async () => {
+      const stored = await loadFiles();
+      keep(stored);
+      if (cancelled || accountSiteId === null || accountOwnerId === null) return;
+      const held = new Set(stored.map((entry) => entry.file));
+      const wanted = accountFileNames.filter((file) => !held.has(file));
+      if (wanted.length === 0) return;
+      const { fetched, failed } = await fetchSiteFiles(
+        browserClient(),
+        { ownerId: accountOwnerId, siteId: accountSiteId },
+        wanted,
+      );
+      record("files", { fetched: fetched.length, failed: failed.length });
+      keep(fetched);
+      for (const file of fetched) await saveFile(file);
+    })();
+    return () => {
+      cancelled = true;
+      for (const url of created) URL.revokeObjectURL(url);
+    };
+    // Constant for the life of this editor, listed for honesty, as the fonts' effect says.
+  }, [accountSiteId, accountOwnerId, accountFileNames]);
+
   const [accountFontFiles] = useState(() =>
     initialAccountSite === undefined
       ? []
@@ -1505,6 +1594,87 @@ export function Variants({
       setSaveStatus("unsaved");
       setPhotoError(es["editor.font.import.notSaved"]);
     }
+  }
+
+  /**
+   * **A PDF picked for a button** (ADR 0091, sprint 43 día 6). The size first, from `File.size`, before
+   * a byte is read; then its first five bytes; only then the whole file. A refusal is said in the line
+   * and nothing changes. Kept in this browser under its stored name and pointed at in one history step
+   * (`attachFile`). A new id every time, so «Deshacer» gives back the file the button had, whose bytes
+   * are still here.
+   */
+  async function readPickedFile(file: File): Promise<{ bytes: Uint8Array; refused: boolean }> {
+    const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+    const refusal = fileRefusal(file.size, head);
+    if (refusal !== null) {
+      setPhotoError(es[`editor.file.${refusal}` as keyof typeof es]);
+      return { bytes: new Uint8Array(), refused: true };
+    }
+    return { bytes: new Uint8Array(await file.arrayBuffer()), refused: false };
+  }
+
+  function holdFile(stored: StoredFile) {
+    setHeldFiles((current) => {
+      const next = new Map(current);
+      const previous = next.get(stored.file);
+      if (previous) URL.revokeObjectURL(previous.url);
+      const buffer = new ArrayBuffer(stored.bytes.byteLength);
+      new Uint8Array(buffer).set(stored.bytes);
+      next.set(stored.file, {
+        url: URL.createObjectURL(new Blob([buffer], { type: "application/pdf" })),
+        size: stored.bytes.byteLength,
+      });
+      return next;
+    });
+  }
+
+  async function attachFile(variant: number, fill: SlotFill, file: File): Promise<boolean> {
+    const { bytes, refused } = await readPickedFile(file);
+    if (refused) return false;
+    const taken = (histories[variant]?.present.document.files ?? []).map((each) => each.id);
+    const id = mintFileId(taken);
+    const stored = { file: storedFileName(id), bytes };
+    holdFile(stored);
+    dismissToast();
+    setPhotoError(null);
+    try {
+      dispatch({
+        type: "attachFile",
+        variant,
+        file: { id, name: file.name || "archivo.pdf", bytes: bytes.byteLength },
+        fill: {
+          ...fill,
+          value:
+            fill.value.kind === "link"
+              ? { ...fill.value, href: `archivo:${id}`, target: "blank" }
+              : fill.value,
+        },
+      });
+    } catch {
+      // A fourth file: the schema refuses it, and the line says why.
+      setPhotoError(es["editor.file.tooMany"]);
+      return false;
+    }
+    if (!(await saveFile(stored)) && accountSite === null) {
+      setSaveStatus("unsaved");
+      setPhotoError(es["editor.file.notSaved"]);
+    }
+    return true;
+  }
+
+  /** The same file picked again from the download's dialog: the same id, the bytes replaced. */
+  async function replaceFile(variant: number, id: string, file: File): Promise<boolean> {
+    const { bytes, refused } = await readPickedFile(file);
+    if (refused) return false;
+    const stored = { file: storedFileName(id), bytes };
+    holdFile(stored);
+    dispatch({
+      type: "attachFile",
+      variant,
+      file: { id, name: file.name || "archivo.pdf", bytes: bytes.byteLength },
+    });
+    await saveFile(stored);
+    return true;
   }
 
   const [toast, setToast] = useState<DeleteToast | null>(null);
@@ -2131,6 +2301,14 @@ export function Variants({
           }}
           photoUrls={photoUrls.get(openIndex) ?? EMPTY_PHOTOS}
           fontFiles={fontFiles}
+          heldFiles={heldFiles}
+          onAttachFile={(fill, file) => attachFile(openIndex, fill, file)}
+          onReplaceFile={(id, file) => replaceFile(openIndex, id, file)}
+          onHideLinks={(links) => {
+            dismissToast();
+            dispatch({ type: "hideLinks", variant: openIndex, links });
+          }}
+          filesMissing={filesMissing}
           photoError={photoError}
           offers={offers}
           contactUnavailable={contactSection === undefined}
@@ -2409,6 +2587,7 @@ export function Variants({
             // somewhere `clearSession` cannot reach, so they are cleared here as well.
             void clearPhotos();
             void clearFontFiles();
+            void clearFiles();
             onRestart();
           }}
           className="ui-interactive"

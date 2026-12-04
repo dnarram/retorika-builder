@@ -5,6 +5,7 @@ import {
   type ContentElement,
   FILL_KEYS,
   FINE_COLUMNS,
+  fileIdOf,
   fineTemplateColumns,
   fineTrack,
   fineTrackSpan,
@@ -15,6 +16,7 @@ import {
   overlaps,
   type Page,
   type Placement,
+  publishedFilePaths,
   type RetorikaDocument,
   ROW_STEP_PX,
   type Section,
@@ -105,6 +107,12 @@ interface Bound {
    * itself, where a title linking to the page it is on would be a link to nowhere new.
    */
   titleLink?: { field: string; href: string };
+  /**
+   * Where each of the document's files is published, by id (ADR 0091, sprint 43 día 6): a link that
+   * says `archivo:<id>` is drawn as `./archivos/<name>.pdf`, the path the publisher writes the bytes
+   * to — read once per page, like `entryPages`, from the one function both of them call.
+   */
+  filePaths: ReadonlyMap<string, string>;
 }
 
 /**
@@ -207,6 +215,17 @@ function listNode(
  * throws rather than rendering an empty box, because the empty box gets published». `checkInvariants`
  * refuses both documents, so reaching either throw means something got past the parser.
  */
+/**
+ * **A file of the site, as the page links to it** (ADR 0091): `archivo:<id>` becomes the relative path
+ * its bytes are published at, which works from `file://` and on any host. An id the document does not
+ * list is left as written — dead, and the download refuses it before anything is built.
+ */
+function fileLink(href: string, bound: Bound): string {
+  const id = fileIdOf(href);
+  const path = id === undefined ? undefined : bound.filePaths.get(id);
+  return path === undefined ? href : `./${path}`;
+}
+
 function boundValue(el: ContentElement, bound: Bound): ContentElement["value"] {
   const field = el.binding?.field;
   if (field === undefined) return el.value;
@@ -344,7 +363,7 @@ function elementNode(
         "a",
         {
           ...base,
-          href: safeUrl(value.href),
+          href: safeUrl(fileLink(value.href, bound)),
           ...(el.role === "button" ? { role: "button" } : {}),
           // **A new tab, and the visitor told** (ADR 0089, sprint 42 día 6): `noopener` so the page
           // opened cannot reach back into this one, and the words said to whoever cannot see the
@@ -714,7 +733,12 @@ export function buildTree(doc: RetorikaDocument, options: ResolvedRenderOptions)
     if (candidate.binding)
       entryPages.set(candidate.binding.collectionId, candidate.binding.titleField);
   }
-  const bound: Bound = { collections: doc.collections, entryPages, ...(entry ? { entry } : {}) };
+  const bound: Bound = {
+    collections: doc.collections,
+    entryPages,
+    filePaths: publishedFilePaths(doc),
+    ...(entry ? { entry } : {}),
+  };
 
   // Which section(s) get the h1 — `headings.ts`, which `menu.ts` now reads too, so the section
   // that is the top of the page cannot be an h1 here and an anchor there.

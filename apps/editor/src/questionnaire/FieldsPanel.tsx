@@ -6,8 +6,10 @@ import {
   destinationKind,
   destinationText,
   type ElementAddress,
+  fileIdOf,
   type MarkRun,
   marksAfterTrim,
+  type SiteFile,
   type SlotAddress,
   type SlotFill,
   shiftMarks,
@@ -71,6 +73,11 @@ export interface FieldsPanelProps {
   /** The element whose «A dónde lleva» box takes the keyboard on open — the download gate's
    * «Ir a «Campos»» (sprint 42 día 1). `null` or absent: the panel itself, as always. */
   focusDestinationOf?: string | null | undefined;
+  /** The site's files (ADR 0091), to say which PDF a link leads to. */
+  files?: readonly SiteFile[];
+  /** A PDF picked for a link: kept, attached and pointed at in one step. Absent: the option is not
+   * offered, as on a surface that cannot keep bytes. */
+  onAttachFile?: ((fill: SlotFill, file: File) => Promise<boolean>) | undefined;
 }
 
 /** What a row's two boxes become in the document. A link keeps both halves together: changing a
@@ -90,6 +97,8 @@ export function FieldsPanel({
   onOpenMenuFor,
   footer,
   focusDestinationOf = null,
+  files = [],
+  onAttachFile,
 }: FieldsPanelProps) {
   const headingId = useId();
 
@@ -132,6 +141,28 @@ export function FieldsPanel({
       value: fieldValueFor(row, text.trim(), href.trim(), target),
       slotOrder: row.item ? itemSlotOrder : slotOrder,
     });
+  }
+
+  /**
+   * **A PDF picked for this link** (ADR 0091): the same fill a destination typed here writes, handed to
+   * `onAttachFile` with the file, which points it at `archivo:<id>` once the bytes are kept. A link with
+   * no words yet takes the file's name without `.pdf`, so the button the visitor sees says what it opens.
+   */
+  function attach(row: FieldRow, file: File): void {
+    if (!onAttachFile) return;
+    const words = row.text.trim() !== "" ? row.text.trim() : file.name.replace(/\.pdf$/i, "");
+    void onAttachFile(
+      {
+        sectionId,
+        slot: row.slot,
+        occurrence: row.occurrence,
+        ...(row.item ? { item: row.item } : {}),
+        role: row.role,
+        value: { kind: "link", text: words, href: "" },
+        slotOrder: row.item ? itemSlotOrder : slotOrder,
+      },
+      file,
+    );
   }
 
   /**
@@ -243,6 +274,8 @@ export function FieldsPanel({
           row={row}
           onCommit={commit}
           focusDestination={focusDestinationOf}
+          files={files}
+          {...(onAttachFile ? { onAttach: attach } : {})}
         />
       ))}
 
@@ -264,6 +297,8 @@ export function FieldsPanel({
               row={row}
               onCommit={commit}
               focusDestination={focusDestinationOf}
+              files={files}
+              {...(onAttachFile ? { onAttach: attach } : {})}
             />
           ))}
         </div>
@@ -289,23 +324,35 @@ export function FieldsPanel({
  * not carry `inputType`, and `inputType` is the whole table.
  */
 /** The five «Lleva a» offers, in the order the select lists them (ADR 0089). */
-const DESTINATION_KINDS = ["phone", "whatsapp", "sms", "email", "external"] as const;
+const DESTINATION_KINDS = ["phone", "whatsapp", "sms", "email", "external", "file"] as const;
 
 /** What the destination box shows for an href under the option chosen. */
 function boxText(href: string, under: DestinationKind): string {
+  if (under === "file") return "";
   return under === "other" ? href : destinationKind(href) === under ? destinationText(href) : "";
 }
 
 /** The href the box's words make under an option; the free box's words as typed. */
 function hrefFrom(typed: string, under: DestinationKind): string {
-  return under === "other" ? typed : composeDestination(under, typed);
+  return under === "other" || under === "file" ? typed : composeDestination(under, typed);
+}
+
+/** A file's size as the row says it: «1,2 MB», «300 KB». */
+function sizeText(bytes: number): string {
+  return bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
 function FieldRowInputs({
   row,
   onCommit,
   focusDestination = null,
+  files = [],
+  onAttach,
 }: {
+  files?: readonly SiteFile[];
+  onAttach?: (row: FieldRow, file: File) => void;
   row: FieldRow;
   onCommit: (
     row: FieldRow,
@@ -502,7 +549,7 @@ function FieldRowInputs({
             }}
             className="h-9 w-full rounded-lg border border-ui-border bg-white px-2 text-[13px] phone:text-base text-ui-ink"
           >
-            {DESTINATION_KINDS.map((option) => (
+            {DESTINATION_KINDS.filter((option) => option !== "file" || onAttach).map((option) => (
               <option key={option} value={option}>
                 {es[`editor.fields.kind.${option}`]}
               </option>
@@ -511,33 +558,74 @@ function FieldRowInputs({
               <option value="other">{es["editor.fields.kind.other"]}</option>
             ) : null}
           </select>
-          <label htmlFor={hrefId} className="mt-1 text-[12px] text-ui-muted">
-            {kind === "other" ? es["editor.fields.destination"] : es[`editor.fields.box.${kind}`]}
-          </label>
-          <input
-            id={hrefId}
-            ref={hrefBox}
-            type={
-              kind === "email"
-                ? "email"
-                : kind === "external"
-                  ? "url"
-                  : kind === "other"
-                    ? "text"
-                    : "tel"
-            }
-            defaultValue={boxText(row.href ?? "", kind)}
-            placeholder={
-              kind === "other"
-                ? es["editor.fields.destinationHint"]
-                : es[`editor.fields.hint.${kind}`]
-            }
-            onBlur={(event) => commitHref(hrefFrom(event.target.value, kind))}
-            className={`h-9 w-full rounded-lg border bg-white px-2.5 text-[13px] phone:text-base text-ui-ink ${
-              row.dead ? "border-[#DC2626]" : "border-ui-border"
-            }`}
-          />
-          {kind === "external" ? (
+          {kind === "file" ? (
+            /*
+             * **«Un fichero (PDF)»** (ADR 0091, sprint 43 día 6): which PDF the link leads to, by the
+             * owner's own name and its size, and a real file input to pick or change it — a label
+             * around it, so the press opens the picker and the keyboard reaches it.
+             */
+            (() => {
+              const id = fileIdOf(row.href ?? "");
+              const current = files.find((file) => file.id === id);
+              return (
+                <>
+                  {current ? (
+                    <p className="m-0 mt-1 truncate text-[13px] text-ui-ink">
+                      {es["editor.fields.file.current"]
+                        .replace("{name}", current.name)
+                        .replace("{size}", sizeText(current.bytes))}
+                    </p>
+                  ) : null}
+                  <label className="ui-interactive mt-1 flex h-9 w-fit cursor-pointer items-center rounded-lg border border-ui-border bg-white px-3 text-[13px] font-medium text-ui-ink focus-within:outline-2 focus-within:outline-ui-brand">
+                    {current ? es["editor.fields.file.change"] : es["editor.fields.file.pick"]}
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      className="sr-only"
+                      onChange={(event) => {
+                        const picked = event.target.files?.[0];
+                        if (picked) onAttach?.(row, picked);
+                        event.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <Note>{es["editor.fields.file.hint"]}</Note>
+                </>
+              );
+            })()
+          ) : (
+            <>
+              <label htmlFor={hrefId} className="mt-1 text-[12px] text-ui-muted">
+                {kind === "other"
+                  ? es["editor.fields.destination"]
+                  : es[`editor.fields.box.${kind}`]}
+              </label>
+              <input
+                id={hrefId}
+                ref={hrefBox}
+                type={
+                  kind === "email"
+                    ? "email"
+                    : kind === "external"
+                      ? "url"
+                      : kind === "other"
+                        ? "text"
+                        : "tel"
+                }
+                defaultValue={boxText(row.href ?? "", kind)}
+                placeholder={
+                  kind === "other"
+                    ? es["editor.fields.destinationHint"]
+                    : es[`editor.fields.hint.${kind}`]
+                }
+                onBlur={(event) => commitHref(hrefFrom(event.target.value, kind))}
+                className={`h-9 w-full rounded-lg border bg-white px-2.5 text-[13px] phone:text-base text-ui-ink ${
+                  row.dead ? "border-[#DC2626]" : "border-ui-border"
+                }`}
+              />
+            </>
+          )}
+          {kind === "external" || (kind === "file" && fileIdOf(row.href ?? "") !== undefined) ? (
             <label htmlFor={tabId} className="flex items-center gap-2 text-[12px] text-ui-ink">
               <input
                 id={tabId}

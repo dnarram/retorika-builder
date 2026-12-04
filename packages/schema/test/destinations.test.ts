@@ -663,7 +663,7 @@ describe("the five destinations of «Campos» (sprint 42 día 6, ADR 0089)", () 
     expect(composeDestination("external", "no es nada")).toBe("no es nada");
     for (const href of ["tel:612345678", "sms:+34612345678", "mailto:hola@ejemplo.es"]) {
       const kind = destinationKind(href);
-      if (kind === "other") throw new Error(href);
+      if (kind === "other" || kind === "file") throw new Error(href);
       expect(composeDestination(kind, destinationText(href)), href).toBe(href);
     }
   });

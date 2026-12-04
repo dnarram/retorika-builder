@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { inflateRawSync, inflateSync } from "node:zlib";
 import AxeBuilder from "@axe-core/playwright";
 import {
@@ -16681,8 +16682,17 @@ describe("nada sobresale en un móvil", () => {
         title: "Falta el archivo de tu fuente",
         doc: () => corpus("letra-propia"),
       },
+      // Two buttons lead to PDFs this browser holds none of (sprint 43 día 6, ADR 0091): the block,
+      // third, after the fonts and before the dead buttons.
+      {
+        kind: "filesMissing",
+        title: "Falta un PDF al que lleva un botón",
+        // As written: `corpus` points every link at its own section, which would leave a new tab on a
+        // `#` link — a document the schema refuses — and no button leading to a file.
+        doc: () => asWritten("archivo-adjunto"),
+      },
       // The cover's button to `#reservas`, a section the fixture never had (sprint 42 día 1): the
-      // block, third, before the count of photographs it also carries.
+      // block, fourth, before the count of photographs it also carries.
       {
         kind: "deadDestinations",
         title: "Hay botones que no llevan a ningún sitio",
@@ -36476,4 +36486,162 @@ describe("sprint 43 día 4 — el relleno en la barra, la pestaña a 1024 y el a
       await context.close();
     }
   }, 180_000);
+});
+
+/**
+ * **Sprint 43 día 6 — un botón lleva a un PDF de la web** (ADR 0091). In «Campos», «Un fichero (PDF)»
+ * and a PDF picked: the button leads to `./archivos/<name>.pdf` in a new tab, the ZIP carries the file,
+ * and opened from disk the button opens it. A PNG renamed `.pdf` is refused in words. And with the bytes
+ * gone from the browser, the download names the file and offers to pick it again or to hide the button.
+ */
+describe("sprint 43 día 6 — un botón lleva a un PDF de la web", () => {
+  const PDF = readFileSync(
+    fileURLToPath(new URL("../../../fixtures/files/archivo-3f9a7c21.pdf", import.meta.url)),
+  );
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const carta = { name: "Carta de otoño.pdf", mimeType: "application/pdf", buffer: PDF };
+
+  async function openCoverFields(frame: FrameLocator) {
+    await frame.locator('[data-section="sec-cover"]').click();
+    await frame.getByRole("button", { name: "Campos de esta sección" }).click();
+  }
+
+  async function downloadZip(page: Page, dir: string): Promise<Uint8Array> {
+    await page.getByRole("button", { name: "Descargar" }).click();
+    const downloadAnyway = page.getByRole("button", { name: "Descargar igualmente" });
+    await downloadAnyway.waitFor();
+    const [download] = await Promise.all([page.waitForEvent("download"), downloadAnyway.click()]);
+    const zipPath = join(dir, download.suggestedFilename());
+    await download.saveAs(zipPath);
+    return new Uint8Array(readFileSync(zipPath));
+  }
+
+  it("«Un fichero (PDF)»: el botón lleva al PDF en una pestaña nueva, el ZIP lo lleva y desde disco se abre; un PNG renombrado se rechaza", async () => {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      acceptDownloads: true,
+    });
+    const page = await context.newPage();
+    const dir = mkdtempSync(join(tmpdir(), "retorika-pdf-"));
+    try {
+      await intoTheCanvas(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      const reservar = frame.locator('[data-section="sec-cover"] [data-slot="primaryAction"]');
+      await openCoverFields(frame);
+      await page.getByLabel("Lleva a").first().selectOption("file");
+
+      // A PNG renamed .pdf: refused in words, and the button does not change.
+      const before = await reservar.getAttribute("href");
+      await page
+        .getByLabel("Elegir un PDF")
+        .first()
+        .setInputFiles({ name: "carta.pdf", mimeType: "application/pdf", buffer: PNG });
+      await expect(page.getByTestId("help-line-live")).toContainText("no es un PDF");
+      expect(await reservar.getAttribute("href")).toBe(before);
+
+      // The PDF: one step, the button leads to its published path in a new tab, the row names it.
+      await afterTheEdit(page, () => page.getByLabel("Elegir un PDF").first().setInputFiles(carta));
+      await expect(reservar).toHaveAttribute("href", "./archivos/carta-de-otono.pdf");
+      await expect(reservar).toHaveAttribute("target", "_blank");
+      await expect(page.getByText(/Carta de otoño\.pdf · \d+ KB/)).toBeVisible();
+      await expect(page.getByLabel("Abrir en una pestaña nueva").first()).toBeChecked();
+      await page.getByRole("button", { name: "Cerrar los campos" }).click();
+
+      // The ZIP carries the file, byte for byte, and the page links to it there.
+      const zip = await downloadZip(page, dir);
+      expect(listZipEntries(zip)).toContain("archivos/carta-de-otono.pdf");
+      expect(extractFileBytes(zip, "archivos/carta-de-otono.pdf")).toEqual(new Uint8Array(PDF));
+      const index = new TextDecoder().decode(extractFileBytes(zip, "index.html"));
+      expect(index).toContain('href="./archivos/carta-de-otono.pdf"');
+      expect(index).not.toContain("archivo:");
+
+      // From disk: the button opens another tab, the site stays, and the file is where the link
+      // points. (Headless Chromium has no PDF viewer — it hands a PDF to the download machinery — so
+      // the new tab carries no URL to read; what is asserted is the tab and the file on disk.)
+      const site = join(dir, "site");
+      mkdirSync(site);
+      extractAll(zip, site);
+      expect(readFileSync(join(site, "archivos", "carta-de-otono.pdf"))).toEqual(PDF);
+      const disk = await context.newPage();
+      await disk.goto(`file://${join(site, "index.html")}`);
+      const [opened] = await Promise.all([
+        context.waitForEvent("page"),
+        disk.locator('a[href="./archivos/carta-de-otono.pdf"]').first().click(),
+      ]);
+      expect(opened).not.toBe(disk);
+      expect(disk.url()).toMatch(/index\.html$/);
+    } finally {
+      await context.close();
+    }
+  }, 240_000);
+
+  it("sin los bytes en el navegador, la descarga nombra el PDF: «Elegir el fichero» lo devuelve y «Quitar el enlace» oculta el botón", async () => {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      acceptDownloads: true,
+    });
+    const page = await context.newPage();
+    const dir = mkdtempSync(join(tmpdir(), "retorika-pdf-gone-"));
+    const forget = async () => {
+      await page.waitForFunction(() => {
+        const stored = JSON.parse(localStorage.getItem("retorika.session.v1") ?? "{}");
+        return (stored.documents?.[stored.openIndex ?? 0]?.files ?? []).length === 1;
+      });
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            const request = indexedDB.deleteDatabase("retorika.files");
+            request.onsuccess = () => resolve();
+            request.onerror = () => resolve();
+            request.onblocked = () => resolve();
+          }),
+      );
+      await page.reload({ waitUntil: "networkidle" });
+      await sceneOver(page);
+    };
+    try {
+      await intoTheCanvas(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      const reservar = frame.locator('[data-section="sec-cover"] [data-slot="primaryAction"]');
+      await openCoverFields(frame);
+      await page.getByLabel("Lleva a").first().selectOption("file");
+      await afterTheEdit(page, () => page.getByLabel("Elegir un PDF").first().setInputFiles(carta));
+      await page.getByRole("button", { name: "Cerrar los campos" }).click();
+
+      // 1. Gone, then picked again from the dialog: the download goes on.
+      await forget();
+      await page.getByRole("button", { name: "Descargar" }).click();
+      const dialog = page.getByRole("alertdialog", { name: "Falta un PDF al que lleva un botón" });
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toContainText("«Carta de otoño.pdf»");
+      await expect(dialog.getByRole("button", { name: "Descargar igualmente" })).toHaveCount(0);
+      await dialog.getByLabel("Elegir otra vez «Carta de otoño.pdf»").setInputFiles(carta);
+      const downloadAnyway = page.getByRole("button", { name: "Descargar igualmente" });
+      await downloadAnyway.waitFor();
+      const [download] = await Promise.all([page.waitForEvent("download"), downloadAnyway.click()]);
+      const zipPath = join(dir, download.suggestedFilename());
+      await download.saveAs(zipPath);
+      expect(listZipEntries(new Uint8Array(readFileSync(zipPath)))).toContain(
+        "archivos/carta-de-otono.pdf",
+      );
+
+      // 2. Gone again, and «Quitar el enlace»: the button hides, one step.
+      await forget();
+      await page.getByRole("button", { name: "Descargar" }).click();
+      await expect(dialog).toBeVisible();
+      await afterTheEdit(page, () =>
+        dialog
+          .getByRole("button", { name: "Quitar los botones que llevan a «Carta de otoño.pdf»" })
+          .click(),
+      );
+      await expect(dialog).toHaveCount(0);
+      await expect(reservar).toHaveCount(0);
+      await afterTheEdit(page, () =>
+        page.getByRole("button", { name: "Deshacer", exact: true }).click(),
+      );
+      await expect(reservar).toHaveCount(1);
+    } finally {
+      await context.close();
+    }
+  }, 300_000);
 });

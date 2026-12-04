@@ -1,3 +1,5 @@
+import { MAX_FILE_BYTES as CAP } from "@retorika/schema";
+
 /**
  * **What a file a button leads to may be** (sprint 43 día 5; the feature is ADR 0091, día 6). Today a
  * PDF and nothing else — a menu, a price list — because it is the one format every phone and every
@@ -17,10 +19,8 @@
  * (día 6), and the `archivos` bucket carries the same number as its `file_size_limit`:
  * `fileCaps.test.ts` reads the migration and holds the three to one number.
  */
-export const MAX_FILE_BYTES = 5 * 1024 * 1024;
-
 /** How many files one site may carry (answer 6a): three menus is a restaurant; a fourth is a library. */
-export const MAX_FILES = 3;
+export { MAX_FILE_BYTES, MAX_FILES } from "@retorika/schema";
 
 /** The one type a stored file is given, read from its bytes. */
 export const FILE_MEDIA_TYPE = "application/pdf";
@@ -53,10 +53,7 @@ export function storedFileType(file: string): string {
   return FILE_MEDIA_TYPE;
 }
 
-/** The stored name for a file id. */
-export function storedFileName(id: string): string {
-  return `archivo-${id}.pdf`;
-}
+export { publishedFileName, storedFileName } from "@retorika/schema";
 
 /** Eight lower-case hex digits no file of this site already has. */
 export function mintFileId(taken: readonly string[]): string {
@@ -67,38 +64,14 @@ export function mintFileId(taken: readonly string[]): string {
   }
 }
 
-/** The longest a published name may be, before `.pdf`. */
-const MAX_NAME = 80;
-
-/**
- * **The name a file takes in the downloaded site**, from the one the owner gave it: «Carta de
- * otoño.pdf» → `carta-de-otono.pdf`. Accents become their letter, everything outside `a-z0-9` a hyphen,
- * runs collapse, ends are trimmed, at most 80 characters; nothing left is `archivo`. **Unique among
- * `taken`**: a second «carta» is `carta-2.pdf`. Pure, so the ZIP and the editor's preview agree on it.
- */
-export function publishedFileName(name: string, taken: readonly string[]): string {
-  const base =
-    name
-      .replace(/\.pdf$/i, "")
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, MAX_NAME)
-      .replace(/-+$/g, "") || "archivo";
-  let candidate = `${base}.pdf`;
-  for (let n = 2; taken.includes(candidate); n += 1) candidate = `${base}-${n}.pdf`;
-  return candidate;
-}
-
 /**
  * **Why a file the owner picked is refused, or `null`** — read in this order: the size first, from
  * `File.size`, before a byte is read; then the five bytes. The caller reads only the first five bytes
  * for the second check, so a 2 GB file is refused without being opened.
  */
 export function fileRefusal(size: number, head: Uint8Array): "tooLarge" | "notPdf" | null {
-  if (size > MAX_FILE_BYTES) return "tooLarge";
+  // The schema's number, the same the bucket and the route enforce.
+  if (size > CAP) return "tooLarge";
   if (!sniffPdf(head)) return "notPdf";
   return null;
 }

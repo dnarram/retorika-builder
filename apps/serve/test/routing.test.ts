@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { buildSite, ownFontKeysFor, readFontBundle } from "@retorika/publisher";
-import { imageSourcesOf, parseDocument } from "@retorika/schema";
+import { imageSourcesOf, parseDocument, storedFileName } from "@retorika/schema";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { objectKeyFor, siteIdFromHost } from "../src/routing.ts";
@@ -177,11 +177,19 @@ describe("the publisher -> serve contract", () => {
       for (const key of ownFontKeysFor(document)) {
         fonts.set(key, new Uint8Array(readFileSync(join(fixtures, "fonts", basename(key)))));
       }
+      // The PDFs a button leads to (ADR 0091), from `fixtures/files/`, as `fixtures/fonts/` serves the fonts.
+      const files = new Map(
+        (document.files ?? []).map((file) => [
+          storedFileName(file.id),
+          new Uint8Array(readFileSync(join(fixtures, "files", storedFileName(file.id)))),
+        ]),
+      );
       const bundle = buildSite(document, {
         siteId: "x",
         baseUrl: "https://x.example.com",
         assets,
         fonts,
+        files,
       });
 
       // If publisher ever writes a path serve would refuse, a published file becomes a

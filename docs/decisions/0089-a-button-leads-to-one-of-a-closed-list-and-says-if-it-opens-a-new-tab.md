@@ -72,3 +72,12 @@ a secondary link chosen as «WhatsApp» with «612 345 678» writes `https://wa.
 carries both, the tab with its words; reopened, «Campos» shows «WhatsApp» with «+34612345678» and the box
 ticked. **Sabotaged:** `target` without `rel` (three red); without the words (two red); the rule taken
 out of the schema (red at `#sec`).
+
+## Note — the file arrives, and the new tab gains a scheme (4 December 2026, sprint 43 día 6, ADR 0091)
+
+The kind this ADR moved to sprint 43 is here: «Un fichero (PDF)», `href: "archivo:<id>"`, the bytes in the
+ZIP at `archivos/<name>.pdf` ([ADR 0091](0091-a-button-leads-to-a-file-of-the-site-and-the-file-travels-with-it.md)).
+**The new tab is no longer for `http(s)` alone**: `NEW_TAB_HREF` admits `archivo:` too, because a PDF opened
+in the same tab leaves the site with no way back on a phone, and answer 6a makes it the default for a file.
+The words for a screen reader are the same. A file link is not «de fuera»; it is the second kind, after the
+outward link, that may open a tab — and still the only two.

@@ -273,11 +273,12 @@ describe("POST /api/download", () => {
   it("rejects a request whose declared Content-Length is over the cap", async () => {
     // The cap rose from 256 KB to 12 MB when photos started travelling with the document
     // (ADR 0018), and to 22 MB when the owner's own fonts did (sprint 29 día 5: 10 MiB is their
-    // exact worst case). It is still a cap: the header is read before a byte of the body is.
+    // exact worst case), and to 37 MB when the PDFs a button leads to did (sprint 43 día 6: three of
+    // 5 MiB). It is still a cap: the header is read before a byte of the body is.
     const response = await POST(
       new Request("http://localhost/api/download", {
         method: "POST",
-        headers: { "Content-Length": String(22 * 1024 * 1024 + 1) },
+        headers: { "Content-Length": String(37 * 1024 * 1024 + 1) },
         body: JSON.stringify({ document: REAL_DOCUMENT }),
       }),
     );
@@ -937,5 +938,85 @@ describe("POST /api/download — the owner's own fonts (sprint 29 día 5)", () =
     const unnamed = addOwnFont(REAL_DOCUMENT, KARLA_2);
     expect((await post(unnamed, [])).status).toBe(200);
     expect((await post(unnamed, [ALL[0] as Part])).status).toBe(400);
+  });
+});
+
+/**
+ * **A PDF a button leads to** (ADR 0091, sprint 43 día 6): a `file` part per PDF a visible link leads
+ * to, named `archivo-<id>.pdf`, re-sniffed and capped; it ships as `archivos/<name>.pdf` and the page
+ * links to it there. A missing one is named (`missing-file`), because the owner can pick it again.
+ */
+describe("POST /api/download — a PDF a button leads to (sprint 43 día 6)", () => {
+  const PDF = new Uint8Array(
+    readFileSync(
+      fileURLToPath(new URL("../../../fixtures/files/archivo-3f9a7c21.pdf", import.meta.url)),
+    ),
+  );
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+
+  /** The real generated site with its cover button pointed at one file, opening a new tab. */
+  function withFile(): RetorikaDocument {
+    const doc = structuredClone(REAL_DOCUMENT);
+    doc.files = [{ id: "3f9a7c21", name: "Carta de otoño.pdf", bytes: PDF.byteLength }];
+    const cover = doc.pages[0]?.sections.find((section) => section.preset.catalogId === "cover");
+    const cta = cover?.content.find((element) => element.value?.kind === "link");
+    if (cta?.value?.kind !== "link") throw new Error("the generated cover has no button");
+    cta.value = { ...cta.value, href: "archivo:3f9a7c21", target: "blank" };
+    return doc;
+  }
+
+  function withParts(document: RetorikaDocument, files: { name: string; bytes: Uint8Array }[]) {
+    const base = request({ document });
+    return base.formData().then((form) => {
+      for (const file of files) {
+        const buffer = new ArrayBuffer(file.bytes.byteLength);
+        new Uint8Array(buffer).set(file.bytes);
+        form.append("file", new File([buffer], file.name, { type: "application/pdf" }));
+      }
+      return new Request("http://localhost/api/download", { method: "POST", body: form });
+    });
+  }
+
+  it("ships the PDF as archivos/<name>.pdf, and the page links to it there in a new tab", async () => {
+    const response = await POST(
+      await withParts(withFile(), [{ name: "archivo-3f9a7c21.pdf", bytes: PDF }]),
+    );
+    expect(response.status).toBe(200);
+    const zip = new Uint8Array(await response.arrayBuffer());
+    expect(extractBytes(zip, "archivos/carta-de-otono.pdf")).toEqual(PDF);
+    const index = extractFile(zip, "index.html");
+    expect(index).toContain('href="./archivos/carta-de-otono.pdf"');
+    expect(index).toContain('target="_blank"');
+    expect(index).not.toContain("archivo:");
+  });
+
+  it("names a PDF the request did not send, so the editor can say where to pick it again", async () => {
+    const response = await POST(await withParts(withFile(), []));
+    expect(response.status).toBe(400);
+    expect(response.headers.get("X-Retorika-Refusal")).toBe("missing-file");
+  });
+
+  it("refuses a PNG renamed .pdf, a part no visible link names, and one over 5 MiB", async () => {
+    const png = await POST(
+      await withParts(withFile(), [{ name: "archivo-3f9a7c21.pdf", bytes: PNG }]),
+    );
+    expect(png.status).toBe(400);
+    expect(await png.text()).toMatch(/is not a PDF/);
+
+    const stray = await POST(
+      await withParts(withFile(), [
+        { name: "archivo-3f9a7c21.pdf", bytes: PDF },
+        { name: "archivo-0badc0de.pdf", bytes: PDF },
+      ]),
+    );
+    expect(stray.status).toBe(400);
+    expect(await stray.text()).toMatch(/not one a link of the document leads to/);
+
+    const big = new Uint8Array(5 * 1024 * 1024 + 1);
+    big.set(PDF.subarray(0, 5));
+    const heavy = await POST(
+      await withParts(withFile(), [{ name: "archivo-3f9a7c21.pdf", bytes: big }]),
+    );
+    expect(heavy.status).toBe(413);
   });
 });

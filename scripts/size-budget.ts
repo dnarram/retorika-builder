@@ -6,7 +6,12 @@ import { hasSamplePhotos, recordById, sectorsInBank } from "@retorika/photobank"
 import { readSampleBytes } from "@retorika/photobank/server";
 import { buildSite, ownFontKeysFor, readFontBundle } from "@retorika/publisher";
 import { HEADER_SCRIPT, headerDrawn, render, SHIPPABLE_FAMILIES } from "@retorika/renderer";
-import { imageSourcesOf, parseDocument, type RetorikaDocument } from "@retorika/schema";
+import {
+  imageSourcesOf,
+  parseDocument,
+  type RetorikaDocument,
+  storedFileName,
+} from "@retorika/schema";
 
 /**
  * The published-page weight budget of protocol Part 8.5.
@@ -163,12 +168,20 @@ function weigh(
   for (const key of ownFontKeysFor(document)) {
     fonts.set(key, new Uint8Array(readFileSync(join(FIXTURES_DIR, "fonts", basename(key)))));
   }
-  const bundle = buildSite(document, { siteId: "size", assets, fonts });
+  // The PDFs a button leads to (ADR 0091) come from `fixtures/files/`, as the fonts above do.
+  const files = new Map(
+    (document.files ?? []).map((file) => [
+      storedFileName(file.id),
+      new Uint8Array(readFileSync(join(FIXTURES_DIR, "files", storedFileName(file.id)))),
+    ]),
+  );
+  const bundle = buildSite(document, { siteId: "size", assets, fonts, files });
 
   const photoNames = new Set([...photographs].map((src) => basename(src)));
   let bundleBytes = 0;
   let fontBytes = 0;
   let ownFontBytes = 0;
+  let fileBytes = 0;
   let photoBytes = 0;
   // **Every emitted page against the page budget, not only the home page.** Until 13 October 2026
   // only `render(document, "html")` — the first page — was weighed, so a second page, let alone a
@@ -183,6 +196,9 @@ function weigh(
     // (ADR 0056 §7): they are the owner's bytes, like a photograph, and a 400 KB `.ttf` is the
     // owner's to decide on — the editor warns above 300 KB and refuses above 2 MB (día 5).
     if (isOwnFontPath(bundled.path)) ownFontBytes += size;
+    // **And the PDFs a button leads to** (ADR 0091): the owner's bytes too, on their own line and never
+    // against the ceiling — the editor refuses above 5 MB a file.
+    else if (bundled.path.startsWith("archivos/")) fileBytes += size;
     else if (bundled.path.startsWith("fonts/")) fontBytes += size;
     if (bundled.path.startsWith("assets/") && photoNames.has(basename(bundled.path))) {
       photoBytes += size;
@@ -194,7 +210,7 @@ function weigh(
   }
   // **Our bytes no longer include the faces**, which is the whole of the split: they answer to
   // `MAX_FONT_GZIP_BYTES` on their own line, and this number is the part we actually write.
-  const ourBytes = bundleBytes - photoBytes - fontBytes - ownFontBytes;
+  const ourBytes = bundleBytes - photoBytes - fontBytes - ownFontBytes - fileBytes;
   const bundleBudget = MAX_BUNDLE_GZIP_BYTES + PER_PAGE_GZIP_BYTES * Math.max(0, pages - 1);
 
   const over = heaviest.bytes > MAX_GZIP_BYTES;
@@ -206,7 +222,8 @@ function weigh(
   const status = over || overBundle || overFonts || withScript ? "FAIL" : "ok";
   const fontsNote = fontBytes === 0 ? "no fonts" : `${(fontBytes / 1024).toFixed(1)} KB of fonts`;
   const ownNote =
-    ownFontBytes === 0 ? "" : `   ${(ownFontBytes / 1024).toFixed(1)} KB the owner's own font`;
+    (ownFontBytes === 0 ? "" : `   ${(ownFontBytes / 1024).toFixed(1)} KB the owner's own font`) +
+    (fileBytes === 0 ? "" : `   ${(fileBytes / 1024).toFixed(1)} KB the owner's PDFs`);
   const photos =
     photoNames.size === 0
       ? "no photographs"

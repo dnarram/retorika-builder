@@ -2,12 +2,12 @@ import { presetFor } from "@retorika/catalog";
 import catalogEs from "@retorika/catalog/locales/es" with { type: "json" };
 import {
   type ContentValue,
-  EXTERNAL_HREF,
   findSection,
   type ItemAddress,
   type ListItem,
   listDeadDestinations,
   type MarkRun,
+  NEW_TAB_HREF,
   normaliseDestination,
   type PresetSlot,
   type RetorikaDocument,
@@ -446,7 +446,7 @@ export function fieldValueFor(
       kind: "link",
       text,
       href: written,
-      ...(target === "blank" && EXTERNAL_HREF.test(written.trim()) ? { target } : {}),
+      ...(target === "blank" && NEW_TAB_HREF.test(written.trim()) ? { target } : {}),
     };
   }
   if (row.kind === "map") {

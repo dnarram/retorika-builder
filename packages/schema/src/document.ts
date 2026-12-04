@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { backgroundSchema } from "./background.ts";
+import { siteFilesSchema } from "./files.ts";
 import { ownFontsSchema } from "./fonts.ts";
 import { headerSchema, menuLabelSchema } from "./header.ts";
 import { type MarkRun, marksSchema, markTextIssue } from "./marks.ts";
@@ -18,7 +19,7 @@ import {
  * role or a token is additive and bumps the minor; removing or renaming one breaks and
  * bumps the major.
  */
-export const SCHEMA_VERSION = "1.26.0";
+export const SCHEMA_VERSION = "1.27.0";
 
 const idSchema = z.string().min(1).max(128);
 
@@ -77,11 +78,18 @@ function withinText(
  */
 export const EXTERNAL_HREF = /^https?:\/\//i;
 
+/**
+ * **And a file of the site** (ADR 0091, sprint 43 día 6): a PDF opened in the same tab replaces the
+ * site with a document the visitor then has to back out of, so a link to a file may open a new tab too —
+ * the one other destination that may.
+ */
+export const NEW_TAB_HREF = /^(?:https?:\/\/|archivo:)/i;
+
 function newTabOnlyOutward(
   value: { href: string; target?: "blank" | undefined },
   ctx: z.RefinementCtx,
 ): void {
-  if (value.target !== undefined && !EXTERNAL_HREF.test(value.href.trim())) {
+  if (value.target !== undefined && !NEW_TAB_HREF.test(value.href.trim())) {
     ctx.addIssue({
       code: "custom",
       message: `A link opens in a new tab only when it leads outside the site, not to "${value.href}".`,
@@ -526,6 +534,13 @@ export const documentSchema = z.strictObject({
    * file (ADR 0046 §2). A font no stack names is allowed and ships nothing.
    */
   fonts: ownFontsSchema.optional(),
+  /**
+   * **The files the site's buttons lead to** (ADR 0091, schema 1.27.0): at most three PDFs, each a record
+   * — id, the owner's name for it, its size — and never bytes, the way `fonts` is. A link names one by
+   * `archivo:<id>`. Absent on every document before 1.27.0 and on every one whose owner never attached
+   * a file, which is the ordinary state.
+   */
+  files: siteFilesSchema.optional(),
   /**
    * The header the owner shaped (ADR 0057): which menus, how laid out, a brand and one button.
    * Absent on every document written before 1.15.0 and on every one whose owner never opened

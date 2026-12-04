@@ -80,7 +80,8 @@ export interface HelpLineState {
     | "busy"
     | "refused"
     | "refusedDead"
-    | "refusedPhoto";
+    | "refusedPhoto"
+    | "refusedFile";
   photoError: string | null;
   /** The phone's reorder gesture refusing a drop (`rb-ghost-no`). */
   dragRefused: boolean;
@@ -290,6 +291,10 @@ export function liveSays(state: HelpLineState, now: number): HelpLineSays {
   // generic sentence promised a dialog «al volver a pulsar» that no refusal of this kind ever opened.
   if (state.download === "refusedPhoto")
     return { child: "live", text: es["editor.downloadRefused.missingPhoto"], tone: "error" };
+  // A PDF a button leads to that the browser no longer holds (sprint 43 día 6, ADR 0091): named, and
+  // where it is picked again.
+  if (state.download === "refusedFile")
+    return { child: "live", text: es["editor.downloadRefused.missingFile"], tone: "error" };
   if (state.download === "refused")
     return { child: "live", text: es["editor.downloadRefused"], tone: "error" };
   if (state.photoError) return { child: "live", text: state.photoError, tone: "error" };

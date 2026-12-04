@@ -10,7 +10,7 @@ import {
 } from "@retorika/schema";
 import { describe, expect, it } from "vitest";
 import { buildSite } from "../src/index.ts";
-import { fixtureFontBundle } from "./fixtureFonts.ts";
+import { fixtureFileBundle, fixtureFontBundle } from "./fixtureFonts.ts";
 
 const FIXTURES_DIR = join(import.meta.dirname, "..", "..", "..", "fixtures");
 const DOCUMENTS_DIR = join(FIXTURES_DIR, "documents");
@@ -99,6 +99,7 @@ describe("buildSite", () => {
         siteId: name,
         assets: assetsFor(document),
         fonts: await fontsFor(document),
+        files: fixtureFileBundle(document),
       });
       expect(
         bundle.files.map((f) => f.path),
@@ -115,6 +116,7 @@ describe("buildSite", () => {
         baseUrl: "https://example.test",
         assets: assetsFor(document),
         fonts: await fontsFor(document),
+        files: fixtureFileBundle(document),
       });
       for (const file of bundle.files) {
         expect(file.path.startsWith("/"), `${name}: ${file.path}`).toBe(false);
@@ -130,6 +132,7 @@ describe("buildSite", () => {
         siteId: name,
         assets: assetsFor(document),
         fonts: await fontsFor(document),
+        files: fixtureFileBundle(document),
       });
       const paths = new Set(bundle.files.map((f) => f.path));
       for (const ref of render(document, "html").assets) {
@@ -255,6 +258,7 @@ describe("buildSite", () => {
         baseUrl: "https://example.test",
         assets: assetsFor(document),
         fonts: await fontsFor(document),
+        files: fixtureFileBundle(document),
       });
       const serialised = JSON.stringify(bundle.manifest);
       for (const file of bundle.files) {
@@ -277,6 +281,7 @@ describe("buildSite", () => {
         baseUrl: "https://example.test",
         assets: assetsFor(document),
         fonts: await fontsFor(document),
+        files: fixtureFileBundle(document),
       };
       expect(buildSite(document, options), name).toEqual(buildSite(document, options));
     }
@@ -443,6 +448,7 @@ describe("the tags a shared link reads", () => {
         siteId: "x",
         assets: assetsFor(entry.document),
         fonts: await fontsFor(entry.document),
+        files: fixtureFileBundle(entry.document),
       });
       const html = htmlOf(bundle, "index.html");
       expect(html, entry.name).not.toContain("og:image");
@@ -528,6 +534,7 @@ describe("the tab's icon (ADR 0054)", () => {
         siteId: name,
         assets: assetsFor(document),
         fonts: await fontsFor(document),
+        files: fixtureFileBundle(document),
       });
       const icons = bundle.files.filter((file) => file.path === FAVICON_PATH);
       expect(icons, name).toHaveLength(1);

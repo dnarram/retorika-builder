@@ -36,6 +36,7 @@ import {
   imageSourcesOf,
   isHandDesigned,
   type ListItem,
+  linksToFile,
   listEditableFields,
   listLinksTo,
   MARKS,
@@ -55,11 +56,13 @@ import {
   type PresetShape,
   pageLeftEmptyBy,
   pagesToMoveTo,
+  publishedFilePaths,
   type RetorikaDocument,
   type RevertImpact,
   ROW_STEP_PX,
   type Role,
   rangeHasMark,
+  referencedFileIds,
   revertImpact,
   type SlotAddress,
   type SlotFill,
@@ -70,6 +73,7 @@ import {
   setElementStyle,
   setHeader,
   shiftMarks,
+  storedFileName,
   styleFor,
   type TextEdit,
   tokenPx,
@@ -308,6 +312,7 @@ import {
   DeadDestinationsDialog,
   type DeadRow,
   DownloadWarningDialog,
+  FilesMissingDialog,
   FontFilesDialog,
   OverflowDialog,
   PhotosFailedDialog,
@@ -339,7 +344,8 @@ type DownloadState =
   | "busy"
   | "refused"
   | "refusedDead"
-  | "refusedPhoto";
+  | "refusedPhoto"
+  | "refusedFile";
 
 /** One key for a (section, element) pair. A `Map` keyed by an object would compare by identity and
  * never hit, and the two ids together are what makes an address unique — element ids are unique
@@ -688,6 +694,9 @@ function filenameFrom(response: Response, fallback: string): string {
  * button being a destination rather than text, so it is offered only when question 5 gave one,
  * and its absence is explained rather than left as a hole in the list.
  */
+/** No file held: one empty map, so a default does not make a new one each render. */
+const EMPTY_HELD_FILES: ReadonlyMap<string, { url: string; size: number }> = new Map();
+
 export function Editor({
   title,
   document: doc,
@@ -771,6 +780,11 @@ export function Editor({
   onSetMark,
   photoUrls,
   fontFiles,
+  heldFiles = EMPTY_HELD_FILES,
+  onAttachFile,
+  onReplaceFile,
+  onHideLinks,
+  filesMissing = null,
   photoError,
   offers,
   contactUnavailable,
@@ -1026,6 +1040,21 @@ export function Editor({
    * and their size — the preview swaps the URL in (`withFontUrls`), the download reads the bytes
    * back through it, and the gate weighs the size (sprint 29 día 5). */
   fontFiles: ReadonlyMap<string, FontFileHandle>;
+  /**
+   * **The PDFs a button leads to that this browser holds** (ADR 0091, sprint 43 día 6), by stored name
+   * (`archivo-<id>.pdf`), with the object URL of their bytes and their size — the download reads the
+   * bytes back through it and the gate asks which are missing.
+   */
+  heldFiles?: ReadonlyMap<string, { url: string; size: number }>;
+  /** A PDF picked for a link in «Campos»: checked, kept in the browser and attached with the link
+   * pointed at it, in one step. Resolves to whether it was kept. */
+  onAttachFile: (fill: SlotFill, file: File) => Promise<boolean>;
+  /** The same file picked again from the download's dialog: the same id, new bytes. */
+  onReplaceFile: (id: string, file: File) => Promise<boolean>;
+  /** Hides these links in one step (rule 3): «Quitar el enlace» in the download's dialog. */
+  onHideLinks: (links: readonly { sectionId: string; elementId: string }[]) => void;
+  /** How many of this site's PDFs are not in the account, with `null` for «not looked yet». */
+  filesMissing?: number | null;
   photoError: string | null;
   offers: readonly SectionOffer[];
   /** Whether to explain the absence of "Contacto y reservas" from `offers`. */
@@ -1630,6 +1659,35 @@ export function Editor({
    * panel back when the tools return.
    */
   const [toolsHidden, setToolsHidden] = useState(false);
+  /**
+   * **The download goes on once the picked PDF is held** (ADR 0091): judged again only when the new
+   * bytes have reached this component — a `requestDownload` called straight after the pick read the
+   * held files of the render before it and closed the gate on the same file again (found by the día 6
+   * walk). The flag is set once the pick has been kept, which is after the bytes reached `heldFiles`;
+   * the render that carries the flag carries the new bytes too, and resumes once.
+   */
+  const [resumeAfterPick, setResumeAfterPick] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resumes once, on the flag, with this render's held files
+  useEffect(() => {
+    if (!resumeAfterPick) return;
+    setResumeAfterPick(false);
+    void requestDownload(acceptedWarnings);
+  }, [resumeAfterPick]);
+  /** The stored names of the PDFs this browser holds, which is all the gate asks of them. */
+  const heldFileNames = useMemo(() => new Set(heldFiles.keys()), [heldFiles]);
+  /**
+   * The object URL of the PDF a drawn link leads to, read from its published path — what «Abrir» in
+   * the text bar opens (ADR 0091). Through a ref, because the bar is drawn by listeners wired once.
+   */
+  const heldFilesNow = useRef(heldFiles);
+  heldFilesNow.current = heldFiles;
+  function heldPdfFor(drawnHref: string): string | undefined {
+    const doc = docNow.current;
+    for (const [id, path] of publishedFilePaths(doc)) {
+      if (drawnHref === `./${path}`) return heldFilesNow.current.get(storedFileName(id))?.url;
+    }
+    return undefined;
+  }
   /** Escapes typed inside the canvas, counted for the radial fan (sprint 43 día 4, F15). */
   const [frameEscapes, setFrameEscapes] = useState(0);
   const toggleTools = () => setToolsHidden((hidden) => !hidden);
@@ -6385,6 +6443,19 @@ export function Editor({
             goToDestination(iframeDoc, target);
           });
           wrapper.appendChild(go);
+        } else if (heldPdfFor(href) !== undefined) {
+          // **A PDF of the site** (ADR 0091): «Abrir» opens the bytes this browser holds, in a new
+          // tab — the drawn `./archivos/…` resolves against the editor in this frame and would 404.
+          const open = chrome(iframeDoc, "button");
+          open.type = "button";
+          open.className = "rb-toolbar-step";
+          open.dataset["action"] = "open";
+          open.textContent = es["editor.toolbar.open"];
+          open.addEventListener("click", () => {
+            const url = heldPdfFor(href);
+            if (url) iframeDoc.defaultView?.open(url, "_blank", "noopener");
+          });
+          wrapper.appendChild(open);
         } else if (opensOutside(href)) {
           const open = chrome(iframeDoc, "button");
           open.type = "button";
@@ -11078,6 +11149,16 @@ export function Editor({
           form.append(field, new File([blob], file, { type: blob.type }));
         }
       }
+      // The PDFs a visible button leads to (ADR 0091, sprint 43 día 6): each as a `file` part named
+      // `archivo-<id>.pdf`, the name the route and the publisher key it by. Only the ones the ZIP ships
+      // — the route refuses a part no visible link names.
+      for (const id of referencedFileIds(site)) {
+        const name = storedFileName(id);
+        const handle = heldFiles.get(name);
+        if (!handle) continue;
+        const blob = await (await fetch(handle.url)).blob();
+        form.append("file", new File([blob], name, { type: "application/pdf" }));
+      }
       flushSync(() => setBuildingStage("preparing"));
       const response = await fetch("/api/download", { method: "POST", body: form });
       if (response.status === 429) {
@@ -11095,7 +11176,9 @@ export function Editor({
             ? "refusedDead"
             : refusal === "missing-photo"
               ? "refusedPhoto"
-              : "refused",
+              : refusal === "missing-file"
+                ? "refusedFile"
+                : "refused",
         );
         return;
       }
@@ -11171,6 +11254,7 @@ export function Editor({
       failedSamples,
       fontFiles,
       logoLuminance,
+      heldFileNames,
     );
     if (gate.kind === "ready") {
       void download(site);
@@ -11331,6 +11415,7 @@ export function Editor({
       [],
       fontFiles,
       logoLuminance,
+      heldFileNames,
     );
     setDownloadDialog(gate.kind === "unreadable" || gate.kind === "lowContrast" ? gate : null);
   }
@@ -11427,6 +11512,24 @@ export function Editor({
               fromAccount={fontsFromAccount}
               onDownloadAnyway={() => acceptAndContinue("fonts")}
               onCancel={() => setDownloadDialog(null)}
+            />
+          ) : null}
+          {downloadDialog?.kind === "filesMissing" ? (
+            <FilesMissingDialog
+              files={downloadDialog.files}
+              // Picked again: the same id, so every button that led to it still does; then judged
+              // again, which carries on to the download when nothing else stops it.
+              onPick={(id, file) => {
+                setDownloadDialog(null);
+                void onReplaceFile(id, file).then((ok) => {
+                  if (ok) setResumeAfterPick(true);
+                });
+              }}
+              onUnlink={(id) => {
+                setDownloadDialog(null);
+                onHideLinks(linksToFile(doc, id));
+              }}
+              onClose={() => setDownloadDialog(null)}
             />
           ) : null}
           {downloadDialog?.kind === "deadDestinations" ? (
@@ -11610,6 +11713,7 @@ export function Editor({
       savedWhere={savedWhere}
       photosMissing={photosMissing}
       fontsMissing={fontsMissing}
+      filesMissing={filesMissing}
       onSaveToAccount={onSaveToAccount}
       rail={effectiveRail}
       onRailChange={showRail}
@@ -11668,6 +11772,8 @@ export function Editor({
             itemSlotOrder={itemSlotOrderOf(doc, fieldsFor)}
             onFill={onFillSlot}
             onClear={onClearSlot}
+            files={doc.files ?? []}
+            onAttachFile={onAttachFile}
             // This section as «Menú» lists it — the same object the panel draws its rows from, so
             // the line here and the row there cannot disagree (sprint 39 día 1, ADR 0078).
             menuRow={headerStateFor(doc, pageId).sectionRows.find(

@@ -17,4 +17,6 @@ export interface SiteManifest {
   /** Every font file and licence in the bundle, relative, e.g. "fonts/inter-latin-400-normal.woff2".
    * Empty for a site whose type pair names no face anyone could be missing. */
   fonts: string[];
+  /** Every file a button leads to, e.g. "archivos/carta.pdf" (ADR 0091). Absent when there is none. */
+  files?: string[];
 }

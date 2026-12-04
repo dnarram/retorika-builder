@@ -3,8 +3,11 @@ import {
   imageSourcesOf,
   type OwnFont,
   type Page,
+  publishedFilePaths,
   type RetorikaDocument,
+  referencedFileIds,
   rewriteImageSources,
+  storedFileName,
 } from "@retorika/schema";
 import {
   FONT_SOURCES,
@@ -55,6 +58,15 @@ export interface BuildSiteOptions {
    * Omitted is the same as empty, and a document naming no shippable face needs nothing here.
    */
   fonts?: ReadonlyMap<string, Uint8Array>;
+  /**
+   * **The bytes of the files the site's buttons lead to** (ADR 0091, sprint 43 día 6), keyed by the
+   * name they are stored under — `archivo-<id>.pdf`, never the owner's. A channel of its own, for the
+   * fonts' reason: a file has no `src` for `collectAssets` to find; the renderer writes
+   * `./archivos/<name>.pdf` from the document's `files`, and this writes the bytes there. Only the files
+   * a **visible** link leads to are shipped; one of those that was not handed in is refused, never a
+   * page with a link to nothing.
+   */
+  files?: ReadonlyMap<string, Uint8Array>;
 }
 
 export interface SiteBundle {
@@ -345,6 +357,22 @@ export function buildSite(doc: RetorikaDocument, options: BuildSiteOptions): Sit
     }
   }
 
+  // The files a visible link leads to (ADR 0091), at the path the renderer wrote — `publishedFilePaths`,
+  // the one function both read. Sorted by path, so the bundle is the same bytes every time (INV_5).
+  const paths = publishedFilePaths(doc);
+  const siteFiles: SiteFile[] = referencedFileIds(doc)
+    .flatMap((id) => {
+      const path = paths.get(id);
+      if (path === undefined) return [];
+      const contents = options.files?.get(storedFileName(id));
+      if (contents === undefined) {
+        throw new Error(`buildSite: missing the bytes of the file "${storedFileName(id)}"`);
+      }
+      assertSafePath(path);
+      return [{ path, contents, contentType: "application/pdf" }];
+    })
+    .sort((a, b) => a.path.localeCompare(b.path));
+
   const manifest: SiteManifest = {
     siteId: options.siteId,
     schemaVersion: doc.schemaVersion,
@@ -352,12 +380,14 @@ export function buildSite(doc: RetorikaDocument, options: BuildSiteOptions): Sit
     pages: pages.map(({ slug, path, title }) => ({ slug, path, title })),
     assets: [...assetFiles.keys()].sort(),
     fonts: fontBundleFiles.map((file) => file.path).sort(),
+    ...(siteFiles.length > 0 ? { files: siteFiles.map((file) => file.path) } : {}),
   };
 
   const files: SiteFile[] = [
     ...pageFiles,
     ...assetFiles.values(),
     ...fontBundleFiles,
+    ...siteFiles,
     /**
      * The tab's icon (ADR 0054), one file for every page: each page links it by the same name,
      * and every page sits at the root beside it, so the relative link holds for all of them —

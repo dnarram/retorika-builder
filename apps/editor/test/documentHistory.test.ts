@@ -829,6 +829,48 @@ describe("hideLinks — «Quitar esos enlaces» after a delete (sprint 42 día 5
   });
 });
 
+/**
+ * **A PDF attached to a button** (ADR 0091, sprint 43 día 6): the file's record and the link pointed at
+ * it in **one** step, so one «Deshacer» takes back both and no state exists where a button names a file
+ * the document does not list.
+ */
+describe("attachFile — a PDF a button leads to (sprint 43 día 6)", () => {
+  it("adds the file and points the button at it in one step; one «Deshacer» takes back both", () => {
+    const state = start();
+    const doc = state[0]?.present.document;
+    const cover = doc?.pages[0]?.sections.find((s) => s.id === "sec-cover");
+    const button = cover?.content.find((el) => el.slot === "primaryAction");
+    if (button?.value?.kind !== "link") throw new Error("the cover has no button");
+    const attached = run(state, {
+      type: "attachFile",
+      variant: 0,
+      file: { id: "3f9a7c21", name: "carta.pdf", bytes: 1200 },
+      fill: {
+        sectionId: "sec-cover",
+        slot: "primaryAction",
+        occurrence: 0,
+        role: button.role,
+        value: { ...button.value, href: "archivo:3f9a7c21", target: "blank" },
+        slotOrder: [],
+      },
+    });
+    const after = attached[0]?.present.document;
+    expect(after?.files).toEqual([{ id: "3f9a7c21", name: "carta.pdf", bytes: 1200 }]);
+    const pointed = after?.pages[0]?.sections
+      .find((s) => s.id === "sec-cover")
+      ?.content.find((el) => el.id === button.id);
+    expect(pointed?.value).toMatchObject({ href: "archivo:3f9a7c21", target: "blank" });
+    expect(attached[0]?.past).toHaveLength((state[0]?.past.length ?? 0) + 1);
+    const undone = run(attached, { type: "undo", variant: 0 });
+    expect(undone[0]?.present.document.files).toBeUndefined();
+    expect(
+      undone[0]?.present.document.pages[0]?.sections
+        .find((s) => s.id === "sec-cover")
+        ?.content.find((el) => el.id === button.id)?.value,
+    ).toEqual(button.value);
+  });
+});
+
 describe("fixDestinations — «Arreglarlos» in the download gate (sprint 42 día 1)", () => {
   /** Variant 0 with the cover's button pointing where the owner typed it: a phone, no scheme. */
   function withTypedPhone(): Histories {

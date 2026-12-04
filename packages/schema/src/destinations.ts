@@ -1,4 +1,5 @@
 import type { ContentElement, Page, RetorikaDocument } from "./document.ts";
+import { fileIdOf } from "./files.ts";
 import { flattenElements } from "./invariants.ts";
 import { mapHref } from "./map.ts";
 import type { Role } from "./roles.ts";
@@ -93,7 +94,14 @@ export function normaliseDestination(raw: string): string | null {
  * the canvas's bar chooses, or something the schema cannot read. Read from the href alone, so a saved
  * link opens on its own option.
  */
-export type DestinationKind = "phone" | "whatsapp" | "sms" | "email" | "external" | "other";
+export type DestinationKind =
+  | "phone"
+  | "whatsapp"
+  | "sms"
+  | "email"
+  | "external"
+  | "file"
+  | "other";
 
 const WHATSAPP = /^https:\/\/wa\.me\/(\d+)\/?$/i;
 
@@ -103,6 +111,7 @@ export function destinationKind(href: string): DestinationKind {
   if (/^sms:/i.test(text)) return "sms";
   if (/^mailto:/i.test(text)) return "email";
   if (WHATSAPP.test(text)) return "whatsapp";
+  if (/^archivo:/i.test(text)) return "file";
   if (/^https?:\/\//i.test(text)) return "external";
   return "other";
 }
@@ -137,7 +146,10 @@ export function destinationText(href: string): string {
  * or an address reads it as day 1's normaliser does (`tel:`, `mailto:`), so the panel can move the
  * select to what was really written.
  */
-export function composeDestination(kind: Exclude<DestinationKind, "other">, typed: string): string {
+export function composeDestination(
+  kind: Exclude<DestinationKind, "other" | "file">,
+  typed: string,
+): string {
   const text = typed.trim();
   if (text === "") return "";
   const number = text.replace(/[\s().-]/g, "");
@@ -188,6 +200,8 @@ const INTERNAL_PAGE = /^\.\/([^#]+)\.html(?:#(.*))?$/;
 interface Reachable {
   sectionsByPage: ReadonlyMap<string, ReadonlySet<string>>;
   pageBySlug: ReadonlyMap<string, string>;
+  /** The ids of the document's files (ADR 0091): `archivo:<id>` lives only when its file is listed. */
+  files: ReadonlySet<string>;
 }
 
 function reachable(doc: RetorikaDocument): Reachable {
@@ -208,7 +222,7 @@ function reachable(doc: RetorikaDocument): Reachable {
       if (entry.slug !== undefined) pageBySlug.set(entry.slug, page.id);
     }
   }
-  return { sectionsByPage, pageBySlug };
+  return { sectionsByPage, pageBySlug, files: new Set((doc.files ?? []).map((file) => file.id)) };
 }
 
 /**
@@ -242,6 +256,14 @@ function isDead(href: string, pageId: string, links: Reachable): boolean {
 
   if (trimmed.startsWith("#")) {
     return !links.sectionsByPage.get(pageId)?.has(trimmed.slice(1));
+  }
+
+  // **A file of the site** (ADR 0091, sprint 43 día 6): this product's own scheme, alive only when the
+  // document lists the file — one line of the closed list, and it is the closed list's own rule: the
+  // bundle holds a file for it, or it leads nowhere.
+  if (/^archivo:/i.test(trimmed)) {
+    const id = fileIdOf(trimmed);
+    return id === undefined || !links.files.has(id);
   }
 
   const scheme = SCHEME.exec(trimmed);

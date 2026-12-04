@@ -171,3 +171,11 @@ What the paragraph above left to día 6 is done by [ADR 0089](0089-a-button-lead
 for the last. Two things of this ADR's list hold it up: `sms:` and `https://wa.me/…` are schemes with
 something after them, so they live; and **what does not fit an option is kept as typed** precisely so
 that this list — and not a `tel:` prefix stuck on «#nada» — is what judges it.
+
+## Note — a file of the site is alive only if the document lists it (4 December 2026, sprint 43 día 6, ADR 0091)
+
+One line more in the closed list of what is dead: `archivo:<id>` is alive when `doc.files` lists the id and
+dead when it does not, like a section anchor whose section is gone. The download gate's dead-buttons dialog
+therefore names a button that leads to a file the document lost; a file the document lists but this browser
+does not hold is a different block, `filesMissing`, which names the file rather than the button
+([ADR 0091](0091-a-button-leads-to-a-file-of-the-site-and-the-file-travels-with-it.md) §4).
