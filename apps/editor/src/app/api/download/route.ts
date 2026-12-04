@@ -61,8 +61,8 @@ export const runtime = "nodejs";
 //
 // **And the files a button leads to, since sprint 43 día 6** (ADR 0091): three PDFs of 5 MiB at most
 // (`MAX_FILES`, `MAX_FILE_BYTES`), 15 MiB exact. The body is read whole (`formData()`), so this is also
-// the memory one request may take on the server; measured on Render's plan before the day merged, and
-// written in ADR 0091.
+// the memory one request may take on the server: measured on `next start` and written in ADR 0091 §6,
+// with Render's own number to be read there (`scripts/download-memory.mjs`).
 const MAX_BODY_BYTES = (12 + 10 + 15) * 1024 * 1024;
 /** Faces a request may carry: two fonts of two faces. A licence is one per font. */
 const MAX_FONT_PARTS = 4;
