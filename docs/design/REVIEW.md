@@ -12781,3 +12781,41 @@ solo y con `caffeinate -i` (2 045 s): 420 en verde, la de cuentas saltada y una 
 caminata de las puertas cubre todas las clases de diálogo: le faltaba la fila del PDF—. Añadida (con la
 fixture tal como está escrita: el ayudante que apunta cada botón a su sección dejaba una pestaña nueva en un
 `#`, que el esquema rechaza), ese bloque corrió entero en verde a 320, 390 y 1024 con «Estilo».
+
+### Día 7 — la letra exacta de la cabecera baja en el móvil (PR de `fix/la-letra-exacta-de-la-cabecera-en-el-movil`, F12, nota en ADR 0083 **pendiente de tu decisión**)
+
+**Lo que ves.** En «Menú», con las herramientas de diseño, escribe «200» en «Tamaño exacto de «Marca»». Hasta hoy
+la barra del teléfono pasaba a medir 318 px —media pantalla de un iPhone— con el nombre cortado, y en el ordenador
+451 px. Ahora, en el teléfono, el nombre baja al tamaño de los subtítulos y la barra mide lo que mide sin letra
+exacta (113 px con la fila de secciones). Un nombre a 200 px no cabe en ninguna pantalla, así que la barra es la
+del teléfono en todos los anchos. Con 40 px, en el ordenador el nombre se queda en 40 desde donde cabe en una
+línea (1 078 px en esta web) y por debajo es la barra del teléfono; antes, a 900, la barra se partía en dos
+líneas y medía 187 px. Los enlaces y el botón bajan al tamaño del texto en el teléfono. Al escribir un tamaño
+exacto, el panel lo dice en una frase: «En el móvil, la marca no pasa del tamaño de los subtítulos, y los
+enlaces y el botón no pasan del tamaño del texto: así la barra cabe en la pantalla.»
+
+**Esto cambia webs guardadas, y por eso no se fusiona sin tu decisión escrita** (tu ajuste 2). Solo las que
+tienen un tamaño exacto en la cabecera. **En el corpus: ninguna de las 32** (una prueba lo fija; la fixture
+nueva es la 33). **En las cuentas: falta contarlas** con la consulta de solo lectura de la PR, que corres tú o
+autorizas. La nota de la [ADR 0083](../decisions/0083-an-exact-letter-above-the-heading-comes-down-to-it-on-a-phone.md)
+dice qué cambia exactamente, con las medidas de antes y después, y tiene el sitio de tu decisión vacío.
+
+**Cómo está hecho.** El tope de la ADR 0083 llevado a la cabecera: el nombre al subtítulo, los enlaces y el botón
+al tamaño del texto, solo si la letra exacta es mayor; bajo el ancho de teléfono propio de la cabecera, nunca un
+720 fijo; reglas después de las exactas y del mismo peso, sin `!important`. Y las dos estimaciones leen la letra
+exacta: el pliegue mide la línea ancha con la letra que escribiste (antes, 817 para cualquier tamaño en esta web;
+ahora 866 con 20 px, 997 con 32, 1 078 con 40), y la altura de la barra la cuenta. La medición encontró un fallo
+más: la estimación suponía que el botón es siempre más alto que un enlace, y con enlaces de 28 px no lo es; ahora
+cuenta el más alto.
+
+**Pruebas.** Nueva fixture `cabecera-letra-exacta` (`marca-grande` con el nombre a 200 px y los enlaces a 28, el
+tamaño del nombre por defecto) y su golden; **las otras 36 goldens, idénticas**. Renderer: el tope solo con letra
+exacta mayor que el techo, en la consulta del teléfono propia de la web (1 078 con 40 px) o sin consulta cuando la
+barra es del teléfono siempre, después de la regla exacta; el pliegue se mueve con la letra; la altura cuenta la
+letra y su techo. Navegador (Chromium): la fixture a 320, 390, 768 y 1 280 con el nombre a 24 px y la estimación
+igual a la barra; 40 px en una línea desde el pliegue, como la misma web sin letra exacta; 40 px sin logo, donde el
+nombre es lo más alto de la barra; `logo-amarillo` a 4 px. **Caminata «sprint 43 día 7»** en `cabecera-con-marca`
+(el nombre a 16 px, para que solo el tope nuevo pueda bajarlo): 200 → barra del teléfono a 1 280 y 24 px; 40 → 40
+en el lienzo ancho y 24 en «Ver en móvil»; la frase aparece al escribir el tamaño y no antes. **Saboteos**, seis
+rojos: sin el tope (tres unitarias, dos del navegador, la caminata), el pliegue sin la letra (cinco), la altura sin
+el nombre (la unitaria y el caso sin logo), el botón siempre más alto, la frase nunca y la frase siempre.
