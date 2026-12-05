@@ -12819,3 +12819,12 @@ nombre es lo más alto de la barra; `logo-amarillo` a 4 px. **Caminata «sprint 
 en el lienzo ancho y 24 en «Ver en móvil»; la frase aparece al escribir el tamaño y no antes. **Saboteos**, seis
 rojos: sin el tope (tres unitarias, dos del navegador, la caminata), el pliegue sin la letra (cinco), la altura sin
 el nombre (la unitaria y el caso sin logo), el botón siempre más alto, la frase nunca y la frase siempre.
+
+**Lo que corrió.** `pnpm typecheck` y `lint` limpios (85 avisos, los de `main`); `test` 4 936 en verde y **una
+roja que no es de este día**: la exención de la ADR 0035 para las nueve fotos de restaurante, que tú pusiste a
+fallar el 5 de diciembre (#426), falla hoy también en `main`; no la he tocado. `test:invariants` 27,
+`test:golden` 37 (36 idénticas y la nueva), `test:a11y` 2 415, `lighthouse` 27, `size`, `secrets:scope`,
+`schema:guard` sin cambios de forma. **`audit:menus`**: Chromium y Firefox sin un hallazgo; en WebKit, de noche,
+27 combinaciones agotaron el tiempo y una perdió `data-scrolled`; repetidas esas 28 solas por la mañana,
+**en verde en 189 s**. Ninguna lleva letra exacta: era el entorno. **El e2e completo en local, solo y con
+`caffeinate -i` (2 046 s): 422 en verde y la de cuentas saltada.**
