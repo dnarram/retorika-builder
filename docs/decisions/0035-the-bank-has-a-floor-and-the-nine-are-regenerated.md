@@ -205,3 +205,15 @@ What did not change: the floor (1344 × 896), the ceiling (1600), the nine exemp
 `docs/tasks/las-nueve-fotos.md` and the remedy, which is to regenerate. This is the clause «if the date
 moves, it moves because David says so» used a second time, and recorded by development, which does not
 sign: the row in the signing pack is his.
+
+## Amendment — the date moves a third time, to 7 December 2026 (5 December 2026, sprint 43)
+
+**Decided by David on 5 December 2026**, the day the exemption failed again. `bank.test.ts` went red on
+`main` and on every open pull request — first seen on sprint 43 día 7's, #437 — with the nine of
+`restaurante-bar` still at 1024 × 1024 and `restaurante-bar.07` at 866 × 942. He wrote: *«Mueve la fecha de
+las fotos al 7 de diciembre de 2026»*. `FLOOR_EXEMPTION_FAILS_FROM` reads `"2026-12-07"`, so the ADR and the
+code still say one date.
+
+What did not change: the floor, the ceiling, the nine exempt ids, the circuit of
+`docs/tasks/las-nueve-fotos.md` and the remedy, which is to regenerate. Recorded by development, which does
+not sign: the row in the signing pack is his.

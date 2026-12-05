@@ -382,10 +382,11 @@ describe("every approved photograph, against its own record", () => {
   );
 
   /**
-   * **This test is meant to fail on 5 December 2026, and that is the whole point of it** (ADR 0035;
+   * **This test is meant to fail on 7 December 2026, and that is the whole point of it** (ADR 0035;
    * the date was 1 November until David moved it on 23 October 2026 as a reserve, in that ADR's own
-   * amendment, while the nine regenerated photographs were still being produced; and 1 December
-   * until he moved it again on that day, when this test went red with the nine still undersized).
+   * amendment, while the nine regenerated photographs were still being produced; 1 December until
+   * he moved it again on that day, when this test went red with the nine still undersized; and
+   * 5 December until he moved it a third time, on that day, for the same reason).
    *
    * David's decision of 9 October 2026 is that the nine are regenerated at 1600 x 1072; the
    * exemption that lets the undersized ones stay published in the meantime carries a date (eight at
