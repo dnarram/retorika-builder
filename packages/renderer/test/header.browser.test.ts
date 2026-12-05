@@ -1862,8 +1862,11 @@ describe("the fold's estimate is never under the width the bar breaks at (sprint
     { name: "small", header: { look: { size: "small" } } },
   ];
   const sites: [string, RetorikaDocument][] = [
+    // A bar that never fits has no fold to measure: `cabecera-letra-exacta`'s 200 px name (sprint 43
+    // día 7) is the phone's bar at every width, which «the owner's exact letter in the bar» asserts.
     ...loadCorpus()
       .filter((entry) => entry.document.header !== undefined)
+      .filter((entry) => headerWidths(entry.document).phone !== "always")
       .map((entry): [string, RetorikaDocument] => [entry.name, entry.document]),
     ...TYPE_PAIRS.flatMap((pair) =>
       SCALES.flatMap((scale) =>
@@ -2383,6 +2386,138 @@ describe("the cover second under a transparent fixed bar (sprint 42 día 3)", ()
       expect(after.firstTop - before.firstTop).toBe(-400);
     } finally {
       await page.context().close();
+    }
+  });
+});
+
+/**
+ * **The owner's exact letter in the bar** (F12, sprint 43 día 7, note in ADR 0083 with David's decision).
+ * `cabecera-letra-exacta` is `marca-grande` with the name at 200 px exact and the pages' links at 28 px —
+ * the most the «Menú» panel's box admits. **Measured before día 7 changed anything**, in Chromium: the bar
+ * 318 px tall at 320, 390 and 768 with the name drawn at 200 px, and 451 px at 1280, where the estimate
+ * (`--rb-bar-h`) said 113 and 134. Now the bar is the phone's at every width, the name comes down to the
+ * subheading, and the bar is the one the same site draws with no exact letter at all.
+ */
+describe("the owner's exact letter in the bar (F12)", () => {
+  const measure = async (doc: RetorikaDocument, width: number) => {
+    const page = await open(doc, width, 900);
+    try {
+      return await page.evaluate(() => {
+        const header = document.querySelector<HTMLElement>(".rb-header");
+        const main = document.querySelector("main");
+        const brand = document.querySelector<HTMLElement>(".rb-brand-name");
+        if (!header || !main || !brand) throw new Error("no header or brand");
+        const probe = document.createElement("div");
+        probe.style.cssText = "position:absolute;visibility:hidden;height:var(--rb-bar-h)";
+        main.append(probe);
+        const estimate = probe.getBoundingClientRect().height;
+        probe.remove();
+        const words = [
+          ...header.querySelectorAll(
+            ":scope > .rb-brand, :scope > .rb-nav-action, :scope > .rb-nav-wide a",
+          ),
+        ].filter((el) => el.getClientRects().length > 0);
+        const tops = new Set(
+          words.map((el) => {
+            const r = el.getBoundingClientRect();
+            return Math.round((r.top + r.height / 2) / 8);
+          }),
+        );
+        return {
+          bar: header.getBoundingClientRect().height,
+          estimate,
+          brandPx: Number.parseFloat(getComputedStyle(brand).fontSize),
+          strip: header.querySelector<HTMLElement>(".rb-nav-wide")?.checkVisibility() ?? false,
+          lines: tops.size,
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+    } finally {
+      await page.context().close();
+    }
+  };
+  const withBrand = (exact: string | undefined): RetorikaDocument => {
+    const doc = fixture("cabecera-letra-exacta");
+    return parseDocument({
+      ...doc,
+      header: {
+        ...doc.header,
+        style:
+          exact === undefined
+            ? undefined
+            : { brand: { fontSize: { exact, exception: true as const } } },
+      },
+    });
+  };
+
+  it("draws the phone's bar at every width, the name at the subheading, as tall as with no exact letter", async () => {
+    const exact = fixture("cabecera-letra-exacta");
+    const plain = withBrand(undefined);
+    for (const width of [320, 390, 768, 1280]) {
+      const m = await measure(exact, width);
+      const said = `${width}: ${JSON.stringify(m)}`;
+      expect(m.brandPx, said).toBe(24);
+      expect(m.strip, said).toBe(false);
+      expect(m.overflow, said).toBeLessThanOrEqual(0);
+      expect(m.estimate, said).toBeGreaterThanOrEqual(m.bar - 1);
+      expect(m.estimate, said).toBeLessThanOrEqual(m.bar + 4);
+      // At 1280 the plain site draws its wide bar; the same phone bar is what it draws at 390.
+      const same = await measure(plain, Math.min(width, 390));
+      expect(m.bar, said).toBeCloseTo(same.bar, 0);
+    }
+  });
+
+  it("keeps a 40 px name on the wide bar from the fold up, one line, and brings it to the subheading below", async () => {
+    const doc = withBrand("40px");
+    const fold = headerWidths(doc).phone;
+    if (fold === "always") throw new Error("a 40 px name folds this bar at a width");
+    expect(fold).toBe(1078);
+    // From just above the fold the bar is the wide one, drawn as the same site draws it with no exact
+    // letter at that width: the same lines and the same strip — the name's words fit.
+    const wide = await measure(doc, fold + 1);
+    const plain = await measure(withBrand(undefined), fold + 1);
+    const said = `${fold + 1}: ${JSON.stringify(wide)} against ${JSON.stringify(plain)}`;
+    expect(wide.brandPx, said).toBe(40);
+    expect(wide.strip, said).toBe(plain.strip);
+    expect(wide.lines, said).toBe(plain.lines);
+    expect(wide.estimate, said).toBeGreaterThanOrEqual(wide.bar - 1);
+    expect(wide.estimate, said).toBeLessThanOrEqual(wide.bar + 4);
+    for (const width of [fold, 390]) {
+      const phone = await measure(doc, width);
+      const at = `${width}: ${JSON.stringify(phone)}`;
+      expect(phone.brandPx, at).toBe(24);
+      expect(phone.strip, at).toBe(false);
+      expect(phone.estimate, at).toBeGreaterThanOrEqual(phone.bar - 1);
+      expect(phone.estimate, at).toBeLessThanOrEqual(phone.bar + 4);
+    }
+  });
+
+  it("counts a 40 px name in the wide bar's height when no logo is taller than it", async () => {
+    // With the large logo (56 px) the name's 52 px line hides under it; without one the name is the
+    // tallest thing on the line, and an estimate that read the name at its token said 31.
+    const doc = withBrand("40px");
+    const bare = parseDocument({
+      ...doc,
+      header: {
+        ...doc.header,
+        brand: { ...doc.header?.brand, logo: undefined, logoSize: undefined },
+      },
+    });
+    const fold = headerWidths(bare).phone;
+    if (fold === "always") throw new Error("a 40 px name folds this bar at a width");
+    const m = await measure(bare, fold + 1);
+    const said = `${fold + 1}: ${JSON.stringify(m)}`;
+    expect(m.brandPx, said).toBe(40);
+    expect(m.estimate, said).toBeGreaterThanOrEqual(m.bar - 1);
+    expect(m.estimate, said).toBeLessThanOrEqual(m.bar + 4);
+  });
+
+  it("estimates logo-amarillo's bar within 4 px at 390 and 1280", async () => {
+    for (const width of [390, 1280]) {
+      const m = await measure(fixture("logo-amarillo"), width);
+      const said = `${width}: ${JSON.stringify(m)}`;
+      expect(m.estimate, said).toBeGreaterThanOrEqual(m.bar - 1);
+      expect(m.estimate, said).toBeLessThanOrEqual(m.bar + 4);
     }
   });
 });

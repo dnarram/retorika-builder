@@ -22,7 +22,9 @@ if (!styled) throw new Error("the estilo-por-elemento fixture is missing from th
 const large = corpus.find((entry) => entry.name === "letra-exacta-grande");
 if (!large) throw new Error("the letra-exacta-grande fixture is missing from the corpus");
 /** The corpus documents that carry an element's own style on purpose. */
-const STYLED = new Set(["estilo-por-elemento", "letra-exacta-grande"]);
+// `cabecera-letra-exacta` styles the header's own parts (F12, sprint 43 día 7): its rule 6 is the
+// header's, and its phone block is the header's ceiling, asserted in `header.test.ts`.
+const STYLED = new Set(["estilo-por-elemento", "letra-exacta-grande", "cabecera-letra-exacta"]);
 
 /** The rule 6 block only, so a change to the shared stylesheet cannot make these pass or fail. */
 function styleRules(doc: RetorikaDocument): string[] {
@@ -234,7 +236,7 @@ describe("an exact letter above the heading comes down to it on a phone (ADR 008
 
   it("is in no other document of the corpus, so every other site keeps its bytes", () => {
     for (const entry of corpus) {
-      if (entry.name === "letra-exacta-grande") continue;
+      if (entry.name === "letra-exacta-grande" || entry.name === "cabecera-letra-exacta") continue;
       expect(buildCss(entry.document, "html"), entry.name).not.toContain("rule 6 on a phone");
     }
   });

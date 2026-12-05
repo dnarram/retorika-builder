@@ -288,6 +288,60 @@ export function brandSizeToken(settings: HeaderSettings, phone: boolean): string
   return "var(--size-subheading)";
 }
 
+/**
+ * **The owner's exact letter has a ceiling on a phone** (F12, sprint 43 día 7, note in ADR 0083 with
+ * David's decision): the brand's name at the subheading — the largest name a phone's bar draws
+ * (`brandSizeToken`) — and the links and the button at the bar's reading size. The rule of ADR 0083
+ * carried to the header: a letter above the ceiling comes down to it, a letter at or below it is the
+ * owner's to keep. Under the header's own phone width (`headerWidths`), never a fixed 720.
+ */
+const PHONE_LETTER_CEILING: Partial<Record<HeaderPart, "size.subheading" | "size.body">> = {
+  brand: "size.subheading",
+  pagesLinks: "size.body",
+  sectionsLinks: "size.body",
+  action: "size.body",
+};
+
+/** The owner's exact letter for a part, in px — `undefined` where the part has none. */
+function exactLetterPx(doc: RetorikaDocument, part: HeaderPart): number | undefined {
+  const size = doc.header?.style?.[part]?.fontSize;
+  if (size === undefined || !("exact" in size)) return undefined;
+  return size.exact === "0" ? 0 : tokenPx(size.exact);
+}
+
+/** The token a part's exact letter comes down to on a phone, as CSS — `undefined` where it has no
+ * exact letter or the letter is not above the part's ceiling. */
+function phoneLetterCeiling(doc: RetorikaDocument, part: HeaderPart): string | undefined {
+  const ceiling = PHONE_LETTER_CEILING[part];
+  const exact = exactLetterPx(doc, part);
+  if (ceiling === undefined || exact === undefined) return undefined;
+  return exact > tokenPx(doc.theme[ceiling]) ? `var(--${ceiling.replace(".", "-")})` : undefined;
+}
+
+/** The letter a part is drawn at where the owner wrote one, as CSS for an estimate: the exact length,
+ * or its ceiling on a phone. `undefined` where the stylesheet's own letter stands. */
+function ownLetter(doc: RetorikaDocument, part: HeaderPart, phone: boolean): string | undefined {
+  const exact = exactLetterPx(doc, part);
+  if (exact === undefined) return undefined;
+  return (phone ? phoneLetterCeiling(doc, part) : undefined) ?? `${exact}px`;
+}
+
+/** The phone's rules for the parts whose exact letter is above their ceiling, after the exact rules
+ * (`headerStyleCss`) and of the same weight, so order decides — no `!important`. */
+function phoneLetterCeilingCss(doc: RetorikaDocument): string[] {
+  const rules: string[] = [];
+  for (const part of HEADER_PARTS) {
+    const ceiling = phoneLetterCeiling(doc, part);
+    if (ceiling !== undefined) rules.push(`  ${PART_SELECTOR[part]} { font-size: ${ceiling}; }`);
+  }
+  return rules.length === 0
+    ? []
+    : [
+        "  /* rule 6 on a phone: an exact letter above its part's ceiling comes down to it */",
+        ...rules,
+      ];
+}
+
 /** A logo stored without its size (before 1.16.0) is counted this many times as wide as its 40 px. */
 export const UNSIZED_LOGO_ASPECT = 4;
 /** The lane a classic scroll bar takes, which a `@media` width counts and the bar's padding does
@@ -416,8 +470,11 @@ function barLines(doc: RetorikaDocument, settings: HeaderSettings, page: Page): 
     }
     // The name at its own size (ADR 0069): the bar's, scaled by «small», or the token it was given,
     // which «small» does not scale again — as the stylesheet writes it.
+    // **Or the owner's exact letter** (F12): it is written after the name's size and wins over it on a
+    // wide screen, where this line is measured.
     const nameSize =
-      settings.nameSize === "body" ? size : px(`size.${settings.nameSize}` as "size.heading");
+      exactLetterPx(doc, "brand") ??
+      (settings.nameSize === "body" ? size : px(`size.${settings.nameSize}` as "size.heading"));
     if (name) {
       brand += (logo ? px("space.sm") : 0) + labelPx(textOf(name), heading, 700, false, nameSize);
     }
@@ -426,13 +483,30 @@ function barLines(doc: RetorikaDocument, settings: HeaderSettings, page: Page): 
   const button =
     action === undefined
       ? 0
-      : text(textOf(action), heading, 700, settings.uppercase) + 2 * px("space.lg");
+      : labelPx(
+          textOf(action),
+          heading,
+          700,
+          settings.uppercase,
+          exactLetterPx(doc, "action") ?? size,
+        ) +
+        2 * px("space.lg");
   const navWidth = (nav: RenderNode): number => {
     const links = nav.children.filter(
       (c): c is RenderNode => typeof c !== "string" && c.tag === "a",
     );
+    const part = nav.attributes["data-part"];
+    const own =
+      part === "pagesLinks" || part === "sectionsLinks" ? exactLetterPx(doc, part) : undefined;
     return (
-      links.reduce((sum, a) => sum + text(textOf(a), body, 400, settings.uppercase), 0) +
+      links.reduce(
+        (sum, a) =>
+          sum +
+          (own === undefined
+            ? text(textOf(a), body, 400, settings.uppercase)
+            : labelPx(textOf(a), body, 400, settings.uppercase, own)),
+        0,
+      ) +
       Math.max(0, links.length - 1) * navGap
     );
   };
@@ -1505,8 +1579,12 @@ function barEstimate(
   const space = phone ? "var(--space-sm)" : "var(--space-md)";
   const size = settings.size === "small" ? "0.875 * var(--size-body)" : "var(--size-body)";
   const text = `1.3 * ${size}`;
-  const entry = `2 * var(--space-xs) + ${text}`;
-  const button = `2 * var(--space-sm) + ${text}`;
+  // **The owner's exact letters** (F12): the button's and the links' lines are as tall as the letter
+  // drawn in them — the exact one on a wide screen, its ceiling on a phone where it is above it.
+  const actionLetter = ownLetter(doc, "action", phone);
+  const pagesLetter = ownLetter(doc, "pagesLinks", phone);
+  const sectionsLetter = ownLetter(doc, "sectionsLinks", phone);
+  const button = `2 * var(--space-sm) + 1.3 * ${actionLetter ?? size}`;
 
   const pagesShown = settings.pagesShown && pageMenuEntries(doc).length > 0;
   const sectionsShown =
@@ -1521,6 +1599,18 @@ function barEstimate(
   const sectionsInRail =
     railsStand && sectionsSide && (band === "wide" || (band === "between" && !opposite));
   const brandGoes = settings.brandWithPages && pagesInRail;
+  // The strip's entries: as tall as the tallest letter among the menus drawn in it.
+  const stripLetters = [
+    ...(pagesShown && !pagesInRail ? [pagesLetter ?? size] : []),
+    ...(sectionsShown && (settings.sectionsPosition === "bar" || (sectionsSide && !sectionsInRail))
+      ? [sectionsLetter ?? size]
+      : []),
+  ];
+  const entryLetter =
+    stripLetters.length > 1 && (pagesLetter !== undefined || sectionsLetter !== undefined)
+      ? `max(${stripLetters.join(", ")})`
+      : (stripLetters[0] ?? size);
+  const entry = `2 * var(--space-xs) + 1.3 * ${entryLetter}`;
 
   const logo = settings.logo !== undefined && !brandGoes;
   const name = settings.brandName && !brandGoes;
@@ -1528,7 +1618,17 @@ function barEstimate(
   // The brand's own heights (ADR 0069): the logo at its word, and the name at its token where that
   // is not the bar's reading size — at the reading size its line is `text` below, as it always was.
   const logoHeight = logoHeightCss(settings.logoSize, phone);
-  const nameLine = settings.nameSize === "body" ? null : `1.3 * ${brandSizeToken(settings, phone)}`;
+  // The owner's exact name, where there is one (F12): on a wide screen it wins over the name's size;
+  // on a phone it comes down to its ceiling, and the heading-sized name's phone rule, written after
+  // it, draws the subheading whatever the exact letter.
+  const brandLetter =
+    phone && settings.nameSize === "heading" ? undefined : ownLetter(doc, "brand", phone);
+  const nameLine =
+    brandLetter !== undefined
+      ? `1.3 * ${brandLetter}`
+      : settings.nameSize === "body"
+        ? null
+        : `1.3 * ${brandSizeToken(settings, phone)}`;
   // The wide strip is drawn whenever a menu has a copy in it, **even where every copy is hidden**
   // because its rail stands: an empty flex item still takes a line of its own, and its gap, when the
   // brand has the first line to itself (measured: 16 px a stacked bar did not account for).
@@ -1557,7 +1657,19 @@ function barEstimate(
   const foldWord = phone && sectionsShown && settings.sectionsMobile === "fold" ? text : null;
   // The tallest words of the line that is not the brand's: a button is taller than an entry, an
   // entry than a word with no padding.
-  const words = buttonHere ? button : entriesHere ? entry : (menuWord ?? foldWord);
+  // With an exact letter the strip's entries can be taller than the button (28 px links beside a
+  // button at the reading size): the line is the taller of the two. Without one the button always is,
+  // and the expression stays what it was, byte for byte.
+  const lettered =
+    actionLetter !== undefined || pagesLetter !== undefined || sectionsLetter !== undefined;
+  const words =
+    buttonHere && entriesHere && lettered
+      ? `max(${button}, ${entry})`
+      : buttonHere
+        ? button
+        : entriesHere
+          ? entry
+          : (menuWord ?? foldWord);
   const restHere = buttonHere || stripHere || menuWord !== null || foldWord !== null;
 
   // Each line is a logo, if it holds one, against the tallest of its words — `0px` for a line that
@@ -1576,7 +1688,10 @@ function barEstimate(
     ]);
   }
   // A phone's row keeps a little room under its entries for the scrollbar it may draw (below).
-  if (row) lines.push([phone ? `3 * var(--space-xs) + ${text}` : entry]);
+  if (row) {
+    const rowText = `1.3 * ${sectionsLetter ?? size}`;
+    lines.push([phone ? `3 * var(--space-xs) + ${rowText}` : `2 * var(--space-xs) + ${rowText}`]);
+  }
 
   const heights = lines.map((items) =>
     items.length === 1 ? items[0] : `max(${items.join(", ")})`,
@@ -2097,6 +2212,7 @@ export function headerMobileCss(doc: RetorikaDocument): string[] {
       "  html .rb-header[data-layout][data-sticky][data-phone-row][data-bg=transparent] { position: absolute; }",
       "  .rb-header[data-sticky][data-phone-row] ~ main [data-section] { scroll-margin-top: 0; }",
       ...phoneSheet(".rb-nav-narrow"),
+      ...phoneLetterCeilingCss(doc),
     ]),
     "",
   ];

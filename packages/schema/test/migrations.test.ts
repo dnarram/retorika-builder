@@ -1939,9 +1939,10 @@ describe("1.15.0 — the header is the owner's", () => {
       // `logo-amarillo` at 1.20.0 with a bar in its fill (sprint 38 día 1).
       // `fondo-con-motivos` at 1.22.0 with a fixed bar over its motif (sprint 40 día 5).
       // `letra-exacta-grande` (sprint 41 día 1a) and `foto-con-forma` (día 4) carry a header too, and
-      // `capas` (día 7) a fixed bar over a stack.
+      // `capas` (día 7) a fixed bar over a stack. `cabecera-letra-exacta` (sprint 43 día 7) was
+      // written at 1.27.0 from `marca-grande`, with an exact letter in its header.
       expect(
-        ["1.15.0", "1.16.0", "1.17.0", "1.19.0", "1.20.0", "1.22.0", "1.23.0", "1.24.0"],
+        ["1.15.0", "1.16.0", "1.17.0", "1.19.0", "1.20.0", "1.22.0", "1.23.0", "1.24.0", "1.27.0"],
         file,
       ).toContain(raw.schemaVersion);
     }
@@ -2054,10 +2055,11 @@ describe("1.16.0 — the logo keeps its size", () => {
       if (raw.header?.brand?.logo?.width === undefined) continue;
       carrying += 1;
       // `cabecera-con-marca`, moved on to 1.17.0 when its row became a position; and `marca-grande`,
-      // written at 1.19.0 (sprint 35 día 4).
-      expect(["1.16.0", "1.17.0", "1.19.0"], file).toContain(raw.schemaVersion);
+      // written at 1.19.0 (sprint 35 día 4); and `cabecera-letra-exacta`, written from it at 1.27.0
+      // (sprint 43 día 7).
+      expect(["1.16.0", "1.17.0", "1.19.0", "1.27.0"], file).toContain(raw.schemaVersion);
     }
-    expect(carrying).toBe(2);
+    expect(carrying).toBe(3);
   });
 });
 
@@ -2184,11 +2186,12 @@ describe("1.17.0 — each menu has its place", () => {
       expect(raw.header?.sections?.row, `${file} still carries \`row\``).toBeUndefined();
       if (raw.header?.sections?.position === undefined) continue;
       placed += 1;
-      // `cabecera-con-marca`, moved by this `up`; `marca-grande`, written at 1.19.0 with its row.
-      expect(["1.17.0", "1.19.0"], file).toContain(raw.schemaVersion);
+      // `cabecera-con-marca`, moved by this `up`; `marca-grande`, written at 1.19.0 with its row; and
+      // `cabecera-letra-exacta`, written from it at 1.27.0 (sprint 43 día 7).
+      expect(["1.17.0", "1.19.0", "1.27.0"], file).toContain(raw.schemaVersion);
       expect(raw.header.sections.position, file).toBe("row");
     }
-    expect(placed).toBe(2);
+    expect(placed).toBe(3);
   });
 });
 
@@ -2423,10 +2426,14 @@ describe("1.19.0 — the brand has a size and a place", () => {
       if (carries.length === 0) continue;
       // A fixture that carries them was written at 1.19.0 or later, so no `up` ever moved it.
       stamped += 1;
-      expect(raw.schemaVersion, `${file} carries ${carries.join(", ")}`).toBe("1.19.0");
+      // `cabecera-letra-exacta` (sprint 43 día 7) was written from `marca-grande` at 1.27.0.
+      expect(["1.19.0", "1.27.0"], `${file} carries ${carries.join(", ")}`).toContain(
+        raw.schemaVersion,
+      );
     }
-    // `marca-grande` (sprint 35 día 4) is the one that does, and it is there to pin the published bytes.
-    expect(stamped).toBe(1);
+    // `marca-grande` (sprint 35 día 4) is the one that does, and it is there to pin the published bytes;
+    // `cabecera-letra-exacta` (sprint 43 día 7) is the second, written from it.
+    expect(stamped).toBe(2);
   });
 });
 
