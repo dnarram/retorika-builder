@@ -1862,8 +1862,11 @@ describe("the fold's estimate is never under the width the bar breaks at (sprint
     { name: "small", header: { look: { size: "small" } } },
   ];
   const sites: [string, RetorikaDocument][] = [
+    // A bar that never fits has no fold to measure: `cabecera-letra-exacta`'s 200 px name (sprint 43
+    // día 7) is the phone's bar at every width, which «the owner's exact letter in the bar» asserts.
     ...loadCorpus()
       .filter((entry) => entry.document.header !== undefined)
+      .filter((entry) => headerWidths(entry.document).phone !== "always")
       .map((entry): [string, RetorikaDocument] => [entry.name, entry.document]),
     ...TYPE_PAIRS.flatMap((pair) =>
       SCALES.flatMap((scale) =>
