@@ -12782,7 +12782,7 @@ caminata de las puertas cubre todas las clases de diálogo: le faltaba la fila d
 fixture tal como está escrita: el ayudante que apunta cada botón a su sección dejaba una pestaña nueva en un
 `#`, que el esquema rechaza), ese bloque corrió entero en verde a 320, 390 y 1024 con «Estilo».
 
-### Día 7 — la letra exacta de la cabecera baja en el móvil (PR de `fix/la-letra-exacta-de-la-cabecera-en-el-movil`, F12, nota en ADR 0083 **pendiente de tu decisión**)
+### Día 7 — la letra exacta de la cabecera baja en el móvil (PR de `fix/la-letra-exacta-de-la-cabecera-en-el-movil`, F12, nota en ADR 0083 con tu decisión del 7 de diciembre)
 
 **Lo que ves.** En «Menú», con las herramientas de diseño, escribe «200» en «Tamaño exacto de «Marca»». Hasta hoy
 la barra del teléfono pasaba a medir 318 px —media pantalla de un iPhone— con el nombre cortado, y en el ordenador
@@ -12794,12 +12794,14 @@ líneas y medía 187 px. Los enlaces y el botón bajan al tamaño del texto en e
 exacto, el panel lo dice en una frase: «En el móvil, la marca no pasa del tamaño de los subtítulos, y los
 enlaces y el botón no pasan del tamaño del texto: así la barra cabe en la pantalla.»
 
-**Esto cambia webs guardadas, y por eso no se fusiona sin tu decisión escrita** (tu ajuste 2). Solo las que
+**Esto cambia webs guardadas, y por eso esperó a tu decisión escrita** (tu ajuste 2), que llegó el 7 de
+diciembre: *«Apruebo que la letra exacta de la cabecera baje en el móvil y que el pliegue la tenga en
+cuenta.»* Solo las que
 tienen un tamaño exacto en la cabecera. **En el corpus: ninguna de las 32** (una prueba lo fija; la fixture
 nueva es la 33). **En las cuentas: ninguna de las 3** (la consulta de solo lectura, corrida por ti en el editor SQL de
 Supabase el 7 de diciembre: cero en la marca, los enlaces y el botón, y la lista de tamaños vacía). Hoy no
 cambia ninguna web guardada; cambia lo que recibe una web desde que su dueño escribe un tamaño exacto. La nota de la [ADR 0083](../decisions/0083-an-exact-letter-above-the-heading-comes-down-to-it-on-a-phone.md)
-dice qué cambia exactamente, con las medidas de antes y después, y tiene el sitio de tu decisión vacío.
+dice qué cambia exactamente, con las medidas de antes y después, y lleva tu decisión con tus palabras.
 
 **Cómo está hecho.** El tope de la ADR 0083 llevado a la cabecera: el nombre al subtítulo, los enlaces y el botón
 al tamaño del texto, solo si la letra exacta es mayor; bajo el ancho de teléfono propio de la cabecera, nunca un

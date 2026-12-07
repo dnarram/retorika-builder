@@ -407,8 +407,8 @@ repair would be an interface for it. See ADR 0026.
 > published as written where there is room for it. Measured before: a 96 px headline was four lines and
 > 441 px on a 390 phone, with a word hyphenated over three of them.
 >
-> **And the header's own letter** (4 December 2026, sprint 43 día 7, note in ADR 0083, proposed until
-> David's decision is written there): an exact `fontSize` on a part of `header.style` above its ceiling —
+> **And the header's own letter** (4 December 2026, sprint 43 día 7, note in ADR 0083, decided by David on
+> 7 December 2026): an exact `fontSize` on a part of `header.style` above its ceiling —
 > the subheading for the brand, the reading size for links and the button — comes down to it under the
 > header's own phone width, and the fold is measured at the letter the owner wrote. Rule 6 is unchanged
 > here too.

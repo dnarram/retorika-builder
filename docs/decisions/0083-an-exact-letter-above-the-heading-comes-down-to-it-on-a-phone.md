@@ -108,8 +108,8 @@ because it draws with the same stylesheet.
 
 ## Note — the header's own letter comes down too (4 December 2026, sprint 43 día 7, F12)
 
-**Status of this note: proposed. The change alters what saved sites publish, so it is David's decision,
-and the pull request does not merge until his words are written below** (his adjustment 2 to the sprint 43
+**Status of this note: decided by David on 7 December 2026, in his words below.** The change alters what
+saved sites publish, so it was his decision, and the pull request waited for it (his adjustment 2 to the sprint 43
 plan: *«F12 cambia el aspecto en el teléfono (y quizá el ancho de pliegue en escritorio) de webs guardadas con
 letra exacta en la cabecera… tráelo como decisión escrita mía en la nota de la ADR 0083»*).
 
@@ -155,4 +155,6 @@ everywhere. «Menú» says so in one sentence once an exact size is written.
 bar; with 40 px, the phone's bar to 1078 and the wide one with the name at 40 from 1079, one line, as the same
 site draws it with no exact letter.
 
-**David's decision:** *pending — to be written here in his words before the pull request merges.*
+**David's decision, 7 December 2026, with the count above in front of him (0 of 32 in the corpus, 0 of 3 in
+the accounts):** *«Apruebo que la letra exacta de la cabecera baje en el móvil y que el pliegue la tenga en
+cuenta.»* Recorded by development, which does not sign: the row in the signing pack is his.
