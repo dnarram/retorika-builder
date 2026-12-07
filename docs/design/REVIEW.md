@@ -12831,3 +12831,36 @@ fallar el 5 de diciembre (#426), falla hoy también en `main`; no la he tocado. 
 27 combinaciones agotaron el tiempo y una perdió `data-scrolled`; repetidas esas 28 solas por la mañana,
 **en verde en 189 s**. Ninguna lleva letra exacta: era el entorno. **El e2e completo en local, solo y con
 `caffeinate -i` (2 046 s): 422 en verde y la de cuentas saltada.**
+
+### Día 8 — los iconos de una familia, pintados como el logo (PR de `feat/los-iconos-de-una-familia`, ADR 0092)
+
+**Lo que ves.** El raíl, el eje del menú radial, «Herramientas», el conmutador de ordenador y móvil y los diez
+verbos de una sección son ahora objetos pintados como los bloques de la «R»: degradado en el cielo, el azul o el
+rosa del logo, o en el azul hondo del mango del martillo para lo que sostiene; un canto en la sombra de su color, y
+un brillo blanco arriba. «Secciones» es la pila del logo, «Diseño» es su martillo, «Borrar» es un cubo rosa. Son más
+grandes, como pediste: 26 px en el raíl (22 en la barra del teléfono), 24 en el eje, 22 en los botones del abanico y
+**20 en los verbos**, que pasan a un **disco blanco** con el borde del cromo: un objeto de color sobre el disco azul
+no se leía, y el rojo de «Borrar» lo lleva ahora su propio cubo. Un verbo que no puede actuar se apaga.
+
+Capturas, junto a la página de propuestas: `despues-editor-1280.png`, `despues-rail.png`, `despues-verbos.png`,
+`despues-radial.png` y `despues-telefono.png` en `docs/design/review/2026-12-los-iconos/`.
+
+**Cómo está hecho.** Un solo módulo, `editor/icons.tsx`, con un dibujo por nombre: lo pinta el cromo de la
+aplicación y lo escribe el editor dentro del lienzo, desde la misma tabla. Cada icono lleva sus propios degradados
+con ids suyos: un dibujo que apuntara a degradados definidos en otro sitio dejaría de pintarse cuando ese otro
+`<svg>` estuviera oculto. La regla del cromo de octubre —«los vivos para los iconos»— deja de valer para los
+pictogramas, que llevan los colores del logo; `globals.css` lo dice junto a la regla.
+
+**El contraste.** El canto de cada color, en su propia sombra, es lo que identifica el objeto y pasa de 3:1 en el
+azulejo en reposo, con el ratón y elegido: el peor es el cielo sobre el tinte elegido, **4,10**. El relleno del cielo
+y el brillo quedan por debajo a propósito, como en el logo.
+
+**Lo que pasa al día 9, dicho desde el plan.** Los signos (la cruz, el tick, el cheurón, las flechas, Deshacer y
+Rehacer), «Mover barra» en sus dos sitios y el cromo de 11 px (antes, después, quitar, el asa de tarjeta, el «+» de
+«Añadir sección aquí» y el lápiz de «Diseñada a mano»): un degradado a 11 px es un borrón, y un signo es un trazo.
+
+**Pruebas.** `icons.test.ts`: todos en la rejilla de 24 y ocultos al lector de pantalla; un dibujo por nombre y un
+nombre por dibujo («Diseño» y «A mano» distintos); un dibujo para cada herramienta del raíl, «Herramientas» y los dos
+dispositivos; solo los tonos del logo, sus cantos y el blanco; cada degradado definido en su propia instancia y
+nunca compartido; cada canto a 3:1 o más sobre los tres fondos. `chromeContrast.test.ts` asevera el disco blanco.
+**Saboteos**, tres rojos: un dibujo compartido por dos nombres, un canto bajo 3:1, ids compartidos entre dos iconos.
