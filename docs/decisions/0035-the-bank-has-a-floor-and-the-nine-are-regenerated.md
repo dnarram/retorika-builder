@@ -217,3 +217,11 @@ code still say one date.
 What did not change: the floor, the ceiling, the nine exempt ids, the circuit of
 `docs/tasks/las-nueve-fotos.md` and the remedy, which is to regenerate. Recorded by development, which does
 not sign: the row in the signing pack is his.
+
+## Amendment — the date moves a fourth time, to 10 December 2026 (7 December 2026, sprint 43)
+
+**Decided by David on 7 December 2026**, the day the exemption failed again, with the nine of
+`restaurante-bar` still under the floor. He wrote: *«Mueve la fecha a dia 10»*. `FLOOR_EXEMPTION_FAILS_FROM`
+reads `"2026-12-10"`, so the ADR and the code still say one date. What did not change: the floor, the
+ceiling, the nine exempt ids, the circuit of `docs/tasks/las-nueve-fotos.md` and the remedy, which is to
+regenerate. Recorded by development, which does not sign: the row in the signing pack is his.
