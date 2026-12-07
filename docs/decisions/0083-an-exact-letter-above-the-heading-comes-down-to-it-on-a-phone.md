@@ -105,3 +105,56 @@ because it draws with the same stylesheet.
   overflow by spacing; the sprint 10 walk asserts that the 200 px letter alone no longer opens the gate.
 - `docs/document-rules.md`: a note under rule 6's five properties.
 - The record is `docs/design/REVIEW.md`, sprint 41 día 1a.
+
+## Note — the header's own letter comes down too (4 December 2026, sprint 43 día 7, F12)
+
+**Status of this note: decided by David on 7 December 2026, in his words below.** The change alters what
+saved sites publish, so it was his decision, and the pull request waited for it (his adjustment 2 to the sprint 43
+plan: *«F12 cambia el aspecto en el teléfono (y quizá el ancho de pliegue en escritorio) de webs guardadas con
+letra exacta en la cabecera… tráelo como decisión escrita mía en la nota de la ADR 0083»*).
+
+**What was wrong, measured in Chromium before anything changed.** `cabecera-letra-exacta` is `marca-grande`
+with the name at 200 px exact and the pages' links at 28 px — the most «Menú» admits — and the name at its
+default size. The bar was **318 px tall at 320, 390 and 768**, the name cut with an ellipsis, and **451 px at
+1280**, where the bar's estimate (`--rb-bar-h`, what a transparent bar's cover makes room with and «Ir a…»
+hangs from) said 113 and 134. With the name at 40 px exact the bar wrapped to two lines at 900 (187 px tall,
+estimate 134): the fold was computed as if the name were at its token, and stayed at 817 whatever the owner
+wrote.
+
+**What changes, exactly.**
+
+1. **On a phone** — under the header's own phone width (`headerWidths`), never a fixed 720 — an exact letter
+   above its part's ceiling comes down to it: the brand's name to the subheading (the largest name a phone's
+   bar draws, `brandSizeToken`), the pages' and sections' links and the button to the reading size. At or
+   under the ceiling it is the owner's to keep. The same rule as this ADR's, carried to the header; the rules
+   come after the exact ones, of the same weight, no `!important`.
+2. **The fold reads the exact letter.** The wide line is measured with the name, the links and the button at
+   the letters the owner wrote, so the bar folds where those words stop fitting. For this fixture's site with
+   the name at 20, 32, 40 and 56 px the fold is 866, 997, 1078 and 1248 (it was 817 for all of them); at 200 px
+   the name is wider than any screen and **the bar is the phone's at every width**, the name at the subheading.
+3. **The bar's height estimate reads it**, on the wide bar at the exact letter and on the phone's at its
+   ceiling; and where an exact letter makes the strip's links taller than the button, the line is the taller.
+
+**In which saved sites.** Only those with an exact size in `header.style`:
+
+- **The corpus: 0 of 32** documents carried one before today (a test fixes it); the new fixture is the 33rd.
+  The 36 other goldens are identical, byte for byte.
+- **The accounts: 0 of 3** saved sites carry an exact size on any part of the header — brand, pages' links,
+  sections' links or button — so 0 owners. Read-only query run by David in Supabase's SQL editor on
+  7 December 2026; the list of the sizes written came back empty. **Today this changes no saved site**; it
+  changes what a site gets from the day its owner writes an exact size in «Menú».
+
+**What an owner of such a site sees after this ships.** On a phone, a name, link or button written larger than
+its ceiling is drawn at the ceiling, and the bar is as tall as it is with no exact letter (113 px with the row
+for this fixture, where it was 318). On a computer, between the old fold and the new one the bar is now the
+phone's — «Menú» and the name at the subheading — where it used to wrap onto two lines or run its name out
+under an ellipsis; above the new fold nothing changes. A name wider than any screen is at the subheading
+everywhere. «Menú» says so in one sentence once an exact size is written.
+
+**Measured after** (Chromium, the same fixture): 113 px at 320, 390, 768 and 1280, the estimate equal to the
+bar; with 40 px, the phone's bar to 1078 and the wide one with the name at 40 from 1079, one line, as the same
+site draws it with no exact letter.
+
+**David's decision, 7 December 2026, with the count above in front of him (0 of 32 in the corpus, 0 of 3 in
+the accounts):** *«Apruebo que la letra exacta de la cabecera baje en el móvil y que el pliegue la tenga en
+cuenta.»* Recorded by development, which does not sign: the row in the signing pack is his.

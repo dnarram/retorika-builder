@@ -789,6 +789,13 @@ export function MenuPanel({
               {es["editor.menuPanel.exact"]}
             </legend>
             <Note>{es["editor.menuPanel.exactHelp"]}</Note>
+            {/* **What a phone does with an exact size** (F12, sprint 43 día 7, note in ADR 0083): said
+                once an exact size is written, because only then is there a size it changes. */}
+            {state.parts.some(
+              (part) => SIZED_PARTS.has(part) && headerExact(doc, part, "fontSize") !== undefined,
+            ) ? (
+              <Note>{es["editor.menuPanel.exactSizePhone"]}</Note>
+            ) : null}
             {state.parts.map((part) => (
               <ExactPart
                 key={part}

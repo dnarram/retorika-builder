@@ -1445,6 +1445,12 @@ describe("the header's widths", () => {
         // the bar's line: the words sum past 720, so the bar is the phone's up to 769. The fill
         // changes no width; the words do.
         expect(widths, entry.name).toEqual({ phone: 769, rails: 1024, over: 0 });
+      } else if (entry.name === "cabecera-letra-exacta") {
+        // `marca-grande` with the name at 200 px exact (F12, sprint 43 día 7): «Taberna Santo Domingo»
+        // at 200 px is wider than the measure, so the bar is the phone's at every width — and on the
+        // phone's bar the name comes down to the subheading. Before día 7 the estimate read the name
+        // at its token and folded at 817; the bar the browser drew at 1280 was 451 px tall.
+        expect(widths, entry.name).toMatchObject({ phone: "always", rails: "none" });
       } else {
         expect(widths, entry.name).toEqual({ phone: 720, rails: 1024, over: 0 });
       }
@@ -1643,5 +1649,128 @@ describe("the line of how much has been read", () => {
     const height = (css: string) => css.match(/--rb-bar-h: [^;]+;/g);
     expect(height(render(lined, "html").css)).toEqual(height(render(fixed, "html").css));
     expect(strip(render(lined, "html").css)).toBe(strip(render(fixed, "html").css));
+  });
+});
+
+/**
+ * **The owner's exact letter in the bar** (F12, sprint 43 día 7, note in ADR 0083 with David's decision).
+ * Above its part's ceiling it comes down to it on a phone — the name to the subheading, the links and the
+ * button to the reading size —, under the header's own phone width; and both estimates read it: the
+ * fold, which measures the wide line at the exact letter, and the bar's height.
+ */
+describe("the owner's exact letter in the bar (F12)", () => {
+  const base = () => {
+    const entry = loadCorpus().find((each) => each.name === "cabecera-letra-exacta");
+    if (!entry) throw new Error("no cabecera-letra-exacta in the corpus");
+    return entry.document;
+  };
+  const withLetters = (letters: Partial<Record<"brand" | "pagesLinks" | "action", string>>) => {
+    const doc = structuredClone(base());
+    doc.header = {
+      ...doc.header,
+      style: Object.fromEntries(
+        Object.entries(letters).map(([part, exact]) => [
+          part,
+          { fontSize: { exact, exception: true as const } },
+        ]),
+      ),
+    };
+    return doc;
+  };
+  /** The at-rules that enclose a place in a stylesheet, outermost first. */
+  const enclosing = (css: string, at: number): string[] => {
+    const stack: string[] = [];
+    let since = 0;
+    for (let i = 0; i < at; i++) {
+      const c = css[i];
+      if (c === "{") {
+        stack.push(css.slice(since, i).trim());
+        since = i + 1;
+      } else if (c === "}") {
+        stack.pop();
+        since = i + 1;
+      } else if (c === ";") since = i + 1;
+    }
+    return stack.filter((head) => head.startsWith("@"));
+  };
+  const phoneBlock = (css: string) => {
+    const at = css.indexOf("/* rule 6 on a phone: an exact letter above its part's ceiling");
+    return at < 0 ? "" : css.slice(at, css.indexOf("\n}", at));
+  };
+
+  it("is in no other document of the corpus, so every other site keeps its bytes", () => {
+    for (const entry of loadCorpus()) {
+      if (entry.name === "cabecera-letra-exacta") continue;
+      expect(entry.document.header?.style, entry.name).toBeUndefined();
+      expect(buildCss(entry.document, "html"), entry.name).not.toContain("its part's ceiling");
+    }
+  });
+
+  it("brings a name above the subheading down to it, under the header's own phone width", () => {
+    const doc = withLetters({ brand: "40px" });
+    const css = buildCss(doc, "html");
+    // 40 px folds this bar at 1078: the ceiling is in that query, not in a fixed 720.
+    expect(headerWidths(doc)).toEqual({ phone: 1078, rails: 1079, over: 0 });
+    const block = phoneBlock(css);
+    expect(block).toContain(
+      ".rb-header[data-layout] [data-part=brand] { font-size: var(--size-subheading); }",
+    );
+    expect(enclosing(css, css.indexOf("its part's ceiling"))).toEqual([
+      "@media (max-width: 1078px)",
+    ]);
+    // After the exact rule, of the same weight: order decides, no `!important`.
+    expect(css.indexOf("its part's ceiling")).toBeGreaterThan(
+      css.indexOf(".rb-header[data-layout] [data-part=brand] { font-size: 40px; }"),
+    );
+    expect(block).not.toContain("!important");
+  });
+
+  it("brings links and a button above the reading size down to it", () => {
+    const block = phoneBlock(buildCss(withLetters({ pagesLinks: "28px", action: "20px" }), "html"));
+    expect(block).toContain(
+      ".rb-header[data-layout] [data-part=pagesLinks] a[href] { font-size: var(--size-body); }",
+    );
+    expect(block).toContain(
+      ".rb-header[data-layout] [data-part=action] { font-size: var(--size-body); }",
+    );
+  });
+
+  it("leaves a letter at or under its ceiling to the owner", () => {
+    // The subheading is 24 px here and the reading size 16: equal is not above.
+    const css = buildCss(
+      withLetters({ brand: "24px", pagesLinks: "16px", action: "12px" }),
+      "html",
+    );
+    expect(css).not.toContain("its part's ceiling");
+  });
+
+  it("is drawn everywhere when the bar is the phone's at every width", () => {
+    const css = buildCss(base(), "html");
+    const at = css.indexOf("its part's ceiling");
+    expect(at).toBeGreaterThan(0);
+    // Bare: no query encloses it.
+    expect(enclosing(css, at)).toEqual([]);
+  });
+
+  it("folds the bar where the wide line at the exact letter stops fitting, which moves with the letter", () => {
+    const fold = (px: number) => headerWidths(withLetters({ brand: `${px}px` })).phone;
+    const plain = structuredClone(base());
+    plain.header = { ...plain.header, style: undefined };
+    expect(headerWidths(plain).phone).toBe(817);
+    // Before día 7 every one of these was 817: the estimate read the name at its token.
+    expect([20, 32, 40].map(fold)).toEqual([866, 997, 1078]);
+  });
+
+  it("counts the exact letters in the bar's height, and their ceilings on a phone", () => {
+    const doc = withLetters({ brand: "40px", pagesLinks: "28px" });
+    const css = buildCss(doc, "html");
+    // The 28 px links widen the line too: the fold moves from 1078 to 1243.
+    expect(headerWidths(doc).phone).toBe(1243);
+    // The wide bar: the name's line at 40 px and the strip's entries at 28.
+    expect(css).toContain("1.3 * 40px");
+    expect(css).toContain("1.3 * 28px");
+    // The phone's: the name at its ceiling.
+    const phone = css.slice(css.indexOf("@media (max-width: 1243px) {\n  html { --rb-bar-h:"));
+    expect(phone.slice(0, phone.indexOf("}"))).toContain("1.3 * var(--size-subheading)");
   });
 });
