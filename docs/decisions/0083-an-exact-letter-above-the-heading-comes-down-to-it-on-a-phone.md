@@ -139,8 +139,10 @@ wrote.
 
 - **The corpus: 0 of 32** documents carried one before today (a test fixes it); the new fixture is the 33rd.
   The 36 other goldens are identical, byte for byte.
-- **The accounts: to be counted** with the read-only query in the pull request, which David runs or authorises.
-  The number of sites and of owners goes here, with the date.
+- **The accounts: 0 of 3** saved sites carry an exact size on any part of the header — brand, pages' links,
+  sections' links or button — so 0 owners. Read-only query run by David in Supabase's SQL editor on
+  7 December 2026; the list of the sizes written came back empty. **Today this changes no saved site**; it
+  changes what a site gets from the day its owner writes an exact size in «Menú».
 
 **What an owner of such a site sees after this ships.** On a phone, a name, link or button written larger than
 its ceiling is drawn at the ceiling, and the bar is as tall as it is with no exact letter (113 px with the row

@@ -12796,8 +12796,9 @@ enlaces y el botón no pasan del tamaño del texto: así la barra cabe en la pan
 
 **Esto cambia webs guardadas, y por eso no se fusiona sin tu decisión escrita** (tu ajuste 2). Solo las que
 tienen un tamaño exacto en la cabecera. **En el corpus: ninguna de las 32** (una prueba lo fija; la fixture
-nueva es la 33). **En las cuentas: falta contarlas** con la consulta de solo lectura de la PR, que corres tú o
-autorizas. La nota de la [ADR 0083](../decisions/0083-an-exact-letter-above-the-heading-comes-down-to-it-on-a-phone.md)
+nueva es la 33). **En las cuentas: ninguna de las 3** (la consulta de solo lectura, corrida por ti en el editor SQL de
+Supabase el 7 de diciembre: cero en la marca, los enlaces y el botón, y la lista de tamaños vacía). Hoy no
+cambia ninguna web guardada; cambia lo que recibe una web desde que su dueño escribe un tamaño exacto. La nota de la [ADR 0083](../decisions/0083-an-exact-letter-above-the-heading-comes-down-to-it-on-a-phone.md)
 dice qué cambia exactamente, con las medidas de antes y después, y tiene el sitio de tu decisión vacío.
 
 **Cómo está hecho.** El tope de la ADR 0083 llevado a la cabecera: el nombre al subtítulo, los enlaces y el botón
