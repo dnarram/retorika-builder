@@ -276,6 +276,16 @@ carried and stretched in the canvas.**
   whatever the document says so that the editor can preview a word by its attribute; one new corpus
   site (`marca-grande`, nine files); no markup changed; the script byte for byte the same.
 
+### Rule 5 read the other way: a page keeps a section (2 December 2026, sprint 43 día 2, F13)
+
+Rule 5 says every element belongs to a section and every section to a page. Since sprint 43 día 2 the
+editor holds the converse too: **no page is left without a section by an edit.** `deleteSection` refuses
+a page's last section (`canDeleteSection`), and the verb «Borrar» is not drawn on it; carrying a page's
+only section to another page takes the page with it in the same step (`pageLeftEmptyBy`), and «Deshacer»
+brings both back. The schema still admits a page with no section — a document saved before that day may
+carry one — and the editor draws one pill on it, «Añadir sección aquí», rather than an empty page.
+Prevented rather than repaired.
+
 ## The role vocabulary, v1
 
 Nine roles and one container:
