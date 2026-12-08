@@ -12906,3 +12906,79 @@ los tamaños, una cruz dibujada a mano, el 400 sin sesión sin su razón, el pla
 **Lo que corrió.** `pnpm typecheck` y `lint` limpios (85 avisos, los de `main`), `test` 4 949 en 229 ficheros,
 `test:invariants` 27, `secrets:scope` sin cruces. El renderer no cambia: ninguna web publicada cambia un byte.
 **El e2e completo en local, solo y con `caffeinate -i` (2 034 s): 422 en verde y la de cuentas saltada.**
+
+### Cierre del sprint 43 — «Lo que se ve, y lo que se adjunta» (PR de `test/el-cierre-del-sprint-43`, 8 de diciembre de 2026)
+
+**Lo que quedó corto, primero.**
+
+1. **La memoria de la descarga con PDF no está medida en Render** (día 6). Se midió con `next start` en local: una
+   descarga de tres PDF de 5 MiB, 308 MB; cuatro pares a la vez, unos 500 MB, en un plan de 512. Fusionaste la #436
+   sin elegir camino. El guion `scripts/download-memory.mjs` lo mide en el servicio; si el pico pasa de 350 MB, el
+   siguiente paso es leer el cuerpo por partes (un día), no bajar el tope. **Sigue abierto, y es tuyo.**
+2. **El atajo `Ctrl/⌘ + Mayús + E` está verificado a mano solo en Chrome de macOS** (por ti, el día 1). Windows no.
+3. **F14, la conexión con la cuenta real, sin caminata**: lo prueba la función pura que decide qué borrar; la caminata
+   de cuentas necesita un Supabase y en local se salta, como siempre.
+4. **Lo que el plan movió y se hizo**: el cromo de 11 px y los signos pasaron del día 8 al 9 por la regla de corte, y
+   el 9 los hizo todos, con una guarda contra un `<svg>` dibujado a mano.
+
+**El ZIP del corpus contra `7defd3f`, el principio del sprint: las 31 webs, cero bytes.** Construidas con el
+publicador de cada versión (un worktree de `7defd3f` con su propia instalación), **los 31 ZIP dan el mismo SHA-256**.
+Solo se añaden `archivo-adjunto` (día 6) y `cabecera-letra-exacta` (día 7). Ninguna web guardada cambió por un
+cambio del sprint salvo la de F12, con tu decisión del 7 de diciembre, y en las cuentas no había ninguna que lo usara.
+
+**La auditoría de lo publicado desde `file://`**, repetida sobre las 33 (1 165 comprobaciones a 1280, 1024 y 390):
+lo muerto, **solo en las nueve webs que lo llevan a propósito**, como en el 42; los mismos 15 «SMALL» (los enlaces de
+marca de 21 px que pasan por la excepción de espaciado de la WCAG 2.5.8); tres «SUSPECT» nuevos que son del guion y no
+de la web (no conoce el esquema `sms:` que la ADR 0089 añadió). Los PDF de `archivo-adjunto` salen con su fichero en
+disco. **`audit:menus` no se repite**: corrió el día 7 tras el cambio de la cabecera, a cero, y desde entonces ni el
+renderer ni el esquema han cambiado una línea.
+
+**La gira en navegador real** (Chromium, el servidor del editor), **29 comprobaciones en verde**: desde disco, «Ver la
+carta» lleva a `./archivos/carta-de-otono.pdf`, abre otra pestaña y la web se queda; la cabecera con la marca a 200 px
+mide 113 px a 390 y a 1280 con el nombre a 24. En el editor a 1024, 1280 y 1440: el raíl dibuja los objetos de la
+familia; Intro sobre «Ocultar las herramientas» las oculta y la página gana sitio (752 → 976, 1008 → 1232, 1168 →
+1280), el teclado se queda en el botón pulsado, y el atajo las devuelve; los signos de la barra son los de la familia;
+un verbo es su objeto sobre el disco blanco. En radial, ocultas se va el eje y vuelve. En un teléfono con el dedo, las
+barras se van, queda el botón redondo de 44 px con el mismo dibujo que el de la barra, y las devuelve. En un iPad, se
+ocultan con el dedo.
+
+**`test:db`** contra un Postgres propio con scram en el 54329, parado y borrado después: **106 en verde**, con la
+migración `0006`.
+
+**Las firmas: cincuenta** (lote H: 0090, 0091 y 0092), con las notas del sprint en 0071, 0072, 0074, 0079, 0083 (con tu
+decisión del 7 de diciembre) y 0089. **En las reglas del documento**, una nota bajo la regla 5: ninguna página se queda
+sin secciones por una edición (F13, día 2).
+
+**Lo que te espera.**
+
+1. **Las nueve fotos de restaurante**: la exención falla desde el **10 de diciembre**, pasado mañana.
+2. **La memoria de la descarga en Render** (arriba, punto 1).
+3. **Cincuenta firmas**, con dos llamadas a veto nuevas: en la 0091, la medida de memoria que falta; en la 0092, los
+   quince pictogramas que la página de propuestas no dibujó y los dibujé yo.
+4. **La caminata de marcos del sprint 39 día 6** (la mediana de cinco que propuse en el 42): sigue sin decidir.
+
+**El backlog del 44, costado** (los costes del inventario del 43, verificados contra el código entonces):
+
+| Partida | Coste | Nota |
+|---|---|---|
+| Leer el cuerpo de la descarga por partes | 1 día | Solo si Render pasa de 350 MB |
+| N12, desbordes a tres anchos | 1 | «Y huecos», aparte |
+| N10, «volver a lo automático» en el móvil | 1 | |
+| N3, foto por entrada de una lista | 2,5 + ADR | |
+| N5, mover un elemento a otra sección | 2 + ADR | Toca `wireDragging`: Opus mínimo |
+| N4, el mapa como imagen | 3 + ADR | Antes, una pregunta: ¿derivado guardado o generado al descargar? |
+| N6, el interior de la tarjeta como plantilla | 4 + ADR | |
+| N7, velo degradado | 1 + nota 0081 | |
+| N8, enlace por tarjeta | 1 + pregunta | La ADR 0040 lo rechazó |
+| N9, cambiar de capa con una tecla | 0,75 + enmienda 0085 | La tecla, por decidir |
+| N11, instantáneas con techo | 1,5 + ADR | |
+| F19, el cubo de tableta | 2 + ADR | |
+| `accent` | 0 si se le da uso; 1 + ADR si se quita | |
+| Las asas de dedo y laterales del 41 | 0,5 | Toca `wireResizing`: Opus |
+| F14, la otra mitad (el logo en un paso) | 0,5 | Solo si cambias tu P2 del 38 |
+
+**Lo que corrió al cerrar**, en serie y con nada en paralelo: `pnpm typecheck` limpio; `lint` 85 avisos (los del
+principio del sprint); `test` **4 949** en 229 ficheros; `test:invariants` 27; `test:golden` **37** (35 de antes
+idénticas y las dos nuevas); `size`; `schema:guard 7defd3f..HEAD` (1.26.0 y 1.27.0, cada una con su migración y su
+prueba); `secrets:scope` sin cruces; `test:a11y` **2 415**; `lighthouse` 27; `test:db` 106; y **el e2e completo, solo y
+con `caffeinate -i` (2 036 s): 422 en verde y la de cuentas saltada.**
