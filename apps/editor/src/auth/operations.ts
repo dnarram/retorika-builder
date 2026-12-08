@@ -30,16 +30,25 @@ export type Reason =
   | "already_registered"
   /** The project asks for a confirmation mail, so there is no session to save anything with. */
   | "needs_confirmation"
+  /**
+   * A new password asked for with no session to set it on — a reset link opened after it expired, or a
+   * second time (sprint 43 día 9). Supabase answers 400, which read as «el correo o la contraseña no
+   * coinciden» on a screen that asks for neither.
+   */
+  | "no_session"
   | "unknown";
 
 // `exactOptionalPropertyTypes` is on, so the optional fields have to admit `undefined`
 // explicitly: Supabase's AuthError declares them present-but-undefined, not absent.
 function reasonFor(error: {
   message: string;
+  name?: string | undefined;
   code?: string | undefined;
   status?: number | undefined;
 }): Reason {
   const code = error.code ?? "";
+  // Before the 400 below, which it also is.
+  if (error.name === "AuthSessionMissingError" || code === "session_not_found") return "no_session";
   if (code === "invalid_credentials" || error.status === 400) return "invalid_credentials";
   if (
     code === "over_email_send_rate_limit" ||

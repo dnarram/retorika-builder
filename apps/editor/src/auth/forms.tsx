@@ -49,6 +49,7 @@ const REASON_KEY: Record<Reason, keyof typeof es> = {
   expired_link: "auth.error.expired_link",
   already_registered: "auth.error.already_registered",
   needs_confirmation: "auth.error.needs_confirmation",
+  no_session: "auth.newPassword.noSession",
   unknown: "auth.error.unknown",
 };
 

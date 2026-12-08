@@ -1044,8 +1044,6 @@
   "auth.error.weak_password": "Esa contrase\u00f1a es demasiado corta. Ponle al menos seis caracteres.",
   "auth.error.expired_link": "Ese enlace ya ha caducado. Pide uno nuevo.",
   "auth.error.unknown": "No hemos podido entrar. Vuelve a intentarlo.",
-  "auth.error.emailRequired": "Escribe tu correo electr\u00f3nico.",
-  "auth.error.passwordRequired": "Escribe tu contrase\u00f1a.",
   "auth.notConfigured": "Entrar no est\u00e1 disponible en esta copia de la aplicaci\u00f3n: le falta la configuraci\u00f3n de la cuenta. Puedes seguir haciendo tu web sin cuenta.",
   "auth.error.already_registered": "Ese correo ya tiene cuenta. Prueba a entrar con tu contrase\u00f1a.",
   "auth.error.needs_confirmation": "Te hemos mandado un correo para confirmar la cuenta. \u00c1brelo y vuelve aqu\u00ed para guardar tu web.",
