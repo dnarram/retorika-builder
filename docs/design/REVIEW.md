@@ -12864,3 +12864,9 @@ nombre por dibujo («Diseño» y «A mano» distintos); un dibujo para cada herr
 dispositivos; solo los tonos del logo, sus cantos y el blanco; cada degradado definido en su propia instancia y
 nunca compartido; cada canto a 3:1 o más sobre los tres fondos. `chromeContrast.test.ts` asevera el disco blanco.
 **Saboteos**, tres rojos: un dibujo compartido por dos nombres, un canto bajo 3:1, ids compartidos entre dos iconos.
+
+**Lo que corrió.** `pnpm typecheck` y `lint` limpios (85 avisos, los de `main`), `test` 4 943, `test:invariants` 27,
+`secrets:scope` sin cruces. El renderer no cambia: ninguna web publicada cambia un byte. **El e2e completo encontró
+un fallo real** en la primera vuelta: el icono de un verbo medía 19 px en pantalla y no 20, porque el relleno por
+defecto de un `<button>` (6 px a cada lado) dejaba 18 dentro del disco y el navegador lo encogía; el disco va ahora
+sin relleno. **La segunda vuelta, sola y con `caffeinate -i` (2 033 s): 422 en verde y la de cuentas saltada.**
