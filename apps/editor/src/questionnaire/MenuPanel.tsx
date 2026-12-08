@@ -67,6 +67,7 @@ import {
   widthPhrase,
 } from "../editor/headerState.ts";
 import type { GestureHint } from "../editor/helpLine.ts";
+import { Sign } from "../editor/icons.tsx";
 import {
   arriveSharp,
   Face,
@@ -1228,23 +1229,7 @@ function CheckLabel({
         data-check-box=""
         className="grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border border-ui-border-strong bg-ui-surface peer-checked:border-ui-brand peer-checked:bg-ui-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ui-brand peer-focus-visible:outline-solid"
       >
-        {checked ? (
-          <svg
-            data-tick=""
-            aria-hidden="true"
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={3.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="text-white"
-          >
-            <path className="ui-draw" pathLength={1} d="M20 6L9 17l-5-5" />
-          </svg>
-        ) : null}
+        {checked ? <Sign name="tick" size={12} draw marked className="text-white" /> : null}
       </span>
       {label}
     </label>

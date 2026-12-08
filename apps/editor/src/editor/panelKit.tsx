@@ -8,6 +8,7 @@ import {
   useRef,
 } from "react";
 import { panelShell } from "./EditorShell.tsx";
+import { Sign } from "./icons.tsx";
 
 /**
  * The vocabulary the six rail panels share, because they did not share one.
@@ -125,18 +126,7 @@ export function PanelClose({
       // it always sat beside the title.
       className={`ui-interactive -mt-1.5 -mr-1.5 grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-ui-muted hover:bg-ui-bg hover:text-ui-ink ${className}`}
     >
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        <path d="M6 6l12 12M18 6L6 18" />
-      </svg>
+      <Sign name="close" size={16} />
     </button>
   );
 }

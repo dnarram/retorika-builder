@@ -12,6 +12,7 @@ import { useId } from "react";
 import type { DownloadGate } from "../editor/downloadGate.ts";
 import { HEAVY_FONT_BYTES } from "../editor/fontBytes.ts";
 import { foldReviewText, type LoudFold, PHONE_BUTTON_MAX } from "../editor/headerState.ts";
+import { Sign } from "../editor/icons.tsx";
 import type { OverflowFinding } from "../editor/overflowCheck.ts";
 import { listPhotos } from "../editor/photoInventory.ts";
 import { type ContrastFinding, formatRatio, type LogoFinding } from "../editor/styleReview.ts";
@@ -25,20 +26,7 @@ import { StateChip } from "./PhotosPanel.tsx";
  * draw what it decided.
  */
 
-const closeIcon = (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    aria-hidden="true"
-  >
-    <path d="M6 6l12 12M18 6L6 18" />
-  </svg>
-);
+const closeIcon = <Sign name="close" size={16} />;
 
 /**
  * **The block that can be acted on, which is what the old behaviour was missing.**

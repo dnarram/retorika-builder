@@ -405,8 +405,12 @@ describe("the budget in the editor", () => {
   }
 
   it("draws the saved tick once, and shades a scrolled panel without a movement", () => {
+    // The tick is the family's sign (ADR 0092, día 9): the shell asks for it drawn, the module draws.
     const shell = readStripped(EDITOR_SRC, "editor", "EditorShell.tsx");
-    expect(utilitiesIn(shell)).toContain("ui-draw");
+    expect(shell).toMatch(/<Sign name="tick" size=\{14\} draw/);
+    expect(readStripped(EDITOR_SRC, "editor", "icons.tsx")).toContain(
+      'class="ui-draw" pathLength="1"',
+    );
     expect(UTILITIES.get("ui-draw")).toMatch(/animation:[^;]*backwards/);
     expect(restOf("ui-draw")).toBeLessThanOrEqual(INTERACTION_CAP_MS);
     // The shade is two backgrounds, one that scrolls with the content: no time in it at all.

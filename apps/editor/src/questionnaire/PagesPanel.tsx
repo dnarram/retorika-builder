@@ -5,6 +5,7 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useSt
 import { downloadedEntriesSentence } from "../editor/countSentences.ts";
 import { headerStateFor, menuLineFor } from "../editor/headerState.ts";
 import { linkList } from "../editor/helpLine.ts";
+import { Sign } from "../editor/icons.tsx";
 import { Note, PanelHeader, panelFrame, panelRow, SmallButton } from "../editor/panelKit.tsx";
 import {
   dropOf,
@@ -480,20 +481,7 @@ export function PagesPanel({
                               : "cursor-grab"
                           }`}
                         >
-                          <svg
-                            width="12"
-                            height="12"
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                            aria-hidden="true"
-                          >
-                            <circle cx="9" cy="5" r="1.8" />
-                            <circle cx="15" cy="5" r="1.8" />
-                            <circle cx="9" cy="12" r="1.8" />
-                            <circle cx="15" cy="12" r="1.8" />
-                            <circle cx="9" cy="19" r="1.8" />
-                            <circle cx="15" cy="19" r="1.8" />
-                          </svg>
+                          <Sign name="order" size={12} />
                         </span>
                         <span className="min-w-0 flex-1 truncate text-[12px] text-ui-ink">
                           {row.name}

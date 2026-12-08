@@ -4,6 +4,7 @@ import { servesSector } from "@retorika/copybank";
 import { type Answers, SECTOR_IDS, type SectorId } from "@retorika/generator";
 import { useMemo, useState } from "react";
 import { fold } from "../../editor/fold.ts";
+import { Sign } from "../../editor/icons.tsx";
 import es from "../../locales/es.json" with { type: "json" };
 import {
   Card,
@@ -98,19 +99,7 @@ export function Step2Sector({
           borderRadius: 11,
         }}
       >
-        <svg
-          width="19"
-          height="19"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#94A3B8"
-          strokeWidth={2}
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="7" />
-          <path d="M20 20l-3.6-3.6" />
-        </svg>
+        <Sign name="search" size={19} color="#94A3B8" />
         <TextField
           id="buscar"
           label={es["questionnaire.step2.search.label"]}
@@ -150,22 +139,7 @@ export function Step2Sector({
         }}
         {...(noBank ? {} : { "aria-hidden": true })}
       >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#B4740B"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          style={{ flexShrink: 0 }}
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 16v-4" />
-          <path d="M12 8h.01" />
-        </svg>
+        <Sign name="info" size={18} color="#B4740B" />
         <span style={{ fontSize: 14, lineHeight: 1.45, color: "#7A5008" }}>
           {/* The owner's own words are used only where they exist, which is «Otro sector». For a
               named sector the message says «tu sector» rather than repeating the label they just

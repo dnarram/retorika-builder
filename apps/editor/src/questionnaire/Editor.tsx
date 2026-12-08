@@ -204,7 +204,7 @@ import {
   helpLineFor,
   type KeyboardPlace,
 } from "../editor/helpLine.ts";
-import { iconString } from "../editor/icons.tsx";
+import { iconString, signString } from "../editor/icons.tsx";
 import { ACCEPTED_IMAGE_ACCEPT } from "../editor/imageBytes.ts";
 import { leave } from "../editor/leaving.ts";
 import { toolbarFamilyLabel } from "../editor/letterGallery.ts";
@@ -3746,7 +3746,7 @@ export function Editor({
         false,
         // Four arrows (sprint 42 día 3, decision f): the bar goes to a corner, in any direction; the
         // six dots are kept for what changes an order — a section, a card, a row of «Páginas».
-        `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>`,
+        signString("moveBar", VERB_SCALE.icon, screenIcon(VERB_SCALE.icon)),
         () => {
           if (justDragged) {
             justDragged = false;
@@ -4917,7 +4917,7 @@ export function Editor({
       const pill = chrome(iframeDoc, "button");
       pill.type = "button";
       pill.className = "rb-pill";
-      pill.innerHTML = `<svg ${screenIcon(15)} viewBox="0 0 24 24" fill="none" stroke="#156FE7" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>`;
+      pill.innerHTML = signString("plus", 15, screenIcon(15), 0, CHROME_SCALE.brand);
       pill.appendChild(iframeDoc.createTextNode(es["editor.addSectionHere"]));
       pill.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -5065,7 +5065,7 @@ export function Editor({
     button.type = "button";
     button.className = "rb-line-move rb-line-grip";
     button.setAttribute("aria-label", grip.label);
-    button.innerHTML = `<svg ${screenIcon(11)} viewBox="0 0 24 24" fill="#0F172A" aria-hidden="true"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>`;
+    button.innerHTML = signString("order", 11, screenIcon(11));
     if (grip.bound) {
       button.dataset["places"] = String(grip.bound.places);
       button.dataset["list"] = grip.bound.list;
@@ -5234,9 +5234,13 @@ export function Editor({
             button.type = "button";
             button.className = `rb-line-move rb-line-${direction}`;
             button.setAttribute("aria-label", lineLabel(direction, lines.catalogId));
-            button.innerHTML = `<svg ${screenIcon(11)} viewBox="0 0 24 24" fill="none" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${
-              direction === "up" ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M19 12l-7 7-7-7"
-            }"/></svg>`;
+            // One head for «antes» and «después» (ADR 0092's signs): the same arrow, turned.
+            button.innerHTML = signString(
+              "arrow",
+              11,
+              screenIcon(11),
+              direction === "up" ? 0 : 180,
+            );
             button.addEventListener("click", (event) => {
               event.stopPropagation();
               propsNow.current.onMoveItem(
@@ -5267,7 +5271,7 @@ export function Editor({
           remove.type = "button";
           remove.className = "rb-line-remove";
           remove.setAttribute("aria-label", lineLabel("remove", lines.catalogId));
-          remove.innerHTML = `<svg ${screenIcon(11)} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+          remove.innerHTML = signString("close", 11, screenIcon(11));
           remove.addEventListener("click", (event) => {
             event.stopPropagation();
             // The index the line being taken away occupies: after the removal that position holds
@@ -6487,7 +6491,9 @@ export function Editor({
       // controls already carry one. The cluster's word pill would be one thing too many in a bar
       // that is already captioned.
       grip.title = es["editor.bar.grip"];
-      grip.innerHTML = `<svg ${screenIcon(14)} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="1.7"/><circle cx="15" cy="5" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="19" r="1.7"/><circle cx="15" cy="19" r="1.7"/></svg>`;
+      // «Mover barra» is the same drawing here as in the section's row (sprint 42 día 3, decision f, applied
+      // to its second place on sprint 43 día 9): a bar goes to a corner; six dots are for an order.
+      grip.innerHTML = signString("moveBar", 14, screenIcon(14));
       gripGroup.appendChild(grip);
       bar.appendChild(gripGroup);
 
@@ -9773,7 +9779,7 @@ export function Editor({
 
       const badge = chrome(iframeDoc, "span");
       badge.className = "rb-handmade-badge";
-      badge.innerHTML = `<svg ${screenIcon(11)} viewBox="0 0 24 24" fill="none" stroke="#B4740B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l4-1 11-11-3-3L4 17l-1 4z"/></svg>`;
+      badge.innerHTML = signString("pencil", 11, screenIcon(11), 0, "#B4740B");
       badge.appendChild(iframeDoc.createTextNode(es["editor.section.handmade"]));
       bar.appendChild(badge);
 
@@ -10762,7 +10768,7 @@ export function Editor({
       // at all times would draw the eye away from the words, which are the thing being written.
       ".rb-line { position: relative; }",
       `.rb-line-remove { position: absolute; top: ${screenPx(2)}; right: 0; width: ${screenPx(LINE_CHROME)}; height: ${screenPx(LINE_CHROME)};`,
-      "  display: flex; align-items: center; justify-content: center; background: #DC2626;",
+      "  display: flex; align-items: center; justify-content: center; background: #DC2626; color: #FFFFFF;",
       `  border: ${screenPx(2)} solid #FFFFFF; border-radius: ${screenPx(999)}; cursor: pointer; opacity: 0;`,
       `  box-shadow: 0 ${screenPx(2)} ${screenPx(6)} rgba(15,23,42,0.28); }`,
       ".rb-line:hover .rb-line-remove, .rb-line-remove:focus { opacity: 1; }",
@@ -10770,7 +10776,7 @@ export function Editor({
       // one cluster on a line rather than controls scattered around it. White on a light grey so
       // they read as chrome and not as part of the photograph underneath.
       `.rb-line-move { position: absolute; top: ${screenPx(2)}; width: ${screenPx(LINE_CHROME)}; height: ${screenPx(LINE_CHROME)}; display: flex;`,
-      "  align-items: center; justify-content: center; background: #FFFFFF;",
+      "  align-items: center; justify-content: center; background: #FFFFFF; color: #0F172A;",
       `  border: ${screenPx(1)} solid #D5DEE9; border-radius: ${screenPx(999)}; cursor: pointer; opacity: 0;`,
       `  box-shadow: 0 ${screenPx(2)} ${screenPx(6)} rgba(15,23,42,0.18); }`,
       // 24px wide each since sprint 42 día 4 (WCAG 2.5.8; they were 20), 5px apart: the cross at 0,

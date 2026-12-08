@@ -3,6 +3,7 @@
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import es from "../locales/es.json" with { type: "json" };
 import type { HelpLineSays } from "./helpLine.ts";
+import { Sign } from "./icons.tsx";
 import { leave } from "./leaving.ts";
 
 /**
@@ -154,18 +155,7 @@ export function HelpLine({
             title={es["editor.rail.try.dismiss"]}
             className="ui-interactive flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[7px] border-0 bg-transparent text-ui-muted"
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <Sign name="close" size={14} />
           </button>
         ) : null
       }
@@ -194,18 +184,7 @@ export function HelpLine({
               aria-label={es["editor.toast.dismiss"]}
               className="ui-interactive flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[7px] border-0 bg-transparent text-ui-muted"
             >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
+              <Sign name="close" size={14} />
             </button>
           ) : null}
         </>

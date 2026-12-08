@@ -4,6 +4,7 @@ import { type Answers, VARIANTS } from "@retorika/generator";
 import { derivePalette, PALETTES } from "@retorika/tokens";
 import tokensEs from "@retorika/tokens/locales/es" with { type: "json" };
 import { useState } from "react";
+import { Icon } from "../../editor/icons.tsx";
 import { ACCEPTED_IMAGE_ACCEPT } from "../../editor/imageBytes.ts";
 import { logoColoursOf } from "../../editor/logoImage.ts";
 import { nearestPalette, parseHex } from "../../editor/logoPalette.ts";
@@ -169,21 +170,7 @@ export function Step1Name({
               borderRadius: 10,
             }}
           >
-            <svg
-              width="26"
-              height="26"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#94A3B8"
-              strokeWidth={1.6}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="3" y="3" width="18" height="18" rx="2" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <path d="M21 15l-5-5L5 21" />
-            </svg>
+            <Icon name="photos" size={26} />
           </div>
           <div style={{ flexGrow: 1, display: "flex", flexDirection: "column", gap: 4 }}>
             <span style={{ fontSize: 15, fontWeight: 600, color: "#0F172A" }}>

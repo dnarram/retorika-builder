@@ -6,7 +6,7 @@ import { accountSentence } from "./accountSentence.ts";
 import type { SwitchNotice } from "./designTools.ts";
 import { HelpLine } from "./HelpLine.tsx";
 import type { HelpLineSays } from "./helpLine.ts";
-import { Icon } from "./icons.tsx";
+import { Icon, Sign } from "./icons.tsx";
 import { leave } from "./leaving.ts";
 import { wireMagnet } from "./magnet.ts";
 import { DESKTOP_LAYOUT_WIDTH, desktopLayoutWidth, NARROWEST_WIDTH } from "./overflowCheck.ts";
@@ -2004,20 +2004,11 @@ export function EditorShell({
           <span className="truncate text-[16px] font-bold tracking-[-0.01em] text-ui-ink">
             {siteName}
           </span>
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+          <Sign
+            name="chevron"
+            size={15}
             className="ui-interactive shrink-0 text-ui-muted group-hover:text-ui-ink"
-          >
-            <path d="M9 6l6 6-6 6" />
-          </svg>
+          />
         </button>
 
         {/* The page tabs of mockup 08, reading from the document instead of naming «Inicio» in the
@@ -2166,25 +2157,7 @@ export function EditorShell({
                   : "text-ui-ink hover:bg-ui-bg")
               }
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.9}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="3" y="4" width="18" height="16" rx="2" />
-                <path d="M9 4v16" />
-                {toolsHidden ? (
-                  <path d="M13 12h5M16 9.5l2 2.5-2 2.5" />
-                ) : (
-                  <path d="M18 12h-5M15 9.5l-2 2.5 2 2.5" />
-                )}
-              </svg>
+              <Sign name={toolsHidden ? "toolsShow" : "toolsHide"} size={18} />
             </button>
           ) : null}
           <div className="flex phone:order-2">
@@ -2205,20 +2178,7 @@ export function EditorShell({
               (canUndo ? "cursor-pointer text-ui-ink hover:bg-ui-bg" : "text-ui-muted opacity-40")
             }
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.9}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 8h11a5 5 0 0 1 0 10H8" />
-              <path d="M7 4L3 8l4 4" />
-            </svg>
+            <Sign name="undo" size={18} />
           </button>
           <button
             type="button"
@@ -2234,20 +2194,7 @@ export function EditorShell({
               (canRedo ? "cursor-pointer text-ui-ink hover:bg-ui-bg" : "text-ui-muted opacity-40")
             }
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.9}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M21 8H10a5 5 0 0 0 0 10h6" />
-              <path d="M17 4l4 4-4 4" />
-            </svg>
+            <Sign name="redo" size={18} />
           </button>
 
           {/* The status: the save sentence and the account, together because below 1024 they are
@@ -2265,22 +2212,9 @@ export function EditorShell({
                 }
               >
                 {saveStatus === "saved" ? (
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    className="text-ui-ok"
-                    strokeWidth={3}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    {/* Drawn once as it arrives (sprint 35 día 7): mounted with the sentence and
-                        kept while it is true, so a later save draws nothing. */}
-                    <path className="ui-draw" pathLength={1} d="M20 6L9 17l-5-5" />
-                  </svg>
+                  // Drawn once as it arrives (sprint 35 día 7): mounted with the sentence and kept
+                  // while it is true, so a later save draws nothing.
+                  <Sign name="tick" size={14} draw className="text-ui-ok" />
                 ) : null}
                 {/**
                  * **«· fotos solo en este navegador» went with ADR 0037**, and the plain sentence
@@ -2615,21 +2549,8 @@ export function EditorShell({
         }}
         className="ui-interactive fixed right-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-[19] hidden h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-ui-border bg-ui-surface text-ui-brand-deep shadow-ui-2 phone:flex"
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.9}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <path d="M3 15h18" />
-          <path d="M12 12.5V7M9.5 9.5 12 7l2.5 2.5" />
-        </svg>
+        {/* The bar's button says the same when the tools are hidden: one meaning, one drawing. */}
+        <Sign name="toolsShow" size={20} />
       </button>
     ) : null;
 

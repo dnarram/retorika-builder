@@ -17,8 +17,12 @@ import { useId } from "react";
  * icon that pointed at gradients defined once elsewhere stops painting the moment that other `<svg>` is
  * `display: none` — a rail item hidden on a phone, a panel folded — which is how a shared sprite fails.
  *
- * The signs — the close cross, the tick, the chevron, the arrowheads, «Mover barra» — and the 11 px
- * chrome of a line are day 9's: a sign is a stroke, not an object, and a gradient at 11 px is a blur.
+ * **The signs are the family's strokes** (sprint 43 día 9): the close cross, the tick, the chevron, the
+ * arrowhead, Undo and Redo, «Mover barra», the plus, the pencil — what is said rather than shown. A sign
+ * is not an object, and a gradient at 11 px is a blur, so a sign is one stroke in `currentColor` (the
+ * place says its tone: the save's green, a box's white, the badge's amber) with round ends, its width
+ * set by its size alone (`signStroke`). `<Sign>` and `signString` draw them as `<Icon>` and
+ * `iconString` draw the objects.
  */
 
 /** A block's paint: the gradient's two stops and the rim, the colour's own shade. Measured on día 3:
@@ -282,6 +286,123 @@ export function Icon({
       // Markup this module writes from its own table, never anything a person typed.
       // biome-ignore lint/security/noDangerouslySetInnerHtml: the table above is the only source
       dangerouslySetInnerHTML={{ __html: painted(name, uid) }}
+    />
+  );
+}
+
+// ── The signs ───────────────────────────────────────────────────────────────────────────────
+
+/** Six dots, two by three: what changes an order — a section's row in «Páginas», a card. Filled. */
+const DOTS = [5, 12, 19]
+  .flatMap((y) =>
+    [9, 15].map((x) => `<circle cx="${x}" cy="${y}" r="1.8" fill="currentColor" stroke="none"/>`),
+  )
+  .join("");
+/** The frame of the tools' switch: a panel and the line where the rail stands. */
+const PANEL = `<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>`;
+
+const SIGN_BODIES = {
+  close: `<path d="M6 6l12 12M18 6L6 18"/>`,
+  tick: `<path d="M20 6L9 17l-5-5"/>`,
+  /** Pointing to the end of the line; `rotate` turns it to the start or down. */
+  chevron: `<path d="M9 6l6 6-6 6"/>`,
+  /** An arrow up; `rotate` 180 turns it down — one head for «antes» and «después». */
+  arrow: `<path d="M12 19V5M5 12l7-7 7 7"/>`,
+  undo: `<path d="M3 8h11a5 5 0 0 1 0 10H8"/><path d="M7 4L3 8l4 4"/>`,
+  redo: `<path d="M21 8H10a5 5 0 0 0 0 10h6"/><path d="M17 4l4 4-4 4"/>`,
+  /** «Mover barra» (sprint 42 día 3, decision f): the bar goes to a corner, in any direction. */
+  moveBar: `<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>`,
+  /** What changes an order, as opposed to what moves a bar. */
+  order: DOTS,
+  plus: `<path d="M12 5v14M5 12h14"/>`,
+  /** «Diseñada a mano». */
+  pencil: `<path d="M3 21l4-1 11-11-3-3L4 17l-1 4z"/>`,
+  /** «Ocultar las herramientas»: the rail's side, an arrow into it. */
+  toolsHide: `${PANEL}<path d="M18 12h-5M15 9.5l-2 2.5 2 2.5"/>`,
+  /** «Mostrar las herramientas»: the same panel, the arrow out of the rail's side. */
+  toolsShow: `${PANEL}<path d="M13 12h5M16 9.5l2 2.5-2 2.5"/>`,
+  search: `<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>`,
+  info: `<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>`,
+  alert: `<circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/>`,
+} as const;
+
+export type SignName = keyof typeof SIGN_BODIES;
+export const SIGN_NAMES = Object.keys(SIGN_BODIES) as SignName[];
+
+/** The body of a sign, as written in the table. For the tests. */
+export function signBody(name: SignName): string {
+  return SIGN_BODIES[name];
+}
+
+/**
+ * **A sign's width, by its size alone**: 2.2 of the 24 grid from 14 px up, 2.6 at 13 and under — at 11 px
+ * a thinner stroke painted no solid pixel (measured on día 3), which is why the line's chrome kept 2.6.
+ */
+export function signStroke(px: number): number {
+  return px <= 13 ? 2.6 : 2.2;
+}
+
+function signInner(name: SignName, rotate: number, draw: boolean): string {
+  const body = draw
+    ? SIGN_BODIES[name].replaceAll("<path ", '<path class="ui-draw" pathLength="1" ')
+    : SIGN_BODIES[name];
+  return rotate === 0 ? body : `<g transform="rotate(${rotate} 12 12)">${body}</g>`;
+}
+
+/** A sign as markup, for the chrome the editor writes into the canvas's frame: `px` is its size on
+ * screen, which sets its width; `sizeAttributes` how it is written there (`screenIcon(px)`). */
+export function signString(
+  name: SignName,
+  px: number,
+  sizeAttributes: string,
+  rotate = 0,
+  /** A tone named outright, for chrome that sits in a client's page and would otherwise inherit its
+   * text colour; most callers set it on the button instead. */
+  color?: string,
+): string {
+  const tone = color === undefined ? "" : ` style="color: ${color}"`;
+  return `<svg ${sizeAttributes}${tone} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${signStroke(px)}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" data-sign="${name}">${signInner(name, rotate, false)}</svg>`;
+}
+
+/** A sign in the application's own chrome. `draw` traces its strokes once as it arrives (`ui-draw`). */
+export function Sign({
+  name,
+  size,
+  className,
+  rotate = 0,
+  draw = false,
+  color,
+  marked = false,
+}: {
+  name: SignName;
+  size: number;
+  className?: string | undefined;
+  rotate?: number;
+  draw?: boolean;
+  /** A tone the place names outright, where no class carries one (the questionnaire's). */
+  color?: string | undefined;
+  /** `data-tick`, which the «Menú» panel's boxes are counted by (`tickAndNote.test.ts`). */
+  marked?: boolean;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={signStroke(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+      data-sign={name}
+      data-tick={marked ? "" : undefined}
+      style={color === undefined ? undefined : { color, flexShrink: 0 }}
+      // Markup this module writes from its own table, never anything a person typed.
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: the table above is the only source
+      dangerouslySetInnerHTML={{ __html: signInner(name, rotate, draw) }}
     />
   );
 }
