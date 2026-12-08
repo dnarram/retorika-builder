@@ -6,6 +6,7 @@ import { accountSentence } from "./accountSentence.ts";
 import type { SwitchNotice } from "./designTools.ts";
 import { HelpLine } from "./HelpLine.tsx";
 import type { HelpLineSays } from "./helpLine.ts";
+import { Icon } from "./icons.tsx";
 import { leave } from "./leaving.ts";
 import { wireMagnet } from "./magnet.ts";
 import { DESKTOP_LAYOUT_WIDTH, desktopLayoutWidth, NARROWEST_WIDTH } from "./overflowCheck.ts";
@@ -145,152 +146,15 @@ export type SaveStatus = "saved" | "unsaved" | null;
  */
 export type SavedWhere = "browser" | "account";
 
-const RAIL_ICONS = {
-  sections: (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3l9 5-9 5-9-5z" />
-      <path d="M3 13l9 5 9-5" />
-    </svg>
-  ),
-  style: (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <circle cx="9" cy="10" r="1.2" />
-      <circle cx="15" cy="10" r="1.2" />
-      <circle cx="12" cy="15" r="1.2" />
-    </svg>
-  ),
-  pages: (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="5" y="3" width="14" height="18" rx="2" />
-      <path d="M9 8h6" />
-      <path d="M9 12h6" />
-    </svg>
-  ),
-  photos: (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <circle cx="8.5" cy="9.5" r="1.5" />
-      <path d="M21 16l-5-5L6 20" />
-    </svg>
-  ),
-  /** The grid, because that is the whole of what this panel is about (rule 4). Drawn from mockup
-   * 16's own icon rather than invented. */
-  design: (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="3" width="18" height="18" rx="2" />
-      <path d="M9 3v18" />
-      <path d="M3 9h18" />
-    </svg>
-  ),
-  // A bar with three short marks under it: the header of a page and its entries — the thing the
-  // panel is about (ADR 0057), not the three-line «hamburger», which on a phone means «open a menu»
-  // and would promise the rail item does something it does not.
-  menu: (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="4" width="18" height="6" rx="1.5" />
-      <path d="M5 15h3M10.5 15h3M16 15h3" />
-      <path d="M3 20h18" />
-    </svg>
-  ),
-  share: (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-      <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-    </svg>
-  ),
-  // Three lines with a bullet each, which is a list: the thing the panel is about, drawn as the
-  // owner would draw it. Not a stack of cards or a database icon — a list.
-  collections: (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M9 6h11" />
-      <path d="M9 12h11" />
-      <path d="M9 18h11" />
-      <path d="M4.5 6h.01" />
-      <path d="M4.5 12h.01" />
-      <path d="M4.5 18h.01" />
-    </svg>
-  ),
-} as const;
+/**
+ * The rail's pictograms, one per tool (ADR 0092, sprint 43 día 8): the family's painted objects, drawn
+ * at 26 in the 46 tile (22 in the phone's 28-high tile), 24 on the radial hub and 22 in a fan's pill.
+ * The same object in every state: the chosen item is said by the tint, the deep-blue word and the rule.
+ */
+const RAIL_ICON_SIZE = { tile: 26, hub: 24, pill: 22 } as const;
+function railIcon(id: RailItemId, size: number, className?: string) {
+  return <Icon name={id} size={size} className={className} />;
+}
 
 /**
  * What the rail can select.
@@ -373,7 +237,7 @@ function PanelHost({
  * enough on its own, which is what keeps it legible to someone who cannot separate the blue from
  * the grey.
  */
-function RailIcon({ icon, active }: { icon: keyof typeof RAIL_ICONS; active: boolean }) {
+function RailIcon({ icon, active }: { icon: RailItemId; active: boolean }) {
   return (
     <span
       data-rail-tile=""
@@ -392,7 +256,7 @@ function RailIcon({ icon, active }: { icon: keyof typeof RAIL_ICONS; active: boo
           : "border-transparent bg-transparent text-ui-muted group-hover:bg-ui-bg group-hover:text-ui-ink")
       }
     >
-      {RAIL_ICONS[icon]}
+      {railIcon(icon, RAIL_ICON_SIZE.tile, "phone:h-[22px] phone:w-[22px]")}
     </span>
   );
 }
@@ -428,7 +292,7 @@ function RailButton({
   onSelect,
   entersAfter,
 }: {
-  icon: keyof typeof RAIL_ICONS;
+  icon: RailItemId;
   label: string;
   active: boolean;
   onSelect: () => void;
@@ -706,20 +570,7 @@ function DeviceToggle({
           (device === "desktop" ? "bg-ui-brand-surface text-ui-brand" : "text-ui-muted")
         }
       >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="2" y="4" width="20" height="13" rx="2" />
-          <path d="M8 21h8" />
-        </svg>
+        <Icon name="desktop" size={18} />
       </button>
       <button
         type="button"
@@ -731,43 +582,11 @@ function DeviceToggle({
           (device === "mobile" ? "bg-ui-brand-surface text-ui-brand" : "text-ui-muted")
         }
       >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="7" y="2" width="10" height="20" rx="2" />
-          <path d="M11 18h2" />
-        </svg>
+        <Icon name="phone" size={18} />
       </button>
     </div>
   );
 }
-
-/** «Herramientas», the second ring's way back to the first: four tiles, the tools as a set (ADR 0073). */
-const TOOLS_ICON = (
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.8}
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
-    <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
-    <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
-    <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
-  </svg>
-);
 
 /** Each rail item's word, by its id: the hub says the open tool's, and a spoke says its own. */
 const RAIL_LABELS: Record<RailItemId, string> = {
@@ -1232,7 +1051,7 @@ function RadialRail({
       >
         <span className="relative flex h-[44px] w-[44px] items-center justify-center">
           <span className="ui-interactive ui-ripple flex h-full w-full items-center justify-center rounded-full bg-ui-brand-surface text-ui-brand-deep outline-2 outline-offset-2 outline-transparent group-focus-visible:outline-ui-brand">
-            {RAIL_ICONS[rail]}
+            {railIcon(rail, RAIL_ICON_SIZE.hub)}
           </span>
           <svg
             data-testid="rail-dots"
@@ -1360,7 +1179,11 @@ function RadialRail({
                     } as React.CSSProperties
                   }
                 >
-                  {back ? TOOLS_ICON : section ? null : RAIL_ICONS[spoke.id as RailItemId]}
+                  {back ? (
+                    <Icon name="tools" size={RAIL_ICON_SIZE.pill} />
+                  ) : section ? null : (
+                    railIcon(spoke.id as RailItemId, RAIL_ICON_SIZE.pill)
+                  )}
                   <span className="truncate">
                     {back
                       ? es["editor.rail.fan.toTools"]

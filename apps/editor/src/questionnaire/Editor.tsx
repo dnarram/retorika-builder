@@ -204,6 +204,7 @@ import {
   helpLineFor,
   type KeyboardPlace,
 } from "../editor/helpLine.ts";
+import { iconString } from "../editor/icons.tsx";
 import { ACCEPTED_IMAGE_ACCEPT } from "../editor/imageBytes.ts";
 import { leave } from "../editor/leaving.ts";
 import { toolbarFamilyLabel } from "../editor/letterGallery.ts";
@@ -3574,7 +3575,7 @@ export function Editor({
         es["editor.verb.carry"],
         "move",
         false,
-        `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><circle cx="9" cy="5" r="1.8"/><circle cx="15" cy="5" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="19" r="1.8"/><circle cx="15" cy="19" r="1.8"/></svg>`,
+        iconString("moveSection", screenIcon(VERB_SCALE.icon)),
         () => {},
       );
       const grip = wrapper.querySelector("button") as HTMLButtonElement;
@@ -4194,7 +4195,7 @@ export function Editor({
           es["editor.verb.moveUp"],
           "move",
           index <= 0,
-          `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>`,
+          iconString("up", screenIcon(VERB_SCALE.icon)),
           () => propsNow.current.onMoveSection(sectionId, index - 1),
         ),
       );
@@ -4205,7 +4206,7 @@ export function Editor({
           es["editor.verb.moveDown"],
           "move",
           index < 0 || index >= sectionsNow().length - 1,
-          `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>`,
+          iconString("down", screenIcon(VERB_SCALE.icon)),
           () => propsNow.current.onMoveSection(sectionId, index + 1),
         ),
       );
@@ -4225,7 +4226,7 @@ export function Editor({
             es["editor.verb.composition"],
             "move",
             false,
-            `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg>`,
+            iconString("look", screenIcon(VERB_SCALE.icon)),
             (button) => {
               const open = target.querySelector(".rb-compositions");
               if (open) {
@@ -4256,7 +4257,7 @@ export function Editor({
             es["editor.verb.handmade"],
             "move",
             false,
-            `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M3 9h18"/></svg>`,
+            iconString("byHand", screenIcon(VERB_SCALE.icon)),
             (button) => {
               const open = target.querySelector(".rb-escalate");
               if (open) {
@@ -4283,7 +4284,7 @@ export function Editor({
           es["editor.verb.duplicate"],
           "move",
           false,
-          `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>`,
+          iconString("duplicate", screenIcon(VERB_SCALE.icon)),
           () => propsNow.current.onDuplicateSection(sectionId),
         ),
       );
@@ -4308,7 +4309,7 @@ export function Editor({
             es["editor.verb.toPage"],
             "move",
             false,
-            `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M14 3v6h6"/><path d="M14 3l6 6"/><path d="M11 13h9"/><path d="M17 10l3 3-3 3"/></svg>`,
+            iconString("toPage", screenIcon(VERB_SCALE.icon)),
             destinations.length > 0
               ? (button) => {
                   const open = target.querySelector(".rb-to-page");
@@ -4338,7 +4339,7 @@ export function Editor({
           es["editor.verb.fields"],
           "move",
           false,
-          `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10"/><path d="M4 12h16"/><path d="M4 17h7"/><circle cx="18" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>`,
+          iconString("fields", screenIcon(VERB_SCALE.icon)),
           () => showFields(sectionId),
         ),
       );
@@ -4355,7 +4356,7 @@ export function Editor({
           es["editor.verb.background"],
           "move",
           false,
-          `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 14l5-5 4 4 3-3 5 5"/><circle cx="15.5" cy="8" r="1.4"/></svg>`,
+          iconString("background", screenIcon(VERB_SCALE.icon)),
           () => {
             showFields(sectionId);
             setBackgroundArrival((count) => count + 1);
@@ -4375,7 +4376,7 @@ export function Editor({
             es["editor.verb.delete"],
             "delete",
             false,
-            `<svg ${screenIcon(VERB_SCALE.icon)} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>`,
+            iconString("delete", screenIcon(VERB_SCALE.icon)),
             () => propsNow.current.onDeleteSection(sectionId),
           ),
         );
@@ -10259,13 +10260,20 @@ export function Editor({
       `  box-shadow: ${CHROME_SCALE.shadow2};`,
       `  transition: transform ${CHROME_SCALE.fast} ${CHROME_SCALE.ease},`,
       `    box-shadow ${CHROME_SCALE.fast} ${CHROME_SCALE.ease}; }`,
-      `.rb-action { width: ${screenPx(VERB_SCALE.size)}; border: ${screenPx(2)} solid #FFFFFF; }`,
-      `.rb-action-move { background: ${CHROME_SCALE.brand}; }`,
-      `.rb-action-delete { background: ${CHROME_SCALE.danger}; }`,
-      ".rb-action:disabled { background: #B9CDEA; cursor: not-allowed; }",
       /*
-       * **The handle, and it is deliberately not a verb.** Ink on white where the eight are white
-       * on colour, narrower than they are, and the cursor says what it is for: a thing to pick the
+       * **A white disc** (ADR 0092, sprint 43 día 8): the verbs are the family's painted objects, in
+       * the logo's colours, and a coloured object on the brand blue or the danger red does not read —
+       * so the disc is the surface with the chrome's strong border, the same for every verb, and
+       * «Borrar»'s red is carried by its own bin. A verb that cannot act fades — by opacity alone: a
+       * `filter` in the canvas is the arrival's and the words' (`motionBudget.test.ts`).
+       */
+      `.rb-action { width: ${screenPx(VERB_SCALE.size)}; background: ${CHROME_SCALE.surface};`,
+      // No padding: a button's own 6 px a side left 18 of the disc for a glyph of 20, which the flex
+      // box then shrank to 19 on screen (found by the verbs' walk, sprint 43 día 8).
+      `  border: ${screenPx(1)} solid ${CHROME_SCALE.borderStrong}; padding: 0; }`,
+      ".rb-action:disabled { opacity: 0.4; cursor: not-allowed; }",
+      /*
+       * **The handle, and it is deliberately not a verb.** Ink on white, narrower than the verbs, and the cursor says what it is for: a thing to pick the
        * bar up by rather than a ninth thing to press. `touch-action: none` so a finger dragging it
        * drags the bar instead of scrolling the page underneath — the one line that makes this work
        * on a tablet at all.

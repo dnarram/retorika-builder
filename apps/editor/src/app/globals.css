@@ -169,6 +169,9 @@
    * below `--ui-danger`'s red-600, as `--ui-brand-deep` is the brand's own step down: **6.47:1** on
    * a panel and **6.03** on the app background. Both still clear 4.5 at 0.90 opacity, which is the
    * property the bright two lack; `test/chromeContrast.test.ts` measures it.
+   *
+   * **Except the editor's pictograms, since ADR 0092** (sprint 43 día 8, David's choice of direction D):
+   * they carry the logo's own four colours, painted, and their rims carry the 3:1 (`icons.test.ts`).
    */
   --ui-danger-deep: #b91c1c;
 

@@ -300,9 +300,17 @@ describe("«Añadir sección aquí», at rest", () => {
  * enough to tell apart, named, and visible before a pointer arrives.
  */
 describe("the section's verbs", () => {
-  it("take their blue and their red from the scale, not from hexes typed beside them", () => {
-    expect(CANVAS).toContain(`.rb-action-move { background: ${reads("CHROME_SCALE.brand")}`);
-    expect(CANVAS).toContain(`.rb-action-delete { background: ${reads("CHROME_SCALE.danger")}`);
+  it("stand on one white disc with the chrome's border, from the scale (ADR 0092)", () => {
+    // The family's objects carry the logo's colours, so the disc is the surface for every verb and
+    // «Borrar»'s red is its bin's (sprint 43 día 8); the blue and red discs are gone.
+    expect(CANVAS).toContain(
+      `.rb-action { width: ${reads("screenPx(VERB_SCALE.size)")}; background: ${reads("CHROME_SCALE.surface")};`,
+    );
+    expect(CANVAS).toContain(
+      `border: ${reads("screenPx(1)")} solid ${reads("CHROME_SCALE.borderStrong")}; padding: 0; }`,
+    );
+    expect(CANVAS).not.toContain(".rb-action-move { background");
+    expect(CANVAS).not.toContain(".rb-action-delete { background");
     // And the two darker hover hexes are gone from the cluster, rather than left unused: they
     // belonged to no scale, and the emphasis is size and depth now.
     const cluster = CANVAS.slice(CANVAS.indexOf(".rb-actions {"), CANVAS.indexOf(".rb-hole {"));

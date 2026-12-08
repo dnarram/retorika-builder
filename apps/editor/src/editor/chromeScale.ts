@@ -134,10 +134,11 @@ export function screenIcon(px: number): string {
 }
 
 export const VERB_SCALE = {
-  /** The button's whole box, its 2px white ring included. */
+  /** The button's whole box, its 1px border included. */
   size: 32,
-  /** The glyph inside it, interpolated into all eight SVG strings. */
-  icon: 16,
+  /** The glyph inside it, interpolated into every verb's drawing: 20 since the family of ADR 0092
+   * (sprint 43 día 8), the painted objects drawn larger as David asked, where the strokes were 16. */
+  icon: 20,
   /** 36px of button, as a factor: hover and `:focus-visible` both. */
   grow: 1.125,
   /** Between two buttons. */
