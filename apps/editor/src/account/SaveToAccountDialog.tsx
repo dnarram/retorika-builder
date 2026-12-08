@@ -66,6 +66,9 @@ const REASON_KEY: Record<Reason, keyof typeof es> = {
   expired_link: "auth.error.expired_link",
   already_registered: "auth.error.already_registered",
   needs_confirmation: "auth.error.needs_confirmation",
+  // Only a new password can be refused for want of a session, and this dialog sets none: the
+  // generic sentence, should the provider ever answer so here.
+  no_session: "auth.error.unknown",
   unknown: "auth.error.unknown",
 };
 

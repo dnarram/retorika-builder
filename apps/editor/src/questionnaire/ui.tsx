@@ -1,4 +1,5 @@
 import type { CSSProperties, InputHTMLAttributes, ReactNode } from "react";
+import { Sign } from "../editor/icons.tsx";
 import { Ripples } from "../editor/Ripples.tsx";
 import es from "../locales/es.json" with { type: "json" };
 
@@ -458,41 +459,13 @@ export function FieldError({
         color: "#BE123C",
       }}
     >
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="#BE123C"
-        strokeWidth={2.2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 8v5" />
-        <path d="M12 16h.01" />
-      </svg>
+      <Sign name="alert" size={16} color="#BE123C" />
       {children}
     </span>
   );
 }
 
-const checkmark = (
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="#156FE7"
-    strokeWidth={2.6}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M20 6L9 17l-5-5" />
-  </svg>
-);
+const checkmark = <Sign name="tick" size={18} color="#156FE7" />;
 
 export function ChoiceCard({
   name,

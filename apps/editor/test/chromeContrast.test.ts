@@ -325,9 +325,11 @@ describe("the section's verbs", () => {
     // by the zoom the canvas is drawn at, so that at three quarters a verb is still 32 on screen.
     expect(CANVAS).toContain(`width: ${reads("screenPx(VERB_SCALE.size)")}`);
     expect(CANVAS).toContain(`transform: scale(${reads("VERB_SCALE.grow")})`);
+    // Since ADR 0092 every verb's glyph is the family's (`iconString`), at the scale's size.
     expect(CANVAS, "an icon is drawn at a size of its own").toContain(
-      `<svg ${reads("screenIcon(VERB_SCALE.icon)")}`,
+      'iconString("up", screenIcon(VERB_SCALE.icon))',
     );
+    expect(CANVAS).not.toMatch(/<svg \$\{screenIcon\(VERB_SCALE\.icon\)\}/);
     expect(CANVAS, "a verb's size is still written in the frame's pixels").not.toContain(
       `width: ${reads("VERB_SCALE.size")}px`,
     );

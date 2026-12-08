@@ -144,6 +144,21 @@ describe("the reset mail", () => {
     });
     expect(await setNewPassword(client, "abc")).toEqual({ ok: false, reason: "weak_password" });
   });
+
+  it("says the link is no longer valid when there is no session to set a password on", async () => {
+    // What Supabase answers then: a 400 that read as «el correo o la contraseña no coinciden» on a
+    // screen that asks for neither, until sprint 43 día 9.
+    const client = stub({
+      updateUser: () =>
+        Promise.resolve({
+          error: { name: "AuthSessionMissingError", message: "Auth session missing!", status: 400 },
+        }),
+    });
+    expect(await setNewPassword(client, "a-good-password")).toEqual({
+      ok: false,
+      reason: "no_session",
+    });
+  });
 });
 
 describe("who is asking", () => {

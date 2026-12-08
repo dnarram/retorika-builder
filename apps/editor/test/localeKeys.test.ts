@@ -59,17 +59,13 @@ function isRead(key: string): boolean {
 }
 
 /**
- * Read by nobody on 18 November 2026, the day this guard was written, and left as they were (the
- * sign-in form validates with the browser's own messages since sprint 15, and the new-password
- * screen never drew its «no session» sentence). Each is a decision for a day of its own — a
- * sentence kept for a screen that may come back, or one that can go — and the backlog names them.
- * Three on the day it was written.
+ * Read by nobody on 18 November 2026, the day this guard was written: three, each decided on sprint 43
+ * día 9 and **none left**. «Escribe tu correo» and «Escribe tu contraseña» went — the sign-in form has
+ * validated with the browser's own messages since sprint 15. «Este enlace no es válido o ya ha
+ * caducado» is read — the new-password screen says it when there is no session to set a password on,
+ * where it said «el correo o la contraseña no coinciden». The list stays, empty, and may not grow.
  */
-const KNOWN_ORPHANS: readonly string[] = [
-  "auth.newPassword.noSession",
-  "auth.error.emailRequired",
-  "auth.error.passwordRequired",
-];
+const KNOWN_ORPHANS: readonly string[] = [];
 
 describe("every key of es.json has a reader in src/, or is a known orphan", () => {
   const keys = Object.keys(es);

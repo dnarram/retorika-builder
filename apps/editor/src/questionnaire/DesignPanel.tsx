@@ -22,6 +22,7 @@ import {
   selectedRowId,
   stepTo,
 } from "../editor/designTree.ts";
+import { Sign } from "../editor/icons.tsx";
 import { Note, PanelHeader, panelFrame } from "../editor/panelKit.tsx";
 import { headerPartName } from "../editor/styleReview.ts";
 import es from "../locales/es.json" with { type: "json" };
@@ -105,19 +106,7 @@ function Stepper({
           : "cursor-pointer text-ui-brand-deep hover:bg-ui-brand-surface")
       }
     >
-      <svg
-        width="13"
-        height="13"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2.4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d={direction === "down" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} />
-      </svg>
+      <Sign name="chevron" size={13} rotate={direction === "down" ? 180 : 0} />
     </button>
   );
 
@@ -173,20 +162,7 @@ function Family({
         className="flex w-full cursor-pointer items-center justify-between border-0 bg-[#F8FAFD] px-3 py-2.5 text-left"
       >
         <span className="text-[12px] font-semibold text-ui-ink">{title}</span>
-        <svg
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2.2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className={"text-ui-muted " + (open ? "rotate-90" : "")}
-        >
-          <path d="M9 6l6 6-6 6" />
-        </svg>
+        <Sign name="chevron" size={13} className={"text-ui-muted " + (open ? "rotate-90" : "")} />
       </button>
       <div hidden={!open} className="flex flex-col gap-2.5 p-3">
         {children}
