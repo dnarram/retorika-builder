@@ -12902,3 +12902,7 @@ grosor por tamaño, sin color propio), «Mover barra» en sus dos sitios y la gu
 dice «el enlace ya no vale». `photoSync.test.ts`: lo deshecho se queda mientras se pueda rehacer, y rehacer no
 vuelve a subir. **Cinco saboteos, cinco rojos**: el asa de la barra de texto con puntos, un solo grosor para todos
 los tamaños, una cruz dibujada a mano, el 400 sin sesión sin su razón, el plan sin lo alcanzable.
+
+**Lo que corrió.** `pnpm typecheck` y `lint` limpios (85 avisos, los de `main`), `test` 4 949 en 229 ficheros,
+`test:invariants` 27, `secrets:scope` sin cruces. El renderer no cambia: ninguna web publicada cambia un byte.
+**El e2e completo en local, solo y con `caffeinate -i` (2 034 s): 422 en verde y la de cuentas saltada.**
