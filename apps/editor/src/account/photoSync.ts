@@ -42,6 +42,13 @@ export function photoSyncPlan(state: {
   local: readonly string[];
   /** Turns a `src` into the object path to delete. The caller's, because it needs the owner. */
   pathFor: (src: string) => string;
+  /**
+   * **The `src`s this session can still bring back with «Deshacer» or «Rehacer»** (sprint 43 día 9,
+   * F14): the documents of the open history, behind and ahead of the present. An undone photograph or
+   * logo is not deleted from the bucket while a «Rehacer» could name it again — the history lives in
+   * this tab's memory, so once the tab closes the next accepted save removes what nothing names.
+   */
+  kept?: readonly string[];
 }): PhotoSyncPlan {
   const wanted = new Set(state.wanted);
   const remote = new Set(state.remote);
@@ -58,7 +65,8 @@ export function photoSyncPlan(state: {
   // Deleting is the half that can lose somebody's work, so it is deliberately the narrowest: an
   // object is removed only when the document does not reference it at all. A photograph the
   // document still names is never touched, whatever else is true of it.
-  const remove = [...remote].filter((src) => !wanted.has(src)).map(state.pathFor);
+  const kept = new Set(state.kept ?? []);
+  const remove = [...remote].filter((src) => !wanted.has(src) && !kept.has(src)).map(state.pathFor);
 
   return { upload, remove, missing };
 }

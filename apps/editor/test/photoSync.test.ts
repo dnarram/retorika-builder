@@ -17,12 +17,13 @@ const OWNER = "11111111-1111-4111-8111-111111111111";
 const SITE = "22222222-2222-4222-8222-222222222222";
 const pathFor = (src: string) => `${OWNER}/${SITE}/${src}`;
 
-function plan(state: { wanted?: string[]; remote?: string[]; local?: string[] }) {
+function plan(state: { wanted?: string[]; remote?: string[]; local?: string[]; kept?: string[] }) {
   return photoSyncPlan({
     wanted: state.wanted ?? [],
     remote: state.remote ?? [],
     local: state.local ?? [],
     pathFor,
+    ...(state.kept === undefined ? {} : { kept: state.kept }),
   });
 }
 
@@ -73,6 +74,25 @@ describe("photoSyncPlan", () => {
       remove: [pathFor("vieja.jpg")],
       missing: [],
     });
+  });
+
+  it("keeps an undone photograph or logo in the bucket while «Rehacer» could bring it back (F14)", () => {
+    // Saved with the photograph, then «Deshacer»: the present no longer names it, the history does.
+    expect(
+      plan({ wanted: [], remote: ["foto.jpg", "logo.png"], kept: ["foto.jpg", "logo.png"] }),
+    ).toEqual({ upload: [], remove: [], missing: [] });
+    // «Rehacer»: named again, and still up there, so nothing is uploaded a second time.
+    expect(
+      plan({ wanted: ["foto.jpg"], remote: ["foto.jpg"], local: ["foto.jpg"], kept: [] }),
+    ).toEqual({
+      upload: [],
+      remove: [],
+      missing: [],
+    });
+    // Out of reach of both — another tab, the history gone — it is removed as before.
+    expect(plan({ wanted: [], remote: ["foto.jpg"], kept: ["otra.jpg"] }).remove).toEqual([
+      pathFor("foto.jpg"),
+    ]);
   });
 
   it("never removes a photograph the document still names, whatever else is true of it", () => {

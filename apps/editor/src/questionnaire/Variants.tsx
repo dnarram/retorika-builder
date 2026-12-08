@@ -65,6 +65,7 @@ import {
   type History,
   historiesReducer,
   initHistories,
+  type Snapshot,
   wasPlacementEverMoved,
   wasSectionEverEdited,
 } from "../editor/documentHistory.ts";
@@ -412,6 +413,18 @@ const SAVE_DEBOUNCE_MS = 500;
 const EMPTY_PHOTOS: ReadonlyMap<string, string> = new Map();
 const NO_FONT_URLS: ReadonlyMap<string, string> = new Map();
 
+/** The owner's photographs and logo named anywhere in a variant's history but the present: what
+ * «Deshacer» or «Rehacer» can still bring back in this tab (sprint 43 día 9, F14). */
+function reachable(
+  history: { past: readonly Snapshot[]; future: readonly Snapshot[] } | undefined,
+): string[] {
+  return history === undefined
+    ? []
+    : [...history.past, ...history.future].flatMap((snapshot) =>
+        listOwnPhotoSrcs(snapshot.document),
+      );
+}
+
 export function Variants({
   answers,
   initialDocuments,
@@ -701,6 +714,8 @@ export function Variants({
         ),
         local: [...(photoUrls.get(openIndex ?? 0)?.keys() ?? [])],
         pathFor: (src) => photoObjectPath(site.ownerId, site.id, src),
+        // What «Deshacer» and «Rehacer» can still bring back in this tab (sprint 43 día 9, F14).
+        kept: reachable(histories[openIndex ?? 0]),
       });
 
       let failed = 0;
@@ -740,7 +755,7 @@ export function Variants({
        */
       setPhotosMissing(plan.missing.length + failed);
     },
-    [photoUrls, openIndex],
+    [photoUrls, openIndex, histories],
   );
 
   /**
