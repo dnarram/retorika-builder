@@ -10268,7 +10268,9 @@ export function Editor({
        * `filter` in the canvas is the arrival's and the words' (`motionBudget.test.ts`).
        */
       `.rb-action { width: ${screenPx(VERB_SCALE.size)}; background: ${CHROME_SCALE.surface};`,
-      `  border: ${screenPx(1)} solid ${CHROME_SCALE.borderStrong}; }`,
+      // No padding: a button's own 6 px a side left 18 of the disc for a glyph of 20, which the flex
+      // box then shrank to 19 on screen (found by the verbs' walk, sprint 43 día 8).
+      `  border: ${screenPx(1)} solid ${CHROME_SCALE.borderStrong}; padding: 0; }`,
       ".rb-action:disabled { opacity: 0.4; cursor: not-allowed; }",
       /*
        * **The handle, and it is deliberately not a verb.** Ink on white, narrower than the verbs, and the cursor says what it is for: a thing to pick the

@@ -307,7 +307,7 @@ describe("the section's verbs", () => {
       `.rb-action { width: ${reads("screenPx(VERB_SCALE.size)")}; background: ${reads("CHROME_SCALE.surface")};`,
     );
     expect(CANVAS).toContain(
-      `border: ${reads("screenPx(1)")} solid ${reads("CHROME_SCALE.borderStrong")}; }`,
+      `border: ${reads("screenPx(1)")} solid ${reads("CHROME_SCALE.borderStrong")}; padding: 0; }`,
     );
     expect(CANVAS).not.toContain(".rb-action-move { background");
     expect(CANVAS).not.toContain(".rb-action-delete { background");
