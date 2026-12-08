@@ -100,3 +100,26 @@ antialiased edge of every icon, today's included, is under 3:1: neither is the c
 - `apps/editor/test/icons.test.ts` (new); `chromeContrast.test.ts` asserts the white disc. Sabotaged: a drawing
   shared by two names, a rim under 3:1, ids shared by two instances — each red.
 - Captures after, beside the proposals: `docs/design/review/2026-12-los-iconos/despues-*.png`.
+
+## Note — the signs of the same family (sprint 43 día 9)
+
+What §«What this does not decide» left to día 9, done. **A sign is one stroke on the 24 grid, round ends,
+in `currentColor`**, so the place keeps its tone — the save's green, a checkbox's white, the badge's amber,
+the line's ink — and **its width is set by its size alone**: 2.2 from 14 px, 2.6 at 13 and under, where a
+thinner stroke paints no solid pixel (`signStroke`). The same module draws them: `<Sign>` and
+`signString`, beside `<Icon>` and `iconString`.
+
+One drawing per meaning, counted: **one cross** where there were five (the help line's two, the panels',
+the download's dialogs', a line's «Quitar»); **one tick** where there were three («Guardado», «Menú»'s boxes,
+the questionnaire's choice), drawn once by `ui-draw` where it was; **one chevron**, turned for «antes» and
+open; **one arrow**, turned, for a line's «antes» and «después»; Undo and Redo; **«Mover barra» the same
+drawing in the section's row and on the text bar** (sprint 42's decision *f*, applied to its second place);
+**the six dots** for what changes an order («Páginas»' rows, a card); the plus of «Añadir sección aquí»; the
+pencil of «Diseñada a mano»; the tools' switch, one drawing for «Mostrar las herramientas» on the bar and on
+the phone's round button; and the questionnaire's search, information and alert. Its logo placeholder is the
+family's `photos`.
+
+**A guard** (`icons.test.ts`): no `<svg>` is written by hand in `apps/editor/src` outside a closed list with
+its reasons — the family itself, the building mark, the radial hub's dots, «Menú»'s two 64 × 32 drawings, a
+sniffed markup opening and a comment. The list may shrink; a new glyph typed beside its button is red.
+Captured: `docs/design/review/2026-12-los-iconos/despues-signos-1280.png`.

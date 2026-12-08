@@ -12870,3 +12870,35 @@ nunca compartido; cada canto a 3:1 o más sobre los tres fondos. `chromeContrast
 un fallo real** en la primera vuelta: el icono de un verbo medía 19 px en pantalla y no 20, porque el relleno por
 defecto de un `<button>` (6 px a cada lado) dejaba 18 dentro del disco y el navegador lo encogía; el disco va ahora
 sin relleno. **La segunda vuelta, sola y con `caffeinate -i` (2 033 s): 422 en verde y la de cuentas saltada.**
+
+### Día 9 — los signos de la misma familia, «Mover barra» en sus dos sitios, F17 y F14 media (PR de `fix/los-signos-de-la-misma-familia`, nota en ADR 0092)
+
+**Lo que ves.** Los signos son ahora de la familia: un trazo redondo, del color de su sitio, con el grosor que dice
+su tamaño. **Una cruz** donde había cinco dibujos, **un tick** donde había tres (el verde de «Guardado» sigue
+dibujándose al llegar), **un cheurón**, **una flecha** girada para «antes» y «después», Deshacer y Rehacer, el «+»
+de «Añadir sección aquí» y el lápiz de «Diseñada a mano». **«Mover barra» es el mismo dibujo en la fila de una
+sección y en la barra de texto**, que hasta hoy llevaba los seis puntos de ordenar (la decisión *f* del 42, en su
+segundo sitio). El botón redondo del teléfono para volver a las herramientas dice lo mismo que el de la barra. En
+el cuestionario, la lupa, la información y el aviso son de la familia, y el hueco del logo es el icono de «Fotos».
+Captura: `docs/design/review/2026-12-los-iconos/despues-signos-1280.png`.
+
+**Una guarda nueva.** Ningún `<svg>` se dibuja a mano en el editor fuera de una lista cerrada con sus razones (la
+familia, la marca animada, los puntos del eje radial, los dos dibujos de 64 × 32 de «Menú», un olfateo y un
+comentario). Un icono nuevo escrito junto a su botón se pone rojo.
+
+**F17, las tres claves huérfanas, decididas.** «Escribe tu correo» y «Escribe tu contraseña» se van: el formulario
+de entrar usa los avisos del navegador desde el sprint 15. **«Este enlace no es válido o ya ha caducado» se usa, y
+arregla una frase falsa**: quien abría un enlace de contraseña caducado y escribía una nueva leía «El correo o la
+contraseña no coinciden», en una pantalla que no pide ninguno de los dos (Supabase responde 400 sin sesión, y todo
+400 se leía así). La lista de huérfanas queda vacía y no puede crecer.
+
+**F14 media.** Una foto o un logo deshechos después de guardar ya no se borran del cubo de la cuenta mientras
+«Deshacer» o «Rehacer» puedan traerlos de vuelta en esta pestaña; al cerrarla, el siguiente guardado borra lo que
+nada nombra. Lo prueba la función pura del plan de sincronización. **La conexión con la cuenta real no tiene
+caminata**: la de cuentas necesita un Supabase y se salta en local, como siempre.
+
+**Pruebas y saboteos.** `icons.test.ts` gana los signos (un dibujo por nombre, ninguno igual a un objeto, el
+grosor por tamaño, sin color propio), «Mover barra» en sus dos sitios y la guarda. `auth.test.ts`: el 400 sin sesión
+dice «el enlace ya no vale». `photoSync.test.ts`: lo deshecho se queda mientras se pueda rehacer, y rehacer no
+vuelve a subir. **Cinco saboteos, cinco rojos**: el asa de la barra de texto con puntos, un solo grosor para todos
+los tamaños, una cruz dibujada a mano, el 400 sin sesión sin su razón, el plan sin lo alcanzable.
