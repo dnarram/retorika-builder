@@ -225,3 +225,13 @@ not sign: the row in the signing pack is his.
 reads `"2026-12-10"`, so the ADR and the code still say one date. What did not change: the floor, the
 ceiling, the nine exempt ids, the circuit of `docs/tasks/las-nueve-fotos.md` and the remedy, which is to
 regenerate. Recorded by development, which does not sign: the row in the signing pack is his.
+
+## Amendment — the date moves a fifth time, to 14 December 2026 (11 December 2026, before sprint 44)
+
+**Decided by David on 11 December 2026**, the day after the exemption failed, with `bank.test.ts` red on
+`main` and the nine of `restaurante-bar` still under the floor. He wrote, before planning sprint 44:
+*«quiero que amplies el margen para subir las fotos pendientes al 14 de diciembre»*.
+`FLOOR_EXEMPTION_FAILS_FROM` reads `"2026-12-14"`, so the ADR and the code still say one date. What did not
+change: the floor, the ceiling, the nine exempt ids, the circuit of `docs/tasks/las-nueve-fotos.md` and the
+remedy, which is to regenerate. Recorded by development, which does not sign: the row in the signing pack is
+his.
