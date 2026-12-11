@@ -87,9 +87,11 @@ export const FLOOR_EXEMPT_IDS: ReadonlySet<string> = new Set([
  * to `2026-12-05`, David's date, with the nine still at 1024 × 1024 when the test went red. **And a
  * third time, on the day it failed again** (ADR 0035's amendment of 5 December 2026, sprint 43): to
  * `2026-12-07`, David's date. **And a fourth time, on the day it failed again** (ADR 0035's amendment
- * of 7 December 2026, sprint 43): to `2026-12-10`, David's date.
+ * of 7 December 2026, sprint 43): to `2026-12-10`, David's date. **And a fifth time, the day after it
+ * failed** (ADR 0035's amendment of 11 December 2026, before sprint 44 was planned): to `2026-12-14`,
+ * David's date.
  */
-export const FLOOR_EXEMPTION_FAILS_FROM = "2026-12-10";
+export const FLOOR_EXEMPTION_FAILS_FROM = "2026-12-14";
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD");
 

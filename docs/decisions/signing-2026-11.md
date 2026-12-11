@@ -178,6 +178,6 @@ of the commit that added it, read from `git log`.
 
 Named so that nobody reads this file as the whole list: the nine photographs of `restaurante-bar`
 (their sheet is [`docs/tasks/las-nueve-fotos.md`](../tasks/las-nueve-fotos.md); the exemption fails
-from **10 December 2026** since your decisions of 1, 5 and 7 December, written as amendments in ADR 0035,
+from **14 December 2026** since your decisions of 1, 5, 7 and 11 December, written as amendments in ADR 0035,
 which is `accepted` and so is not a row here), the note of 30 November in ADR 0040 (`accepted` too: the drawn page
 has a way back, ADR 0088), and the open decisions of each sprint close in `docs/design/REVIEW.md`.
