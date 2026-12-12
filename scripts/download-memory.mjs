@@ -7,6 +7,13 @@
 // «Metrics» tab, «Memory», over the minutes this runs.
 //
 //   node scripts/download-memory.mjs https://<the service>
+//   node scripts/download-memory.mjs https://<the service> --fotos 45
+//
+// With `--fotos N` (sprint 44 día 2, David's adjustment 6) the site carries N photographs in all, its own
+// and N minus those in «Equipo» sections of six, and the photographs fill the 12 MiB the route's cap was
+// reasoned with for the document and photographs: with 45, about 265 KB each — 27 MiB of body with the
+// three PDFs. Their bytes are random behind a JPEG's first three, as a real photograph's are
+// incompressible; the route sniffs the first bytes and the publisher copies the rest.
 //
 // Nineteen requests at most, under the twenty a minute `publicGuard.ts` allows one address. A free
 // instance asleep takes about a minute to wake: the first request waits for it.
@@ -14,7 +21,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const base = process.argv[2];
-if (!base) throw new Error("usage: node scripts/download-memory.mjs <origin>");
+if (!base) throw new Error("usage: node scripts/download-memory.mjs <origin> [--fotos N]");
+const fotosAt = process.argv.indexOf("--fotos");
+const wanted = fotosAt === -1 ? 0 : Number(process.argv[fotosAt + 1]);
+if (fotosAt !== -1 && !(Number.isInteger(wanted) && wanted > 0 && wanted <= 45)) {
+  throw new Error("--fotos takes a whole number from 1 to 45, the most a download carries");
+}
 const root = join(import.meta.dirname, "..");
 
 const doc = JSON.parse(readFileSync(join(root, "fixtures/documents/archivo-adjunto.json"), "utf8"));
@@ -33,12 +45,57 @@ for (let i = 0; i < pdf.length; i += 65536) {
 }
 pdf.set(new TextEncoder().encode("%PDF-1.4\n"));
 const photo = readFileSync(join(root, "fixtures/assets/portada.png"));
-const photos = [...new Set(JSON.stringify(doc).match(/assets\/[^"]+/g) ?? [])];
+const own = [...new Set(JSON.stringify(doc).match(/assets\/[^"]+/g) ?? [])];
+
+// «Equipo» sections of six members, each with a photograph of its own, until the site carries `wanted`.
+const team = JSON.parse(
+  readFileSync(join(root, "fixtures/documents/equipo.json"), "utf8"),
+).pages[0].sections.find((section) => section.preset.catalogId === "team");
+const member = team.content.find((el) => el.slot === "members").items[0];
+const extra = [];
+for (let n = own.length; n < wanted; n++) extra.push(`assets/foto-${n + 1}.jpg`);
+for (let start = 0; start < extra.length; start += 6) {
+  const block = start / 6 + 1;
+  const items = extra.slice(start, start + 6).map((src, i) => {
+    const id = `${block}-${i + 1}`;
+    return {
+      id: `item-${id}`,
+      elements: member.elements.map((el) => ({
+        ...el,
+        id: `${el.id}-${id}`,
+        ...(el.slot === "photo" ? { value: { ...el.value, src, alt: `Foto ${src}` } } : {}),
+      })),
+    };
+  });
+  doc.pages[0].sections.push({
+    ...team,
+    id: `sec-team-${block}`,
+    content: team.content.map((el) =>
+      el.slot === "members"
+        ? { ...el, id: `${el.id}-${block}`, items }
+        : { ...el, id: `${el.id}-${block}` },
+    ),
+  });
+}
+
+// The 12 MiB the photographs and the document were given, shared by the extra photographs.
+const TWELVE = 12 * 1024 * 1024;
+const eachExtra = extra.length
+  ? Math.floor(
+      (TWELVE - 64 * 1024 - JSON.stringify(doc).length - own.length * photo.length) / extra.length,
+    )
+  : 0;
+const jpeg = new Uint8Array(eachExtra);
+for (let i = 0; i < jpeg.length; i += 65536) {
+  crypto.getRandomValues(jpeg.subarray(i, Math.min(jpeg.length, i + 65536)));
+}
+if (jpeg.length) jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
 
 async function download() {
   const form = new FormData();
   form.set("document", JSON.stringify(doc));
-  for (const src of photos) form.append("photo", new File([photo], src, { type: "image/png" }));
+  for (const src of own) form.append("photo", new File([photo], src, { type: "image/png" }));
+  for (const src of extra) form.append("photo", new File([jpeg], src, { type: "image/jpeg" }));
   for (const id of ids) {
     form.append("file", new File([pdf], `archivo-${id}.pdf`, { type: "application/pdf" }));
   }
@@ -51,6 +108,10 @@ async function download() {
   return `${response.status} ${size} MB in ${seconds} s${why}`;
 }
 
+const photoBytes = own.length * photo.length + extra.length * jpeg.length;
+console.log(
+  `${own.length + extra.length} photographs, ${(photoBytes / 1048576).toFixed(1)} MiB of them, and three PDFs of 5 MiB`,
+);
 console.log(new Date().toISOString(), "start — read Render's Memory graph from here");
 for (let i = 1; i <= 3; i++) console.log(`in a row ${i}:`, await download());
 for (let k = 1; k <= 2; k++)

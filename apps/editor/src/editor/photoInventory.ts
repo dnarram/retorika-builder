@@ -66,7 +66,7 @@ function stateOf(sample: string | undefined): PhotoState {
   return sample === PLACEHOLDER_SAMPLE_ID ? "empty" : "sample";
 }
 
-function sectionNameOf(catalogId: string): string {
+export function sectionNameOf(catalogId: string): string {
   const key = `section.${catalogId}.name` as keyof typeof catalogEs;
   return catalogEs[key] ?? catalogId;
 }

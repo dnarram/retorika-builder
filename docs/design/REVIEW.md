@@ -13060,3 +13060,61 @@ Corregido en su sitio.
 dos por apertura; la reanudación contando una fila con fallos; la reanudación contando cualquier ejecución; la
 guarda al tamaño de hoy.
 
+
+### Día 2 — la puerta cuenta y pesa lo que la ruta va a recibir (PR de `fix/la-puerta-juzga-lo-que-la-ruta-rechaza`)
+
+**Lo que ves.** Una web con 45 fotos y un fondo recibe «Demasiadas fotos para descargar» al pulsar
+«Descargar», en vez de un «No se ha podido descargar. Vuelve a intentarlo» después de leer cada foto. Y
+una web que pesa más de lo que la ruta lee recibe «Tu web pesa demasiado para descargarla»: cuánto pesa,
+lo máximo, las cinco cosas que más pesan con los nombres de «Fotos», «Campos» y «Estilo», y dónde
+cambiar cada una. Es un bloqueo sin «Descargar igualmente», como el del número: el servidor la rechazaría
+igual.
+
+**Contar y listar, dos funciones** (tu ajuste 4). `uploadSourcesOf` (`packages/schema/src/images.ts`)
+cuenta los ficheros distintos que envía una descarga: el logo, los fondos y las fotos de los elementos,
+sin los `data:`. **La ruta y la puerta leen esa función**; hasta hoy la ruta tenía su propio recorrido y
+la puerta contaba las filas del panel. `listPhotos` no cambia: **lo que «Fotos» lista hoy sigue igual**.
+`test/photoCountAndList.test.ts` ata las dos en las 33 webs del corpus: todo lo listado se envía, y lo
+enviado y no listado son exactamente los fondos.
+
+**Lo que cambia, y es tuyo: cuándo bloquea «Demasiadas fotos».** Antes contaba elementos con foto. Ahora
+cuenta ficheros, como la ruta:
+
+| Web | Antes | Ahora |
+|---|---|---|
+| 45 fotos y un fondo | Pasaba la puerta; la ruta respondía 413 | Bloqueada: «46 fotos, contando el logo y los fondos» |
+| 45 fotos y un logo | Igual que arriba | Bloqueada |
+| 46 elementos, dos con la misma foto | Bloqueada sin motivo: la ruta la acepta | Pasa: son 45 ficheros |
+
+La frase del diálogo dice «contando el logo y los fondos» y que una foto repetida cuenta una vez.
+
+**Una corrección a mi plan.** El plan decía que 45 fotos de 300 KB (13,2 MiB) pasaban la puerta y la ruta
+respondía 413. **No es así**: el tope de la ruta es uno solo, 37 MiB para todo el cuerpo, y nunca limitó
+las fotos a 12 MiB por su cuenta. Esas 45 fotos pasan, y la prueba lo dice. Lo que la ruta rechaza de
+verdad es la suma: esas mismas 45 fotos con tres PDF de 5 MiB y dos letras propias en su tope son 38 MiB.
+**El tope no se ha tocado.**
+
+**El peso, sumado antes de enviar.** El editor lee el tamaño de cada parte de lo que tiene en memoria (las
+fotos en sus URL de objeto, las letras y los PDF por su tamaño guardado) y lo suma con un margen por
+cabecera que nunca se queda corto. El tope vive en un módulo (`editor/downloadLimits.ts`) que leen la
+ruta y la puerta, con los tres repartos escritos.
+
+**Cuántas webs pasan hoy de 12 MiB.** Del corpus, **ninguna de las 33**, y no dice mucho: sus fotos son
+ficheros sintéticos de pocos KB. La respuesta real es la de las cuentas: la consulta de solo lectura va
+entera en la PR, probada en un Postgres propio con tres webs sintéticas. Las fotos del banco no están en el
+cubo de la cuenta; la más pesada pesa 89 KB, así que suman como mucho 3,9 MiB.
+
+**La memoria de Render, preparada para que la midas tú** (tu ajuste 6 y tu nota 1). `scripts/download-memory.mjs
+<origen> --fotos 45` envía 45 fotos que llenan los 12 MiB (unos 265 KB cada una) y los tres PDF: 27 MiB de
+cuerpo. En este Mac, con el heap a 256 MB como en un contenedor de 512, el pico fue de 384 y 430 MB; el de
+solo los PDF, en la misma pasada, 399 y 489. **Las fotos no añaden un coste nuevo.** Va a la ADR 0091 §6.
+Los pasos para Render, numerados, en la PR.
+
+**La caminata de las puertas gana la del peso**: cuarenta portadas con una foto de 1 MiB cada una. Dice
+«Pesa 40,0 MB» y lista cinco filas «Portada (foto), 1,0 MB»; además cubre la pantalla, enseña su salida y
+pasa axe a 390, como las demás. La del número tuvo que cambiar: sus 46 portadas copiaban la misma foto, que
+ahora cuenta como un fichero. Ahora cada portada lleva la suya.
+
+**Saboteos, todos rojos**: los fondos fuera del recuento (seis pruebas: la puerta, la ruta y el corpus); la
+ruta con su propia cuenta, sin los fondos (dos pruebas de la ruta); el editor sin pesar (la caminata a
+390: «tooHeavy: no llegó su diálogo»).

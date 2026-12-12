@@ -79,6 +79,27 @@ export function imageSourcesOf(doc: RetorikaDocument): ImageSource[] {
 }
 
 /**
+ * **The image files a download sends, each once** (sprint 44 día 2): every `src` the document names —
+ * the logo, the backgrounds, the photographs of the elements, items included — but a `data:` URI, which
+ * is inline and is no file, and **one entry per distinct `src`**, since one file is sent once however
+ * many places draw it. In the order of `imageSourcesOf`.
+ *
+ * **This counts; it does not list.** `/api/download` reads exactly these parts and the editor's gate
+ * counts exactly these against `MAX_PHOTOS`, so the two cannot disagree about what is too many. The
+ * «Fotos» panel lists what the owner changes there (`listPhotos`, its own walk), which is not the same
+ * set: it leaves out the backgrounds, changed in «Estilo» and «Fondo», and lists a photograph once per
+ * place it is drawn. `photoCountAndList.test.ts` holds the difference to exactly that.
+ */
+export function uploadSourcesOf(doc: RetorikaDocument): string[] {
+  const seen = new Set<string>();
+  for (const source of imageSourcesOf(doc)) {
+    if (source.src.startsWith("data:")) continue;
+    seen.add(source.src);
+  }
+  return [...seen];
+}
+
+/**
  * A copy of the document with every image `src` passed through `map` — the logo's as well as the
  * elements'. What the publisher does to point a page at `assets/<name>`, and what the editor's
  * preview does to point it at the object URL of the bytes in memory; two rewrites that used to be

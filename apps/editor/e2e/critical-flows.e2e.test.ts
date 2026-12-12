@@ -16641,6 +16641,29 @@ describe("nada sobresale en un móvil", () => {
       }
       return doc;
     };
+    /**
+     * `count` covers, each with **its own photograph** and its button at its own anchor: since sprint
+     * 44 día 2 the gate counts files, as the route does, and one photograph drawn in forty-six covers
+     * is one file. The original's button would name a section no longer on the page, and the
+     * dead-destinations gate comes before the count.
+     */
+    const covers = (count: number): Doc => {
+      const doc = banked(corpus("barbershop-cover"));
+      const [page] = doc.pages;
+      const [cover] = page?.sections ?? [];
+      if (!page || !cover) throw new Error("barbershop-cover has no cover");
+      page.sections = Array.from({ length: count }, (_unused, index) => {
+        const copy = structuredClone(cover);
+        const id = `sec-cover-${index + 1}`;
+        for (const element of copy.content) {
+          const value = element.value as { kind: string; href?: string; src?: string } | undefined;
+          if (value?.kind === "link") value.href = `#${id}`;
+          if (value?.kind === "image") value.src = `assets/portada-${index + 1}.png`;
+        }
+        return { ...copy, id };
+      });
+      return doc;
+    };
     /** The headline of `estilo-por-elemento`, on its white surface, with one exact value. */
     const styled = (style: Json): Doc => {
       const doc = corpus("estilo-por-elemento");
@@ -16668,6 +16691,8 @@ describe("nada sobresale en un móvil", () => {
       title: string;
       doc: () => Doc;
       samples?: "fail" | "serve";
+      /** The size each served bank photograph is padded to; the 1×1 PNG's own when absent. */
+      sampleBytes?: number;
       fonts?: FontSeed;
     }[] = [
       {
@@ -16705,25 +16730,17 @@ describe("nada sobresale en un móvil", () => {
         title: "Demasiadas fotos para descargar",
         // `MAX_PHOTOS` + 1 covers of one photograph each: the ceiling is a count of files, so how
         // they are spread over sections is not what the gate reads.
-        doc: () => {
-          const doc = banked(corpus("barbershop-cover"));
-          const [page] = doc.pages;
-          const [cover] = page?.sections ?? [];
-          if (!page || !cover) throw new Error("barbershop-cover has no cover");
-          page.sections = Array.from({ length: MAX_PHOTOS + 1 }, (_unused, index) => {
-            const copy = structuredClone(cover);
-            const id = `sec-cover-${index + 1}`;
-            // Each copy's button at its own anchor: the original's would name a section that is
-            // no longer on the page, and the dead-destinations gate comes before this count.
-            for (const element of copy.content) {
-              const value = element.value as { kind: string; href?: string } | undefined;
-              if (value?.kind === "link") value.href = `#${id}`;
-            }
-            return { ...copy, id };
-          });
-          return doc;
-        },
+        doc: () => covers(MAX_PHOTOS + 1),
         samples: "serve",
+      },
+      // Forty covers, each its own photograph of 1 MiB (sprint 44 día 2): 40 MiB of body, past the
+      // 37 the route reads, and five under the count. The block, after the count.
+      {
+        kind: "tooHeavy",
+        title: "Tu web pesa demasiado para descargarla",
+        doc: () => covers(40),
+        samples: "serve",
+        sampleBytes: 1024 * 1024,
       },
       // The theme's own grey on its own white, 1,0:1 (sprint 38 día 3): the theme is what every
       // colour is judged against, so it is a block before any exact colour is looked at.
@@ -16820,10 +16837,15 @@ describe("nada sobresale en un móvil", () => {
           for (const gate of GATES) {
             const walker = await context.newPage();
             if (gate.samples) {
+              // Padded after its last chunk, which a browser reads past: a photograph of that weight.
+              const body =
+                gate.sampleBytes === undefined
+                  ? png
+                  : Buffer.concat([png, Buffer.alloc(gate.sampleBytes - png.length)]);
               await walker.route("**/api/muestras/**", (route) =>
                 gate.samples === "fail"
                   ? route.fulfill({ status: 503, body: "no" })
-                  : route.fulfill({ status: 200, contentType: "image/png", body: png }),
+                  : route.fulfill({ status: 200, contentType: "image/png", body }),
               );
             }
             if (gate.fonts) {
@@ -16910,6 +16932,15 @@ describe("nada sobresale en un móvil", () => {
               expect(heavy.length, "the fixture holds no heavy face").toBeGreaterThan(0);
               expect(counted.map((c) => c.drawn)).toEqual(heavy);
               expect(counted.map((c) => c.held)).toEqual(heavy);
+            }
+
+            // **The weight says what weighs** (sprint 44 día 2): the total, and the five heaviest by the
+            // words «Fotos» uses — forty covers of 1 MiB each, so five «Portada» rows of 1,0 MB.
+            if (gate.kind === "tooHeavy") {
+              await expect(dialog).toContainText(/Pesa 40,\d MB/);
+              const rows = dialog.getByTestId("too-heavy-parts").locator("li");
+              await expect(rows).toHaveCount(5);
+              await expect(rows.first()).toHaveText("Portada (foto), 1,0 MB");
             }
 
             const where = `la puerta «${gate.kind}»`;

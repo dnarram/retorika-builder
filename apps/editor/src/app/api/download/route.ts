@@ -5,7 +5,6 @@ import {
   checkAgainstPreset,
   DocumentValidationError,
   flattenElements,
-  imageSourcesOf,
   listDeadDestinations,
   listEditableFields,
   MAX_FILE_BYTES,
@@ -16,8 +15,10 @@ import {
   type RetorikaDocument,
   referencedFileIds,
   storedFileName,
+  uploadSourcesOf,
 } from "@retorika/schema";
 import { MAX_PHOTO_BYTES, MAX_PHOTOS } from "../../../editor/downloadGate.ts";
+import { MAX_DOWNLOAD_BODY_BYTES } from "../../../editor/downloadLimits.ts";
 import { sniffPdf } from "../../../editor/fileBytes.ts";
 import {
   MAX_FONT_BYTES,
@@ -47,23 +48,8 @@ import { limited } from "../publicGuard.ts";
  */
 export const runtime = "nodejs";
 
-// Room for the document and a handful of photos. The document itself is kilobytes; almost all
-// of this is the photos, which the browser has already resized and re-encoded (ADR 0018) — a
-// 1600px JPEG lands in the low hundreds of kilobytes, so the caps below are headroom rather
-// than a target.
-//
-// **Plus the owner's own fonts, at their worst case, since sprint 29 día 5** — and unlike the
-// photographs that worst case is exact, because the font caps are hard: two fonts named by the two
-// stacks, two faces each, 2 MiB a face (`MAX_FONT_BYTES`), and a licence of 1 MiB beside each
-// (`MAX_LICENCE_BYTES`): 4 × 2 + 2 × 1 = 10 MiB. The plan said 4; below 10, a document the editor
-// lets an owner build would meet a bare 413 here, which is the failure `MAX_PHOTOS` moved to
-// `downloadGate.ts` to end. The limit per address in `publicGuard.ts` bounds how often.
-//
-// **And the files a button leads to, since sprint 43 día 6** (ADR 0091): three PDFs of 5 MiB at most
-// (`MAX_FILES`, `MAX_FILE_BYTES`), 15 MiB exact. The body is read whole (`formData()`), so this is also
-// the memory one request may take on the server: measured on `next start` and written in ADR 0091 §6,
-// with Render's own number to be read there (`scripts/download-memory.mjs`).
-const MAX_BODY_BYTES = (12 + 10 + 15) * 1024 * 1024;
+// The whole body, the editor's judgement and this check reading one number (`downloadLimits.ts`,
+// sprint 44 día 2, where the three shares it was reasoned from are written).
 /** Faces a request may carry: two fonts of two faces. A licence is one per font. */
 const MAX_FONT_PARTS = 4;
 const MAX_LICENCE_PARTS = 2;
@@ -188,18 +174,12 @@ function assertNoDeadDestinations(doc: RetorikaDocument): void {
   );
 }
 
-/** Every image src the document actually references, data: URIs excluded — those are inline and
- * need no file. This is the set a request is allowed to send bytes for, and must send them all.
- * The header's logo is in it (ADR 0059), through the schema's one walk: a `photo` part named after
- * the logo is read, sniffed and bundled exactly as a photograph is, and a document that names a
- * logo the request did not send is refused like one missing a photograph. */
+/** Every image file the document references (`uploadSourcesOf`, the schema's one count of them): the
+ * set a request is allowed to send bytes for, and must send them all. The header's logo and the
+ * backgrounds are in it, through the schema's one walk (ADR 0059); `data:` URIs are inline and need
+ * no file. The editor's gate counts the same function, so the two cannot disagree (sprint 44 día 2). */
 function referencedPhotoSrcs(doc: RetorikaDocument): Set<string> {
-  const srcs = new Set<string>();
-  for (const source of imageSourcesOf(doc)) {
-    if (source.src.startsWith("data:")) continue;
-    srcs.add(source.src);
-  }
-  return srcs;
+  return new Set(uploadSourcesOf(doc));
 }
 
 /**
@@ -380,7 +360,7 @@ export async function POST(request: Request): Promise<Response> {
   if (tooMany !== null) return tooMany;
 
   const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > MAX_BODY_BYTES) {
+  if (contentLength > MAX_DOWNLOAD_BODY_BYTES) {
     return new Response("request too large", { status: 413 });
   }
 

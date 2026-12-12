@@ -10,6 +10,7 @@ import type {
 import type { PairKey, UnreadablePair } from "@retorika/tokens";
 import { useId } from "react";
 import type { DownloadGate } from "../editor/downloadGate.ts";
+import type { SentPart } from "../editor/downloadWeight.ts";
 import { HEAVY_FONT_BYTES } from "../editor/fontBytes.ts";
 import { foldReviewText, type LoudFold, PHONE_BUTTON_MAX } from "../editor/headerState.ts";
 import { Sign } from "../editor/icons.tsx";
@@ -142,6 +143,80 @@ export function TooManyPhotosDialog({
             className="h-10 cursor-pointer rounded-[10px] border-0 bg-ui-brand px-5 text-[14px] font-semibold text-white"
           >
             {es["editor.download.tooManyPhotos.close"]}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A size as the dialog says it: «1,2 MB», «300 KB». The same words as «Campos»' file row
+ * (`FieldsPanel.tsx`), copied rather than shared at its second use. */
+function sizeText(bytes: number): string {
+  return bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+/**
+ * **The body is heavier than `/api/download` reads** (sprint 44 día 2): the same hard block as the
+ * count above, for its reason — no «Descargar igualmente», since the server would refuse it — but with
+ * the list the count's dialog does not have, because here the owner cannot see on the page what weighs:
+ * the heaviest parts, by the words «Fotos», «Campos» and «Estilo» use, and where to change each.
+ */
+export function TooHeavyDialog({
+  total,
+  max,
+  heaviest,
+  onClose,
+}: {
+  total: number;
+  max: number;
+  heaviest: readonly SentPart[];
+  onClose: () => void;
+}) {
+  const titleId = useId();
+  const container = useFocusTrap(true, onClose);
+  return (
+    <div className="fixed inset-0 z-20 flex items-center justify-center bg-[#0F172A]/45 p-5">
+      <div
+        ref={container}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="max-h-full w-full max-w-[440px] overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.28)]"
+      >
+        <h2 id={titleId} className="m-0 text-[17px] font-bold text-ui-ink">
+          {es["editor.download.tooHeavy.title"]}
+        </h2>
+        <p className="mt-2 mb-0 text-[14px] leading-snug text-ui-muted">
+          {es["editor.download.tooHeavy.body"]
+            .replace("{total}", sizeText(total))
+            .replace("{max}", sizeText(max))}
+        </p>
+        <ul className="mt-3 mb-0 flex list-none flex-col gap-1 p-0" data-testid="too-heavy-parts">
+          {/* By position: two photographs of one section share their words, and the list is fixed. */}
+          {heaviest.map((part, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list whose labels can repeat.
+            <li key={index} className="text-[14px] leading-snug text-ui-ink">
+              {es["editor.download.tooHeavy.row"]
+                .replace("{label}", part.label)
+                .replace("{kind}", es[`editor.download.tooHeavy.kind.${part.kind}`])
+                .replace("{size}", sizeText(part.bytes))}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 mb-0 text-[14px] leading-snug text-ui-muted">
+          {es["editor.download.tooHeavy.foot"]}
+        </p>
+        <div className="mt-5 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-10 cursor-pointer rounded-[10px] border-0 bg-ui-brand px-5 text-[14px] font-semibold text-white"
+          >
+            {es["editor.download.tooHeavy.close"]}
           </button>
         </div>
       </div>

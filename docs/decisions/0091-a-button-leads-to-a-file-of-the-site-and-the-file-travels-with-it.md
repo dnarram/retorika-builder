@@ -130,6 +130,28 @@ with «No se ha podido descargar. Vuelve a intentarlo.», and the owner download
 350 MB, the next step is the route reading the body by parts (a streamed multipart reader, writing each file
 straight into the bundle) — about one day — and not a lower cap.
 
+> **Sprint 44 día 2 (12 December 2026) — the case David asked for, measured here, and the steps for
+> Render.** `scripts/download-memory.mjs <origin> --fotos 45` sends the heaviest site without fonts: 45
+> photographs filling the 12 MiB share (11.9 MiB, about 265 KB each, in «Equipo» sections of six) and the
+> three PDFs of 5 MiB — 27 MiB of body. On this Mac, `next start` with the heap capped at 256 MB, three in
+> a row and two pairs, the RSS sampled every 20 ms, two rounds each:
+>
+> | Case | Idle | Peak |
+> |---|---|---|
+> | Three PDFs of 5 MiB, the script without `--fotos` | 153–154 MB | 399 and 489 MB |
+> | 45 photographs and the three PDFs, `--fotos 45` | 153–154 MB | 430 and 384 MB |
+>
+> The photographs add nothing the PDFs did not already cost: the peaks fall in the same band, and the
+> round-to-round spread (90 MB) is larger than the difference between the cases. **The threshold above
+> stands, and so does what is not measured: Render.** David measures it after merging day 2; the steps
+> are in that pull request, and the number comes here. Under 350 MB, nothing more; over it, David
+> decides between reading by parts within sprint 44 (1,5 days) or in 45 with the risk written.
+>
+> **The body's cap is one number, read by both sides since that day** (`editor/downloadLimits.ts`):
+> the route checks `Content-Length` against it, and the editor adds up the parts before sending and
+> blocks with the heaviest named (`"tooHeavy"`). The three shares are how it was reasoned; the route
+> has never capped the photographs at 12 MiB on their own.
+
 ## What this does not decide, by name
 
 - Other formats (an image, a Word document, a spreadsheet). A PDF opens in every browser on every phone

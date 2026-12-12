@@ -11,8 +11,11 @@ import {
   type RetorikaDocument,
   referencedFileIds,
   storedFileName,
+  uploadSourcesOf,
 } from "@retorika/schema";
 import type { UnreadablePair } from "@retorika/tokens";
+import { MAX_DOWNLOAD_BODY_BYTES } from "./downloadLimits.ts";
+import { type DownloadWeight, heaviestParts, type SentPart, tooHeavy } from "./downloadWeight.ts";
 import { HEAVY_FONT_BYTES } from "./fontBytes.ts";
 import { foldWarning, type LoudFold, phoneButtonTooLong } from "./headerState.ts";
 import type { OverflowFinding } from "./overflowCheck.ts";
@@ -97,7 +100,10 @@ export const PHOTO_CONTENT_TYPES = [PHOTO_CONTENT_TYPE, LOGO_CONTENT_TYPE] as co
  *    same kind ADR 0019's dead-destination rule is: the request is going to fail on the server
  *    regardless of what the owner decides, so there is nothing to warn about and nothing to
  *    download past. Discovering this as a bare `413` after the browser has already spent the time
- *    reading every photo off disk is worse than saying so before that starts.
+ *    reading every photo off disk is worse than saying so before that starts. **Counted as the route
+ *    counts since sprint 44 día 2**: `uploadSourcesOf`, the files the request carries — the logo and
+ *    the backgrounds in, a photograph drawn twice once — and no longer the panel's rows.
+ *    **Then `"tooHeavy"`**, for the same reason: the body heavier than the 37 MiB the route reads.
  * 2. **`"unreadable"`** — an exact colour under 3:1 against its own background (sprint 9 day 6,
  *    ADR 0026). The third member of the blocking family, and it joins for the same reason as the
  *    first two: there is nothing to warn about, only something to fix before publishing. **Before
@@ -183,6 +189,13 @@ export type DownloadGate =
    */
   | { kind: "deadDestinations"; fixable: DeadDestination[]; unfixable: DeadDestination[] }
   | { kind: "tooManyPhotos"; count: number; max: number }
+  /**
+   * **The body the download would send is heavier than `/api/download` reads** (sprint 44 día 2): a
+   * block, right after the count, for the count's reason — the request is going to fail on the server
+   * regardless of what the owner decides. Until this day it was a bare 413 read as a network error.
+   * `heaviest` are the parts that weigh most, which is what the owner can act on.
+   */
+  | { kind: "tooHeavy"; total: number; max: number; heaviest: SentPart[] }
   /**
    * The theme's own colours do not clear a pair every palette is held to (sprint 38 día 3): a block,
    * before the exact colours are looked at, because every one of them is judged against a background
@@ -271,6 +284,11 @@ export function downloadGateFor(
   /** The stored names (`archivo-<id>.pdf`) of the files this browser holds — runtime state, like the
    * font files above (ADR 0091). */
   heldFiles: ReadonlySet<string> = new Set(),
+  /**
+   * What the download would send, added up by the editor from the bytes it holds (sprint 44 día 2) —
+   * runtime state like the files above. `null` is «not weighed», which skips the check.
+   */
+  weight: DownloadWeight | null = null,
 ): DownloadGate {
   // First, and before even the photo count: this one makes the request impossible rather than
   // unwise, and no amount of «Descargar igualmente» can get past it.
@@ -313,8 +331,22 @@ export function downloadGateFor(
     };
   }
 
-  const real = counts.own + counts.sample;
+  // **The files the request sends, as `/api/download` counts them** (sprint 44 día 2): the logo and the
+  // backgrounds included, one file once however many places draw it — `uploadSourcesOf`, the route's own
+  // count. Until this day the gate counted the «Fotos» panel's rows, which leave out the backgrounds and
+  // count a repeated photograph twice: a site of 45 photographs and a background passed here and met a
+  // bare 413 on the server.
+  const real = uploadSourcesOf(doc).length;
   if (real > MAX_PHOTOS) return { kind: "tooManyPhotos", count: real, max: MAX_PHOTOS };
+
+  if (weight !== null && tooHeavy(weight)) {
+    return {
+      kind: "tooHeavy",
+      total: weight.total,
+      max: MAX_DOWNLOAD_BODY_BYTES,
+      heaviest: heaviestParts(weight),
+    };
+  }
 
   const pairs = reviewTheme(doc);
   if (pairs.length > 0) return { kind: "theme", pairs };
@@ -392,6 +424,7 @@ export const DIALOG_KINDS = [
   "filesMissing",
   "deadDestinations",
   "tooManyPhotos",
+  "tooHeavy",
   "theme",
   "unreadable",
   "warn",
