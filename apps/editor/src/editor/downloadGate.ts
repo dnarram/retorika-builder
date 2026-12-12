@@ -100,7 +100,10 @@ export const PHOTO_CONTENT_TYPES = [PHOTO_CONTENT_TYPE, LOGO_CONTENT_TYPE] as co
  *    same kind ADR 0019's dead-destination rule is: the request is going to fail on the server
  *    regardless of what the owner decides, so there is nothing to warn about and nothing to
  *    download past. Discovering this as a bare `413` after the browser has already spent the time
- *    reading every photo off disk is worse than saying so before that starts.
+ *    reading every photo off disk is worse than saying so before that starts. **Counted as the route
+ *    counts since sprint 44 día 2**: `uploadSourcesOf`, the files the request carries — the logo and
+ *    the backgrounds in, a photograph drawn twice once — and no longer the panel's rows.
+ *    **Then `"tooHeavy"`**, for the same reason: the body heavier than the 37 MiB the route reads.
  * 2. **`"unreadable"`** — an exact colour under 3:1 against its own background (sprint 9 day 6,
  *    ADR 0026). The third member of the blocking family, and it joins for the same reason as the
  *    first two: there is nothing to warn about, only something to fix before publishing. **Before
