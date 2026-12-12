@@ -128,6 +128,52 @@ function docWith(...styles: [elementId: string, value: StyleValue][]): RetorikaD
 /** No exceptions at all, which is what every document this product has ever produced looks like. */
 const plain = docWith();
 
+/**
+ * `doc` with `count` more photographs in its cover, each its own file unless `src` names them
+ * (sprint 44 día 2): since that day the cap counts the document's files, as `/api/download` does,
+ * and no longer the counts it is handed — so a test about the cap has to build the files.
+ */
+function withPhotoFiles(
+  doc: RetorikaDocument,
+  count: number,
+  src: (index: number) => string = (index) => `foto-${index}.jpg`,
+  sample?: string,
+): RetorikaDocument {
+  const [page] = doc.pages;
+  const [cover] = page?.sections ?? [];
+  if (!page || !cover) throw new Error("withPhotoFiles: the document has no cover");
+  return parseDocument({
+    ...doc,
+    pages: [
+      {
+        ...page,
+        sections: [
+          {
+            ...cover,
+            content: [
+              ...cover.content,
+              ...Array.from({ length: count }, (_, index) => ({
+                id: `el-${sample === undefined ? "foto" : "muestra"}-${index}`,
+                role: "image",
+                hidden: false,
+                slot: "image",
+                value: {
+                  kind: "image",
+                  src: src(index),
+                  alt: "",
+                  ...(sample === undefined ? {} : { sample }),
+                },
+              })),
+            ],
+          },
+          ...(page.sections.slice(1) ?? []),
+        ],
+      },
+      ...doc.pages.slice(1),
+    ],
+  });
+}
+
 describe("MAX_PHOTOS", () => {
   it("is derived from MAX_PAGES and the gallery's own item range, not a round number picked by feel", () => {
     expect(MAX_PHOTOS).toBe(MAX_PAGES * (GALLERY_PHOTOS.max + 1));
@@ -198,35 +244,85 @@ describe("downloadGateFor", () => {
   });
 
   it("blocks once the real files exceed MAX_PHOTOS, regardless of state", () => {
-    const gate = downloadGateFor(counts({ own: MAX_PHOTOS + 1, total: MAX_PHOTOS + 1 }), plain);
+    const over = withPhotoFiles(plain, MAX_PHOTOS + 1);
+    const gate = downloadGateFor(countPhotos(over), over);
     expect(gate).toEqual({ kind: "tooManyPhotos", count: MAX_PHOTOS + 1, max: MAX_PHOTOS });
   });
 
   it("blocking wins over warning: over the cap and carrying sample photographs still blocks", () => {
-    const gate = downloadGateFor(
-      counts({ own: MAX_PHOTOS, sample: 2, total: MAX_PHOTOS + 2 }),
-      plain,
+    const over = withPhotoFiles(
+      withPhotoFiles(plain, MAX_PHOTOS),
+      2,
+      (index) => `muestra-${index}.webp`,
+      "restaurante-bar.01",
     );
-    expect(gate.kind).toBe("tooManyPhotos");
+    expect(countPhotos(over).sample).toBe(2);
+    expect(downloadGateFor(countPhotos(over), over).kind).toBe("tooManyPhotos");
   });
 
   it("is ready at exactly the cap — the boundary is inclusive, not exclusive", () => {
-    expect(downloadGateFor(counts({ own: MAX_PHOTOS, total: MAX_PHOTOS }), plain).kind).not.toBe(
-      "tooManyPhotos",
-    );
+    const full = withPhotoFiles(plain, MAX_PHOTOS);
+    expect(downloadGateFor(countPhotos(full), full).kind).not.toBe("tooManyPhotos");
   });
 
   it("never counts empty markers toward the cap — a marker needs no file", () => {
     // A document with more placeholder holes than MAX_PHOTOS is unusual but not a real bound
-    // violation: nothing about an unfilled marker makes a request larger.
-    const gate = downloadGateFor(counts({ empty: MAX_PHOTOS + 5, total: MAX_PHOTOS + 5 }), plain);
-    expect(gate.kind).not.toBe("tooManyPhotos");
+    // violation: nothing about an unfilled marker makes a request larger. A marker is a data: URI.
+    const holes = withPhotoFiles(
+      plain,
+      MAX_PHOTOS + 5,
+      () => "data:image/svg+xml,%3Csvg%2F%3E",
+      "marcador",
+    );
+    expect(countPhotos(holes).empty).toBe(MAX_PHOTOS + 5);
+    expect(downloadGateFor(countPhotos(holes), holes).kind).not.toBe("tooManyPhotos");
   });
 
   it("reproduces the case the sprint 6 plan named: two full galleries, no longer blocked", () => {
-    const twoGalleries = 2 * GALLERY_PHOTOS.max; // 17 with a cover, per the plan's own count
-    const gate = downloadGateFor(counts({ own: twoGalleries, total: twoGalleries }), plain);
-    expect(gate.kind).not.toBe("tooManyPhotos");
+    const twoGalleries = withPhotoFiles(plain, 2 * GALLERY_PHOTOS.max); // 17 with a cover
+    expect(downloadGateFor(countPhotos(twoGalleries), twoGalleries).kind).not.toBe("tooManyPhotos");
+  });
+
+  /**
+   * **The count is the route's** (sprint 44 día 2): the files `/api/download` will read, which is
+   * `uploadSourcesOf` — the logo and the backgrounds in, one file once. Until this day the gate counted
+   * the «Fotos» panel's rows, and the three cases below each went the other way.
+   */
+  it("counts a background: 45 photographs and a background are 46 files, and blocked", () => {
+    const full = withPhotoFiles(plain, MAX_PHOTOS);
+    const withBackground = parseDocument({
+      ...full,
+      background: {
+        src: "fondo.png",
+        width: 160,
+        height: 160,
+        paint: "tile",
+        extremes: { darkest: "#1A2949", lightest: "#B45309" },
+      },
+    });
+    // The panel's rows leave the background out — it is changed in «Estilo» — and still say 45.
+    expect(countPhotos(withBackground).own).toBe(MAX_PHOTOS);
+    expect(downloadGateFor(countPhotos(withBackground), withBackground)).toEqual({
+      kind: "tooManyPhotos",
+      count: MAX_PHOTOS + 1,
+      max: MAX_PHOTOS,
+    });
+  });
+
+  it("counts the logo as one of the files", () => {
+    const full = setHeader(withPhotoFiles(plain, MAX_PHOTOS), {
+      brand: { name: true, logo: { src: "logo.png", width: 96, height: 96 } },
+    });
+    expect(downloadGateFor(countPhotos(full), full).kind).toBe("tooManyPhotos");
+  });
+
+  it("counts a photograph drawn twice once, because it is sent once", () => {
+    // 46 elements, two of them the same file: 45 files, which the route takes.
+    const repeated = withPhotoFiles(plain, MAX_PHOTOS + 1, (index) =>
+      index === MAX_PHOTOS ? "foto-0.jpg" : `foto-${index}.jpg`,
+    );
+    expect(countPhotos(repeated).own).toBe(MAX_PHOTOS + 1);
+    expect(downloadGateFor(countPhotos(repeated), repeated).kind).not.toBe("tooManyPhotos");
   });
 });
 
@@ -273,10 +369,11 @@ describe("the gate with the contrast review in it", () => {
   });
 
   it("still puts too-many-photos first of all, which fails on the server regardless", () => {
-    const gate = downloadGateFor(
-      counts({ own: MAX_PHOTOS + 1, total: MAX_PHOTOS + 1 }),
+    const over = withPhotoFiles(
       docWith(["el-headline", { exact: unreadable, exception: true }]),
+      MAX_PHOTOS + 1,
     );
+    const gate = downloadGateFor(countPhotos(over), over);
     expect(gate.kind).toBe("tooManyPhotos");
   });
 
@@ -629,8 +726,10 @@ describe("overflow at 320 pixels", () => {
   });
 
   it("never comes before a block, however much overflows", () => {
-    const tooMany = counts({ own: MAX_PHOTOS + 1, total: MAX_PHOTOS + 1 });
-    expect(downloadGateFor(tooMany, plain, new Set(), overflowing).kind).toBe("tooManyPhotos");
+    const over = withPhotoFiles(plain, MAX_PHOTOS + 1);
+    expect(downloadGateFor(countPhotos(over), over, new Set(), overflowing).kind).toBe(
+      "tooManyPhotos",
+    );
   });
 
   it("does not let accepting it wave through a different warning", () => {

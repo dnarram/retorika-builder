@@ -11,6 +11,7 @@ import {
   type OwnFont,
   type RetorikaDocument,
   type Section,
+  uploadSourcesOf,
 } from "@retorika/schema";
 import { withFamily, withOwnFont } from "@retorika/tokens";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -808,6 +809,62 @@ describe("POST /api/download", () => {
         request({ document: REAL_DOCUMENT }, [{ src: "logo-3f9a7c21.png", bytes: pngBytes() }]),
       );
       expect(response.status).toBe(400);
+    });
+  });
+
+  /**
+   * **The route reads what the gate counts** (sprint 44 día 2): both call `uploadSourcesOf`, so a
+   * request carrying exactly those files — the logo and the background in, a photograph drawn twice
+   * sent once — is taken, and one without the background is refused like one without a photograph.
+   */
+  describe("the files the gate counts", () => {
+    const pngBytes = (): Uint8Array => {
+      const bytes = new Uint8Array(64);
+      bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+      return bytes;
+    };
+    const site: RetorikaDocument = {
+      ...REAL_DOCUMENT,
+      header: {
+        ...REAL_DOCUMENT.header,
+        brand: { name: true, logo: { src: "logo-3f9a7c21.png" } },
+      },
+      background: {
+        src: "fondo-3f9a7c21.png",
+        width: 160,
+        height: 160,
+        paint: "tile",
+        extremes: { darkest: "#1A2949", lightest: "#B45309" },
+      },
+    };
+    const sent = () =>
+      uploadSourcesOf(site)
+        .filter((src) => !bankPhotosIn(site).some((photo) => photo.src === src))
+        .map((src) => ({ src, bytes: pngBytes() }));
+
+    it("counts the logo and the background among them", () => {
+      expect(uploadSourcesOf(site)).toEqual(
+        expect.arrayContaining(["logo-3f9a7c21.png", "fondo-3f9a7c21.png"]),
+      );
+    });
+
+    it("takes a request carrying exactly them", async () => {
+      const response = await POST(request({ document: site }, sent()));
+      expect(response.status).toBe(200);
+      expect(fileNames(new Uint8Array(await response.arrayBuffer()))).toContain(
+        "assets/fondo-3f9a7c21.png",
+      );
+    });
+
+    it("refuses one without the background, as a missing photograph", async () => {
+      const response = await POST(
+        request(
+          { document: site },
+          sent().filter((photo) => photo.src !== "fondo-3f9a7c21.png"),
+        ),
+      );
+      expect(response.status).toBe(400);
+      expect(response.headers.get("X-Retorika-Refusal")).toBe("missing-photo");
     });
   });
 });

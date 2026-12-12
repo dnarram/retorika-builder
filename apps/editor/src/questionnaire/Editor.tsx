@@ -77,6 +77,7 @@ import {
   styleFor,
   type TextEdit,
   tokenPx,
+  uploadSourcesOf,
   usesOfCollection,
 } from "@retorika/schema";
 import type { FontKey, PaletteColors } from "@retorika/tokens";
@@ -168,6 +169,12 @@ import {
   type DownloadGate,
   downloadGateFor,
 } from "../editor/downloadGate.ts";
+import {
+  type DownloadWeight,
+  downloadWeight,
+  photoLabels,
+  type SentPart,
+} from "../editor/downloadWeight.ts";
 import {
   announceText,
   arrowAction,
@@ -319,6 +326,7 @@ import {
   PhotosFailedDialog,
   StackedTextDialog,
   ThemeDialog,
+  TooHeavyDialog,
   TooManyPhotosDialog,
 } from "./DownloadGateDialogs.tsx";
 import { FieldsPanel } from "./FieldsPanel.tsx";
@@ -11129,6 +11137,35 @@ export function Editor({
     return [...srcs];
   }
 
+  /**
+   * **What `download` would send, weighed before it sends it** (sprint 44 día 2): the same parts, read
+   * from the same handles — the photographs' object URLs (in memory, so reading their size costs no
+   * disk), the fonts' and the PDFs' recorded sizes — so the gate can refuse what the route would.
+   */
+  async function weighDownload(site: RetorikaDocument): Promise<DownloadWeight> {
+    const labels = photoLabels(site);
+    const parts: SentPart[] = [];
+    for (const src of uploadSourcesOf(site)) {
+      const url = photoUrls.get(src);
+      if (!url) continue;
+      const blob = await (await fetch(url)).blob();
+      parts.push({ kind: "photo", label: labels.get(src) ?? src, bytes: blob.size });
+    }
+    for (const font of ownFontsFor(site)) {
+      const { faces, licence } = ownFontFiles(font);
+      for (const file of [...faces, ...(licence === undefined ? [] : [licence])]) {
+        const handle = fontFiles.get(file);
+        if (handle) parts.push({ kind: "font", label: font.family, bytes: handle.size });
+      }
+    }
+    for (const id of referencedFileIds(site)) {
+      const handle = heldFiles.get(storedFileName(id));
+      const name = site.files?.find((file) => file.id === id)?.name ?? storedFileName(id);
+      if (handle) parts.push({ kind: "file", label: name, bytes: handle.size });
+    }
+    return downloadWeight(new Blob([JSON.stringify(site)]).size, parts);
+  }
+
   async function download(site: RetorikaDocument = doc) {
     setState("downloading");
     // The stages the screen says, each written as it starts (sprint 36 día 4): never by a timer.
@@ -11269,6 +11306,7 @@ export function Editor({
       fontFiles,
       logoLuminance,
       heldFileNames,
+      await weighDownload(site),
     );
     if (gate.kind === "ready") {
       void download(site);
@@ -11552,6 +11590,14 @@ export function Editor({
               unfixable={downloadDialog.unfixable.map(deadRowOf)}
               onFix={fixDeadDestinations}
               onGoToFields={goToDeadDestination}
+              onClose={() => setDownloadDialog(null)}
+            />
+          ) : null}
+          {downloadDialog?.kind === "tooHeavy" ? (
+            <TooHeavyDialog
+              total={downloadDialog.total}
+              max={downloadDialog.max}
+              heaviest={downloadDialog.heaviest}
               onClose={() => setDownloadDialog(null)}
             />
           ) : null}
