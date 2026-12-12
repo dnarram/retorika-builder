@@ -119,3 +119,36 @@ three adjustments rule 7 allows, which are unchanged.
   drew nothing, so removing it changes no published byte. Verified, with no diff.
 - **The mobile preview is narrower than most phones**, deliberately. It is the narrowest one, which
   is what the gate promises to protect and what the dossier's own «avisa» is about.
+
+## Amendment — the check before a download measures at three widths (sprint 44 día 3, 12 December 2026)
+
+> **Approved by David with the sprint 44 plan** (his answer 3a: «a 320, 768 y 1280 como aviso, con
+> «Verlo a 768 px»»). What this amends is the gate's width, not this ADR's decision: there is still
+> one breakpoint bucket, and the mobile canvas is still the width the gate measures first.
+
+**What changed.** `measureOverflow` measures every page at **320, 768 and 1280** — `SWEEP_WIDTHS`, written
+once in `packages/renderer/src/widths.ts` and read by both the corpus's overflow suite in CI and the editor's
+check. Until today the suite held the corpus to the three widths and the owner's own document was held to
+320 alone. Each finding carries its width; the dialog groups them under the device and the pixels, and every
+sentence of it is built from the widths found (`overflowWords.ts`): «Algo se sale en una tableta» only when
+something runs out at 768.
+
+**Why it was not enough before, measured.** Every case built before writing this ran out at 320 whenever it
+ran out at 768: a letter never overflows (the renderer breaks a long word, and since ADR 0083 an exact
+letter comes down on a phone), and a box wide enough for 768 is wider than 320. **The exception is the
+mobile patch**: an element hidden on the phone in a section designed by hand — rule 7 — is not drawn at 320,
+and with 300 px of exact spacing it runs out at 768 and at no other width. With 400 it runs out at 768 and
+1280. That is the document the 320-only check let through. **No document runs out at 1280 alone**: every box
+at 1280 is at least as wide as at 768, and the header folds instead of running out.
+
+**What it costs.** Each page loads once and the frame is resized to each width; the page's media queries
+follow it, as a window's do. The press-to-answer of «Descargar», seven times each on `next start` on this
+Mac, medians before → after: 40 → 37 ms (`una-pagina-por-ficha`), 86 → 77 ms (`marca-grande`, three pages),
+80 → 79 ms (five pages). The sweep is inside the noise; the plan's cut rule (768 and 1280 only on pages
+with a hand-made section or an exact value, if the wait tripled) did not apply. A frame whose viewport did
+not take the width is loaded again at it; in Chromium that never happens, and day 10 measures the other two
+engines.
+
+**What it does not change.** A warning, never a block (§ «What this does not decide», and the dossier's
+«avisa»). **768 is a width to measure, not a bucket**: no tablet patch, no third device in the toggle;
+«Verlo a 768 px» (sprint 44 día 4) is a width to look at, not a device either.
