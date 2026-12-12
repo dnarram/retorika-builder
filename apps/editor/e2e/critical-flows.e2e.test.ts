@@ -16805,6 +16805,92 @@ describe("nada sobresale en un móvil", () => {
       },
     ];
 
+    /**
+     * **«Descargar» mira tres anchos** (sprint 44 día 3, the amendment to ADR 0030): each width with a
+     * document that runs out there and only there, measured in Chromium before this walk was written.
+     * A letter never overflows — the renderer breaks a long word, and an exact letter comes down on a
+     * phone — and what overflows at 768 overflows at 320 too, unless the phone does not draw it: so the
+     * tablet's case is a body hidden on the phone in a section designed by hand. **No document
+     * overflows at 1280 alone**: every box at 1280 is at least as wide as at 768, and the header folds
+     * rather than running out. The widest case is the tablet's with more padding, which runs out at both.
+     */
+    const SWEEP_CASES: { name: string; doc: () => Doc; title: string; widths: number[] }[] = [
+      {
+        name: "solo en el móvil",
+        doc: () => styled({ padding: { exact: "200px", exception: true } }),
+        title: "Algo se sale en el móvil",
+        widths: [320],
+      },
+      ...[
+        { padding: 300, title: "Algo se sale en una tableta", widths: [768] },
+        {
+          padding: 400,
+          title: "Algo se sale en una tableta y en un ordenador",
+          widths: [768, 1280],
+        },
+      ].map(({ padding, title, widths }) => ({
+        name: `con ${padding} px de espaciado, oculto en el móvil`,
+        doc: () => {
+          const doc = corpus("physio-free-cover");
+          const [cover] = sections(doc);
+          const body = cover?.content.find((element) => element.id === "el-body");
+          const layout = cover?.layout as { breakpoints?: { mobile?: Json[] } } | undefined;
+          if (!body || !layout?.breakpoints?.mobile) {
+            throw new Error("physio-free-cover has no body or no mobile patches");
+          }
+          body.style = { ...body.style, padding: { exact: `${padding}px`, exception: true } };
+          layout.breakpoints.mobile.push({ elementId: "el-body", hidden: true });
+          return doc;
+        },
+        title,
+        widths,
+      })),
+    ];
+
+    for (const each of SWEEP_CASES) {
+      it(`la descarga mira tres anchos: ${each.name}, avisa a ${each.widths.join(" y ")}`, async () => {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+        try {
+          const walker = await context.newPage();
+          await walker.addInitScript(
+            (session: string) => window.localStorage.setItem("retorika.session.v1", session),
+            JSON.stringify({
+              payloadVersion: 1,
+              savedAt: new Date().toISOString(),
+              answers: { businessName: "Barbería El Corte", sector: "peluqueria-barberia" },
+              documents: [each.doc()],
+              openIndex: 0,
+            }),
+          );
+          await walker.goto(QUESTIONNAIRE_URL, { waitUntil: "networkidle" });
+          await walker.frameLocator(CANVAS).first().locator("[data-section]").first().waitFor();
+          await expect(walker.getByText("Guardado en este navegador")).toBeVisible();
+          await walker.getByRole("button", { name: "Descargar", exact: true }).click();
+          const dialog = walker.getByRole("alertdialog");
+          await expect(dialog.getByRole("heading", { level: 2 })).toHaveText(each.title, {
+            timeout: 30_000,
+          });
+          // One group per width, narrowest first, each under its device and its pixels.
+          const groups = dialog.locator("[data-overflow-width]");
+          await expect(groups).toHaveCount(each.widths.length);
+          expect(
+            await groups.evaluateAll((nodes) =>
+              nodes.map((node) => Number(node.getAttribute("data-overflow-width"))),
+            ),
+          ).toEqual(each.widths);
+          for (const [index, width] of each.widths.entries()) {
+            await expect(groups.nth(index).getByRole("heading", { level: 3 })).toContainText(
+              `${width} píxeles`,
+            );
+          }
+          // A warning, as ADR 0030 decided: the owner can download past it.
+          await expect(dialog.getByRole("button", { name: "Descargar igualmente" })).toBeVisible();
+        } finally {
+          await context.close();
+        }
+      }, 120_000);
+    }
+
     it("cubre cada clase de puerta que tiene un diálogo", () => {
       expect(GATES.map((gate) => gate.kind)).toEqual([...DIALOG_KINDS]);
     });

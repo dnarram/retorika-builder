@@ -77,6 +77,8 @@ export {
 } from "./menu.ts";
 export type { DomRenderOptions, RenderOptions } from "./options.ts";
 export { DEFAULT_RENDER_OPTIONS } from "./options.ts";
+export type { SweepWidth } from "./widths.ts";
+export { SWEEP_WIDTHS } from "./widths.ts";
 
 export interface AssetRef {
   /** The path as it appears in the document, before the publisher rewrites it. */

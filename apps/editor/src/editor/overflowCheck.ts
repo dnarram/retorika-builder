@@ -1,4 +1,4 @@
-import { render } from "@retorika/renderer";
+import { render, SWEEP_WIDTHS, type SweepWidth } from "@retorika/renderer";
 import type { RetorikaDocument } from "@retorika/schema";
 import { withFontUrls } from "./previewDocument.ts";
 
@@ -18,8 +18,10 @@ import { withFontUrls } from "./previewDocument.ts";
  * dossier promises and what a gate needs. `a11y.md` has carried that distinction since sprint 9.
  */
 
-/** The number the dossier promises, so it is not negotiable downward. */
-export const NARROWEST_WIDTH = 320;
+/** The number the dossier promises, so it is not negotiable downward: the first of the three widths
+ * a page is held to (`SWEEP_WIDTHS`), which the check before a download measures at since sprint 44
+ * día 3 (the amendment to ADR 0030). */
+export const NARROWEST_WIDTH: SweepWidth = SWEEP_WIDTHS[0];
 
 /**
  * The renderer's only breakpoint: at or below this, a page is showing its phone layout.
@@ -87,6 +89,8 @@ const TOLERANCE = 0.5;
 
 export interface OverflowFinding {
   pageId: string;
+  /** The width it runs past (sprint 44 día 3): one of `SWEEP_WIDTHS`. */
+  width: SweepWidth;
   /** The section the offending element sits in, when it is inside one. */
   sectionId?: string;
   /** What the person recognises it by: the words, when it has any. The audit in the «Fuera del
@@ -111,10 +115,15 @@ export interface OverflowProbe {
 }
 
 /**
- * Every page of this document, measured at 320 pixels.
+ * Every page of this document, measured at each of `SWEEP_WIDTHS` — 320, 768 and 1280 since sprint
+ * 44 día 3; at 320 alone before it. The findings come narrowest width first, and in page order within
+ * one width.
  *
  * **One frame, reused for every page**, because creating and tearing one down per page is the
- * slowest part by a wide margin and this runs between a press and a download.
+ * slowest part by a wide margin and this runs between a press and a download. **And each page loaded
+ * once, then the frame resized to each width**: the page's own media queries follow the frame's
+ * width, as a browser window's do, so the three measurements cost one load. A frame whose viewport
+ * did not take the width is loaded again at it rather than measured at the wrong one.
  *
  * **What is measured is an element's own right edge against the viewport**, not
  * `scrollWidth > clientWidth`. Sprint 8 day 7 paid to learn the difference: `scrollWidth` is
@@ -146,32 +155,44 @@ export async function measureOverflow(
   hostDocument.body.appendChild(frame);
 
   try {
-    const findings: OverflowFinding[] = [];
+    const byWidth = new Map<SweepWidth, OverflowFinding[]>(
+      SWEEP_WIDTHS.map((width) => [width, []]),
+    );
     for (const page of doc.pages) {
       const html = withFontUrls(
         render(doc, "html", { pageId: page.id }).html,
         probe.fontUrls ?? new Map(),
       );
-      const measured = await measureOne(frame, html);
-      for (const one of measured) findings.push({ pageId: page.id, ...one });
+      frame.style.width = `${NARROWEST_WIDTH}px`;
+      await load(frame, html);
+      for (const width of SWEEP_WIDTHS) {
+        frame.style.width = `${width}px`;
+        // Lays the host out, which gives the frame's viewport its new width.
+        frame.getBoundingClientRect();
+        if (frame.contentWindow?.innerWidth !== width) await load(frame, html);
+        const inner = frame.contentDocument;
+        // No document means the frame was torn down mid-measurement — a page change, or the editor
+        // unmounting. Nothing to report is the honest answer; refusing the download would be a
+        // warning about the editor rather than about the site.
+        if (!inner) continue;
+        for (const one of findOverflow(inner, width)) {
+          byWidth.get(width)?.push({ pageId: page.id, width, ...one });
+        }
+      }
     }
-    return findings;
+    return SWEEP_WIDTHS.flatMap((width) => byWidth.get(width) ?? []);
   } finally {
     frame.remove();
   }
 }
 
-type PageFinding = Omit<OverflowFinding, "pageId">;
+type PageFinding = Omit<OverflowFinding, "pageId" | "width">;
 
-function measureOne(frame: HTMLIFrameElement, html: string): Promise<PageFinding[]> {
+function load(frame: HTMLIFrameElement, html: string): Promise<void> {
   return new Promise((resolve) => {
     const done = () => {
       frame.removeEventListener("load", done);
-      const inner = frame.contentDocument;
-      // No document means the frame was torn down mid-measurement — a page change, or the editor
-      // unmounting. Nothing to report is the honest answer; refusing the download would be a
-      // warning about the editor rather than about the site.
-      resolve(inner ? findOverflow(inner, NARROWEST_WIDTH) : []);
+      resolve();
     };
     frame.addEventListener("load", done);
     frame.srcdoc = html;

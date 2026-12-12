@@ -688,7 +688,9 @@ describe("two warnings are two warnings", () => {
  * `async`. Every case below runs with no layout engine anywhere.
  */
 describe("overflow at 320 pixels", () => {
-  const overflowing = [{ pageId: "home", sectionId: "sec-cover", label: "Solomillo", over: 14.2 }];
+  const overflowing = [
+    { pageId: "home", width: 320 as const, sectionId: "sec-cover", label: "Solomillo", over: 14.2 },
+  ];
 
   it("says nothing when the measurement came back empty", () => {
     expect(downloadGateFor(counts({}), plain, new Set(), [])).toEqual({ kind: "ready" });
@@ -768,7 +770,9 @@ describe("a button longer than the phone's bar holds", () => {
   });
 
   it("is said with what overflows when both are there, in one dialog", () => {
-    const overflowing = [{ pageId: "home", sectionId: "sec-cover", label: "Solomillo", over: 3 }];
+    const overflowing = [
+      { pageId: "home", width: 320 as const, sectionId: "sec-cover", label: "Solomillo", over: 3 },
+    ];
     expect(
       downloadGateFor(counts({}), withButton("Pide tu cita online"), new Set(), overflowing),
     ).toEqual({
@@ -804,7 +808,7 @@ describe("a bank photograph that did not load", () => {
       counts({ sample: 2, own: MAX_PHOTOS + 5, total: MAX_PHOTOS + 7 }),
       plain,
       new Set(),
-      [{ pageId: "home", sectionId: "sec-cover", label: "Barbería", over: 40 }],
+      [{ pageId: "home", width: 320, sectionId: "sec-cover", label: "Barbería", over: 40 }],
       ["assets/one.svg", "assets/two.svg"],
     );
     expect(everythingWrong.kind).toBe("photosFailed");
@@ -989,7 +993,7 @@ describe("two texts on top of each other", () => {
   });
 
   it("comes after the overflow warning, which is about the whole site", () => {
-    const overflow = [{ pageId: "home", over: 12 }];
+    const overflow = [{ pageId: "home", width: 320 as const, over: 12 }];
     const first = downloadGateFor(counts({}), stacked(), new Set(), overflow);
     expect(first.kind).toBe("overflows");
     const second = downloadGateFor(counts({}), stacked(), new Set(["overflow"]), overflow);

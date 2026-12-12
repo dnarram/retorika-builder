@@ -1,6 +1,7 @@
 import { type Browser, chromium, type Page } from "@playwright/test";
 import { DEFAULT_SCALE_ID, TYPE_PAIRS } from "@retorika/tokens";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SWEEP_WIDTHS } from "../src/widths.ts";
 import {
   type Combination,
   closeCombination,
@@ -27,7 +28,8 @@ import {
  * negotiable downward: an overflow there is a real section breaking on a real phone.
  */
 
-const WIDTHS = [320, 768, 1280] as const;
+// The three widths the editor's check before a download measures too (sprint 44 día 3).
+const WIDTHS = SWEEP_WIDTHS;
 
 let browser: Browser;
 beforeAll(async () => {
