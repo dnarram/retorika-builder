@@ -15,6 +15,13 @@ import { HEAVY_FONT_BYTES } from "../editor/fontBytes.ts";
 import { foldReviewText, type LoudFold, PHONE_BUTTON_MAX } from "../editor/headerState.ts";
 import { Sign } from "../editor/icons.tsx";
 import type { OverflowFinding } from "../editor/overflowCheck.ts";
+import {
+  overflowBody,
+  overflowFoot,
+  overflowGroupHeading,
+  overflowTitle,
+  widthsOf,
+} from "../editor/overflowWords.ts";
 import { listPhotos } from "../editor/photoInventory.ts";
 import { type ContrastFinding, formatRatio, type LogoFinding } from "../editor/styleReview.ts";
 import { useFocusTrap } from "../editor/useFocusTrap.ts";
@@ -778,6 +785,8 @@ export function OverflowDialog({
 }) {
   const titleId = useId();
   const container = useFocusTrap(true, onCancel);
+  // The widths something runs past (sprint 44 día 3): every sentence below is built from them.
+  const widths = widthsOf(findings);
   const first =
     fold !== undefined
       ? "fold"
@@ -791,18 +800,16 @@ export function OverflowDialog({
       ? es["editor.download.fold.title"]
       : first === "button"
         ? es["editor.download.longButton.title"]
-        : es["editor.download.overflow.title"];
+        : overflowTitle(widths);
   const body =
     first === "fold"
       ? es["editor.download.fold.body"]
       : first === "button"
         ? es["editor.download.longButton.body"].replace("{max}", String(PHONE_BUTTON_MAX))
-        : findings.length === 1
-          ? es["editor.download.overflow.body.one"]
-          : es["editor.download.overflow.body.many"].replace("{n}", String(findings.length));
+        : overflowBody(findings);
   const foot =
     findings.length > 0
-      ? es["editor.download.overflow.foot"]
+      ? overflowFoot(widths)
       : fold !== undefined
         ? es["editor.download.fold.foot"]
         : es["editor.download.longButton.foot"];
@@ -835,18 +842,33 @@ export function OverflowDialog({
 
         <div className="mt-4 flex min-h-0 flex-col gap-2 overflow-y-auto">
           {foldRow}
-          {findings.map((finding) => (
-            <div
-              key={`${finding.pageId}/${finding.sectionId ?? ""}/${finding.over}`}
-              className="flex flex-col gap-0.5 rounded-[9px] border border-ui-border px-3 py-2.5"
+          {/* Grouped by width, narrowest first, under the device and the width in words. */}
+          {widths.map((width) => (
+            <section
+              key={width}
+              data-overflow-width={width}
+              aria-label={overflowGroupHeading(width)}
+              className="flex flex-col gap-2"
             >
-              <span className="truncate text-[13px] text-ui-ink">
-                {finding.label ?? finding.sectionId ?? finding.pageId}
-              </span>
-              <span className="text-[12px] text-ui-muted">
-                {es["editor.download.overflow.over"].replace("{px}", String(finding.over))}
-              </span>
-            </div>
+              <h3 className="m-0 text-[12px] font-semibold text-ui-ink">
+                {overflowGroupHeading(width)}
+              </h3>
+              {findings
+                .filter((finding) => finding.width === width)
+                .map((finding) => (
+                  <div
+                    key={`${finding.pageId}/${finding.sectionId ?? ""}/${finding.over}`}
+                    className="flex flex-col gap-0.5 rounded-[9px] border border-ui-border px-3 py-2.5"
+                  >
+                    <span className="truncate text-[13px] text-ui-ink">
+                      {finding.label ?? finding.sectionId ?? finding.pageId}
+                    </span>
+                    <span className="text-[12px] text-ui-muted">
+                      {es["editor.download.overflow.over"].replace("{px}", String(finding.over))}
+                    </span>
+                  </div>
+                ))}
+            </section>
           ))}
           {longButton === undefined ? null : (
             <div className="flex flex-col gap-0.5 rounded-[9px] border border-ui-border px-3 py-2.5">

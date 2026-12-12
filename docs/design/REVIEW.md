@@ -13118,3 +13118,41 @@ ahora cuenta como un fichero. Ahora cada portada lleva la suya.
 **Saboteos, todos rojos**: los fondos fuera del recuento (seis pruebas: la puerta, la ruta y el corpus); la
 ruta con su propia cuenta, sin los fondos (dos pruebas de la ruta); el editor sin pesar (la caminata a
 390: «tooHeavy: no llegó su diálogo»).
+
+### Día 3 — la descarga mira a 320, 768 y 1280 y dice dónde se sale (PR de `feat/la-descarga-mira-tres-anchos`)
+
+**Lo que ves.** Al pulsar «Descargar», la revisión mide cada página a tres anchos: el móvil más estrecho, una
+tableta y un ordenador. El aviso dice dónde se sale algo con palabras: «Algo se sale en una tableta», o «en el
+móvil, en una tableta y en un ordenador». Agrupa lo que se sale bajo cada ancho, con el aparato y los píxeles.
+Sigue siendo un aviso: «Descargar igualmente» está ahí, como decidió la ADR 0030.
+
+**Los tres anchos, escritos una vez** (decisión *m*): `SWEEP_WIDTHS`, en `packages/renderer/src/widths.ts`. La
+suite de desbordes de la CI y la revisión antes de descargar leen esa constante; hasta hoy cada una tecleaba
+los suyos. Es una constante del paquete y nunca llega a la web de un cliente: `renderer:deps` sigue en verde.
+
+**Medido antes de escribir la caminata: qué se sale dónde.** Probé en Chromium, con el renderer, varios
+documentos a los tres anchos. Una letra nunca se sale: el renderer parte una palabra larga y, desde la ADR
+0083, una letra exacta baja en el móvil. Y todo lo que se sale a 768 se sale también a 320, porque una caja
+demasiado ancha para una tableta lo es más para un móvil. **La excepción es el ajuste de móvil**: un texto
+oculto en el móvil, en una sección hecha a mano, con 300 px de espaciado exacto, se sale a 768 y a ningún
+otro ancho. Con 400 px, a 768 y a 1280. Es justo la web que la revisión a 320 dejaba pasar. **Ninguna web se
+sale solo a 1280**: a 1280 cada caja es al menos tan ancha como a 768, y la cabecera se pliega en vez de
+salirse.
+
+**Cuánto tarda.** Cada página se carga una vez y el marco cambia de ancho; las reglas de la página lo siguen,
+como las de una ventana. Medí desde la pulsación hasta la respuesta, siete veces por web, en `next start` en
+este Mac. Medianas, antes → después: 40 → 37 ms (`una-pagina-por-ficha`), 86 → 77 ms (`marca-grande`, tres
+páginas), 80 → 79 ms (cinco páginas). El barrido queda dentro del ruido, así que **la regla de corte no se
+aplicó**. Si el marco no tomara el ancho, la página se vuelve a cargar a ese ancho; en Chromium no pasa
+nunca, y el día 10 lo mide en los otros dos motores.
+
+**La caminata, tres casos medidos**: solo en el móvil (el espaciado de 200 px de la caminata del sprint 10),
+solo en una tableta, y en una tableta y en un ordenador. Cada uno asevera el título, los grupos en orden y su
+encabezado con los píxeles. **Las palabras, en una función pura con su prueba**: las siete combinaciones de
+anchos, y que ninguna frase nombre un aparato donde nada se salió.
+
+**Enmienda a la ADR 0030**: lo que cambió, lo medido y lo que no cambia (768 es un ancho que se mide, no un
+cubo ni un tercer aparato).
+
+**Saboteos, todos rojos**: medir solo a 320 (la caminata, en los dos casos de tableta); el título con los
+tres aparatos siempre (siete pruebas de las palabras).

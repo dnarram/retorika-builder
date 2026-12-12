@@ -117,7 +117,8 @@ export const PHOTO_CONTENT_TYPES = [PHOTO_CONTENT_TYPE, LOGO_CONTENT_TYPE] as co
  *    decide" the marker-text warning gives. **After** the photo warning, because that one is about
  *    the whole site and this one about one element somebody deliberately painted.
  * 5. **`"overflows"`** — something runs past the right edge at 320 pixels, which is the narrowest
- *    phone the dossier names. **A warning and not a block, and that is a decision rather than a
+ *    phone the dossier names, **or at 768 or 1280 since sprint 44 día 3** (the amendment to ADR 0030:
+ *    a body hidden on the phone can run out on a tablet alone). **A warning and not a block, and that is a decision rather than a
  *    default.** The dossier's own word for both halves of this review is «avisa», and the contrast
  *    half blocks below 3:1 only because ADR 0026 escalated it deliberately. Overflow is different
  *    in the way that matters: the owner can *see* it — the canvas has a mobile preview — and the
