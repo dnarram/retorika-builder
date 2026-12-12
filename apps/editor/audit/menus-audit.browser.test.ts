@@ -31,6 +31,7 @@ import {
 } from "../../../packages/renderer/test/menu-checks.ts";
 import { auditCombinations, rotationCounts } from "./audit-fixtures.ts";
 import { canvasDocument } from "./canvas-document.ts";
+import { finishedIn, runToWrite } from "./resume.ts";
 
 /**
  * **The menu audit** (sprint 33 día 2): how the menus look, measured over a matrix and not read.
@@ -51,7 +52,10 @@ import { canvasDocument } from "./canvas-document.ts";
  * **A whole pass produces the list.** A failing state is photographed to `.scratch/audit-menus/` and
  * written to `findings.tsv`, and the combination goes on to its next state; the test fails at the end
  * with every line. **And a pass resumes** (David's adjustment 3): each combination an engine finishes
- * writes a `done` row, and `RETORIKA_AUDIT_RESUME=1` skips the ones already there, saying how many.
+ * writes a `done` row with its count of failures, and every row carries the id of its run (`resume.ts`,
+ * sprint 44 día 1). `RETORIKA_AUDIT_RESUME=1` resumes the latest run in the file, `=<run id>` that one,
+ * and skips only what that run finished **with no failure**, saying how many; without it a pass is a new
+ * run.
  * `RETORIKA_ENGINE=chromium,webkit` runs some engines; `RETORIKA_AUDIT_ONLY=<regex>` some
  * combinations; `RETORIKA_AUDIT_OUT=<dir>` writes elsewhere (a sabotage run beside a real one). An
  * engine that is not installed is skipped saying so, never silently.
@@ -99,20 +103,16 @@ function installed(type: BrowserType): boolean {
   }
 }
 
-/** The combinations an earlier run finished, per engine, read from the findings file. */
-function alreadyDone(): Set<string> {
-  if (process.env["RETORIKA_AUDIT_RESUME"] !== "1" || !existsSync(FINDINGS)) return new Set();
-  return new Set(
-    readFileSync(FINDINGS, "utf8")
-      .split("\n")
-      .map((line) => line.split("\t"))
-      .filter((cols) => cols[2] === "done")
-      .map((cols) => `${cols[0]}\t${cols[1]}`),
-  );
-}
-
 mkdirSync(OUT, { recursive: true });
-const done = alreadyDone();
+const previous = existsSync(FINDINGS) ? readFileSync(FINDINGS, "utf8") : undefined;
+const { run: RUN, resumed } = runToWrite(
+  process.env["RETORIKA_AUDIT_RESUME"],
+  previous,
+  new Date(),
+);
+/** The combinations the resumed run finished with no failure, per engine (`resume.ts`). */
+const done = resumed && previous !== undefined ? finishedIn(previous, RUN) : new Set<string>();
+process.stdout.write(`menus-audit: ${resumed ? "resuming" : "new run"} ${RUN}\n`);
 const combinations = auditCombinations().filter((c) => only === null || only.test(c.id));
 const started = Date.now();
 let skipped = 0;
@@ -120,7 +120,7 @@ let failures = 0;
 
 /** One line of the findings file. Tabs separate, so a sheet reads it. */
 function record(...cols: (string | number)[]): void {
-  appendFileSync(FINDINGS, `${cols.join("\t")}\n`);
+  appendFileSync(FINDINGS, `${[RUN, ...cols].join("\t")}\n`);
 }
 
 for (const [engine, type] of ENGINES) {
@@ -303,7 +303,7 @@ afterAll(() => {
   const elapsed = Math.round((Date.now() - started) / 1000);
   const counts = rotationCounts(combinations);
   process.stdout.write(
-    `menus-audit: ${combinations.length} combinations, ${skipped} skipped as done, ` +
+    `menus-audit: ${RUN}, ${combinations.length} combinations, ${skipped} skipped as done, ` +
       `${failures} failing states, ${elapsed} s. Rotation: ${JSON.stringify(counts)}. ` +
       `Findings and captures in ${OUT}\n`,
   );
