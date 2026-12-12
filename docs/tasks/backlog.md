@@ -12,6 +12,25 @@ drift, and the facilitator's script already says findings go to the decision the
 a separate document nobody reads again». So an item with an ADR points at the ADR; an item with
 an issue points at the issue; and only the things with no other home are described here at all.
 
+**Sprint 44 día 1 (12 December 2026) — the arrival's frame on CI, costed, and the frame walk decided.** The
+sprint 39 día 6 walk is judged since today by the median of its five openings (none) and no opening over two
+(`apps/editor/e2e/frames.ts`, David's answer 1a). Read from the logs of its six red runs (#408, #423, #426, #435,
+#442, #443): the control opening — the same panel with the arrival held still — dropped no frame in thirty
+measurements; the arrival dropped eight, each one interval of about 33 ms. So **the arrival costs a frame now and
+then on CI's runner with the CPU four times slower**, in 6 of 60 pull-request runs from 19 November to 11
+December 2026, and never on the development Mac. The walk measures the CSS animation that replays when «Fotos»
+shows again (the panel is hidden, not unmounted, so `load` does not fire twice).
+
+- **The cause, not found — 0.5 day to find it.** A performance trace of the walk on CI's runner (Ubuntu, no GPU,
+  software raster): is the 33 ms frame the decode of thirteen thumbnails, the raster of `filter: blur()` on them,
+  or the composite? The trace is a CI step that uploads it as an artefact, once.
+- **If it is the blur, 0.5 day more and David's decision**, since «la llegada enfocándose» was his (sprint 39, P5):
+  stagger the thirteen arrivals by a few milliseconds, or let thumbnails arrive by opacity alone and keep the blur
+  for the popups, where there is one element and not thirteen.
+- **The sabotage it never had, now kept in the record**: a 60 ms task on the arrival's `animationstart` drops one
+  frame in each opening and is red five runs of five under the new rule; a 30 ms one drops in one to four of five
+  and is red under the old rule only — what the new rule tolerates on purpose.
+
 Last reviewed: 2 December 2026, **closing sprint 42 — «Todo lo que se pulsa lleva a algún sitio».** David
 asked for an inventory first — every link and button of the editor and of the published site, in a real browser
 at 1280, 1024 and 390 — then costed questions, then the plan. Eight days in nine PRs: #422–#425, #427–#429 and
@@ -45,7 +64,9 @@ The record is `docs/design/REVIEW.md`, sprint 42.
    1 December). [`docs/tasks/las-nueve-fotos.md`](las-nueve-fotos.md) and `pnpm photos:replace`.
 3. **The frame walk of sprint 39 día 6 against CI's CPU×4**: two more false reds this sprint (#423 and #426,
    one opening of five losing one or two frames each; green on rerun). Proposed: zero frames lost on the median
-   of the five openings rather than on each — David's, since it is a criterion he accepted.
+   of the five openings rather than on each — David's, since it is a criterion he accepted. **Decided on sprint
+   44 día 1**: the median and no opening over two, after the six logs were read; they were not false alarms
+   (see the top of this file).
 4. **A card's chrome covers 111 px of its first line** at 24 px a button (95 at 20); a long title in a narrow
    card sits under it while the mouse is over the card (day 4). David's.
 5. **Three brand links 21 px tall on a phone** — `capas`, `logo-amarillo` and the new minimal bar of the fichas:

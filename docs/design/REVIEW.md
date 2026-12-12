@@ -10847,6 +10847,16 @@ como perdido un intervalo de más de 20 ms: a 60 Hz cada intervalo es de 16,7 ms
 un fotograma que pierde su vsync tarda dos. La caminata sujeta la decisión. La muestra del logo es una sola imagen
 con la misma pieza y no tiene medida propia.
 
+> **Nota del sprint 44 día 1 (12 de diciembre de 2026).** En la CI esta caminata se puso roja seis veces (#408,
+> #423, #426, #435, #442, #443), y leídos sus registros **no eran falsas alarmas**: las aperturas de control no
+> perdieron un fotograma en treinta medidas, y la llegada perdió ocho, cada uno de unos 33 ms. Con la CPU ×4 en la
+> máquina de la CI, la llegada cuesta un fotograma de vez en cuando; en el Mac de desarrollo, nunca. Desde hoy se
+> juzga por la **mediana de las cinco aperturas (cero) y ninguna con más de dos** (`e2e/frames.ts`, tu respuesta
+> 1a): los seis rojos habrían sido verdes. Y **esta caminata no tenía saboteo**: ahora lo tiene, una tarea de
+> 60 ms en el `animationstart` de la llegada, roja cinco de cinco. Lo que la caminata mide en cada apertura es la
+> animación CSS que se repite al volver a mostrar el panel, no la carga: el panel se oculta sin desmontarse. La
+> causa del fotograma, costada, está en el backlog.
+
 **Pruebas nuevas, rojas antes y verdes después**: `faceAndFollow.test.ts` (las dos piezas en su presupuesto,
 quién lleva la cara, el segmento por movimiento, la llegada en `load`, el anillo de la caja a 3:1 sobre el panel)
 y cuatro caminatas:
@@ -12978,7 +12988,75 @@ sin secciones por una edición (F13, día 2).
 | F14, la otra mitad (el logo en un paso) | 0,5 | Solo si cambias tu P2 del 38 |
 
 **Lo que corrió al cerrar**, en serie y con nada en paralelo: `pnpm typecheck` limpio; `lint` 85 avisos (los del
-principio del sprint); `test` **4 949** en 229 ficheros; `test:invariants` 27; `test:golden` **37** (35 de antes
-idénticas y las dos nuevas); `size`; `schema:guard 7defd3f..HEAD` (1.26.0 y 1.27.0, cada una con su migración y su
+principio del sprint); `test` **4 949** en 229 ficheros; `test:invariants` 27; `test:golden` **37** (33 goldens, una
+por web: 31 de antes idénticas y las dos nuevas, y 4 pruebas del mecanismo; *corregido el 12 de diciembre*: decía
+«35 de antes idénticas»); `size`; `schema:guard 7defd3f..HEAD` (1.26.0 y 1.27.0, cada una con su migración y su
 prueba); `secrets:scope` sin cruces; `test:a11y` **2 415**; `lighthouse` 27; `test:db` 106; y **el e2e completo, solo y
 con `caffeinate -i` (2 036 s): 422 en verde y la de cuentas saltada.**
+
+## Sprint 44 — «La lista lleva fotos, y el móvil se mira antes de descargar» (desde el 12 de diciembre de 2026)
+
+Once días, aprobados el 12 de diciembre con siete ajustes y tres notas. El plan entero está en la memoria del
+proyecto; lo que decide cada día se dice aquí.
+
+### Día 1 — la caminata de fotogramas juzga por la mediana, la auditoría se reanuda de verdad, y una guarda antes de los 2 MB (PR de `fix/la-caminata-de-fotogramas-juzga-por-la-mediana`)
+
+**Lo que ves.** La CI deja de pedir que se relance a mano una de cada diez veces. Y la auditoría de menús, si se
+corta a medias, se puede reanudar sin dar por buena una combinación que falló.
+
+**Los seis rojos, leídos antes de tocar el criterio** (tu ajuste 5). Fotogramas perdidos en cada apertura, del
+registro de cada ejecución roja:
+
+| PR | Con la llegada | Quieta (control) | Mediana | Máximo | Con el criterio nuevo |
+|---|---|---|---|---|---|
+| #408 | 1, 0, 0, 0, 1 | 0, 0, 0, 0, 0 | 0 | 1 | verde |
+| #423 | 0, 2, 0, 0, 0 | 0, 0, 0, 0, 0 | 0 | 2 | verde, en el tope |
+| #426 | 0, 1, 1, 0, 0 | 0, 0, 0, 0, 0 | 0 | 1 | verde |
+| #435 | 0, 0, 0, 0, 1 | 0, 0, 0, 0, 0 | 0 | 1 | verde |
+| #442 | 0, 1, 0, 0, 0 | 0, 0, 0, 0, 0 | 0 | 1 | verde |
+| #443 | 0, 0, 1, 0, 0 | 0, 0, 0, 0, 0 | 0 | 1 | verde |
+
+No eran falsas alarmas: la llegada cuesta un fotograma de vez en cuando en la máquina de la CI, y el control nunca.
+**Lo que el criterio nuevo acepta**: que dos aperturas de cinco pierdan uno o dos fotogramas. Sigue rojo si tres
+de cinco pierden alguno, o si una pierde tres. La regla es una función pura, `e2e/frames.ts`, con su prueba: los
+seis vectores en verde, `1,1,1,0,0` y `0,0,0,0,3` en rojo.
+
+**El saboteo que la caminata nunca tuvo, construido antes de cambiar nada.** Tres intentos que no mordían y lo
+que enseñaron:
+
+1. Una tarea larga en el `load` de cada miniatura: **no se dispara en las aperturas medidas**. Al cerrar «Fotos»
+   el panel se oculta sin desmontarse, así que las miniaturas no vuelven a cargar. Lo que se repite en cada
+   apertura es la animación CSS, que el navegador reinicia al volver a mostrarla. La caminata medía eso desde el
+   principio, aunque su comentario hablaba de la llegada.
+2. La tarea en el `animationstart`, de 10 ms: no pierde nada. La espera mide reloj, y el estrangulamiento de la
+   CPU no alarga un bucle así: 10 ms caben en el hueco de un fotograma de 16,7.
+3. De 30 ms: pierde un fotograma en una, dos, tres o cuatro aperturas de cinco según la vuelta. Rojo con el
+   criterio de hoy, y verde con el nuevo en tres de cinco vueltas: es justo lo que el criterio nuevo tolera.
+
+**El saboteo que queda: 60 ms en el `animationstart`, dos fotogramas después del clic.** Pierde un fotograma en
+cada apertura con llegada y ninguno en las de control, cinco vueltas de cinco. **Rojo cinco de cinco con el
+criterio de hoy, y rojo cinco de cinco con el nuevo** («1, 1, 1, 1, 1 (mediana 1)»). La caminata limpia, en local,
+cero fotogramas perdidos en sus once aperturas.
+
+**La causa del fotograma, al backlog y costada**: medio día para encontrarla con una traza en la máquina de la CI
+(la decodificación de las trece miniaturas, el desenfoque o la composición) y, si es el desenfoque, medio día más y
+tu decisión: escalonar las trece llegadas o dejarlas en opacidad.
+
+**La auditoría de menús se reanuda de verdad** (`audit/resume.ts`, con su prueba). Cada fila de `findings.tsv`
+lleva el identificador de su ejecución; sin `RETORIKA_AUDIT_RESUME` empieza una nueva; con `=1` reanuda la última
+del fichero, y con `=<identificador>` esa. **Una combinación cuenta como hecha solo si su última fila en esa
+ejecución tiene cero fallos.** Comprobado con una combinación en Chromium: la ejecución nueva la escribe con su
+identificador y la reanudación la salta.
+
+**La guarda del fichero de caminatas** (tu ajuste 7): `test/e2eFileSize.test.ts` falla si un fichero de `e2e/`
+pasa de 2 000 000 bytes, un sprint antes de los 2 097 152 en que Biome deja de leerlo. Hoy pesa 1 886 602. No toca
+los dos trozos del e2e: corre con las unitarias.
+
+**Una corrección en el registro**: el cierre del sprint 43 decía «`test:golden` 37 (35 de antes idénticas y las dos
+nuevas)». Son 33 goldens, una por web (31 de antes idénticas y las dos nuevas), y 4 pruebas del mecanismo.
+Corregido en su sitio.
+
+**Saboteos, todos rojos**: la llegada con 60 ms (cinco de cinco con los dos criterios); el veredicto sin el tope de
+dos por apertura; la reanudación contando una fila con fallos; la reanudación contando cualquier ejecución; la
+guarda al tamaño de hoy.
+
