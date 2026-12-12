@@ -68,6 +68,7 @@ import {
   toolsRing,
 } from "../src/editor/radialMenu.ts";
 import { RAIL_ORDER } from "../src/editor/railLayout.ts";
+import { frameVerdict } from "./frames.ts";
 import { BASE_URL, QUESTIONNAIRE_URL, startEditorServer, stopEditorServer } from "./server.ts";
 import { inShard, parseShard, shardedDescribe } from "./shard.ts"; /**
  * The preview frame. One per editor, three on the landing page's cards.
@@ -33201,11 +33202,21 @@ describe("sprint 39 día 6 — la llegada enfocándose, medida", () => {
       // **Measured on 19 November 2026 and accepted**: thirteen thumbnails, the CPU four times
       // slower, no frame missed in ten warm openings, with the arrival or without it; the worst
       // interval was 16.8 ms, the clock's own. The arrival stays as long as this holds.
+      //
+      // **Judged since sprint 44 día 1 by `frameVerdict`** (`e2e/frames.ts`, David's answer 1a, after
+      // reading the six red runs on CI): the median of the five openings drops none and no opening drops
+      // more than two. What replays in each warm opening is the CSS animation — the panel is hidden, not
+      // unmounted, so `load` does not fire again — and that is where the sabotage of día 1 is: a 60 ms
+      // task on the arrival's `animationstart`, red five runs of five under this rule.
       for (const each of withArrival) {
         expect(each.thumbnails, "the twelve the plan measures").toBeGreaterThanOrEqual(12);
         expect(each.arrived, "every thumbnail arrives sharp").toBe(each.thumbnails);
-        expect(each.dropped, `a frame missed while ${each.thumbnails} thumbnails arrived`).toBe(0);
       }
+      const verdict = frameVerdict(withArrival.map((each) => each.dropped));
+      expect(
+        verdict.ok,
+        `frames dropped while 13 thumbnails arrived, per opening: ${verdict.dropped.join(", ")} (median ${verdict.median}, most ${verdict.max})`,
+      ).toBe(true);
     } finally {
       await context.close();
     }
