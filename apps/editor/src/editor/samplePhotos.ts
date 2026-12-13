@@ -1,6 +1,6 @@
 import { PLACEHOLDER_SAMPLE_ID } from "@retorika/catalog";
 import { type ImageRecord, recordById } from "@retorika/photobank";
-import { flattenElements, type RetorikaDocument } from "@retorika/schema";
+import { imageSourcesOf, type RetorikaDocument } from "@retorika/schema";
 
 /**
  * Which bank photographs a document names, so the app can go and fetch their bytes.
@@ -64,18 +64,15 @@ export function listSampleRefs(doc: RetorikaDocument): SampleRef[] {
   const refs: SampleRef[] = [];
   const seen = new Set<string>();
 
-  for (const page of doc.pages) {
-    for (const section of page.sections) {
-      for (const element of flattenElements(section.content)) {
-        const value = element.value;
-        if (value?.kind !== "image") continue;
-        const id = value.sample;
-        if (id === undefined || id === PLACEHOLDER_SAMPLE_ID) continue;
-        if (seen.has(value.src)) continue;
-        seen.add(value.src);
-        refs.push({ id, src: value.src });
-      }
-    }
+  // The schema's one walk (ADR 0059), so a list's entry carrying a bank photograph (ADR 0093) is
+  // fetched like a card's: its bytes are what the download sends for it.
+  for (const source of imageSourcesOf(doc)) {
+    if (source.kind !== "element" && source.kind !== "entry") continue;
+    const id = source.sample;
+    if (id === undefined || id === PLACEHOLDER_SAMPLE_ID) continue;
+    if (seen.has(source.src)) continue;
+    seen.add(source.src);
+    refs.push({ id, src: source.src });
   }
 
   return refs;

@@ -27,6 +27,7 @@ import anElementHasAPlaceInTheStack from "./0025-an-element-has-a-place-in-the-s
 import aLinkMayOpenANewTab from "./0026-a-link-may-open-a-new-tab.ts";
 import theFillsInkIsAReference from "./0027-the-fills-ink-is-a-reference.ts";
 import aButtonMayLeadToAFile from "./0028-a-button-may-lead-to-a-file.ts";
+import anEntryKeepsAPhotograph from "./0029-an-entry-keeps-a-photograph.ts";
 
 export interface Migration {
   version: string;
@@ -65,6 +66,7 @@ export const MIGRATIONS: readonly Migration[] = [
   aLinkMayOpenANewTab,
   theFillsInkIsAReference,
   aButtonMayLeadToAFile,
+  anEntryKeepsAPhotograph,
 ];
 
 /** `1.2.0` → `[1, 2, 0]`, for comparing two versions without a dependency. A missing or

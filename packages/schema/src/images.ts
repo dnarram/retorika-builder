@@ -1,4 +1,5 @@
-import type { ContentElement, RetorikaDocument } from "./document.ts";
+import type { Collection, ContentElement, RetorikaDocument } from "./document.ts";
+import { isEntryPhoto } from "./document.ts";
 import { flattenElements } from "./invariants.ts";
 
 /**
@@ -20,6 +21,14 @@ import { flattenElements } from "./invariants.ts";
  * **The logo comes first**: it is the first image a visitor meets on every page. The elements
  * follow in reading order — page, section, element, items included — which is the order every
  * list in the editor already shows them in.
+ *
+ * **Then the photographs of the lists' entries** (ADR 0093, sprint 44 día 6): every collection's, in the
+ * order the collections, their entries and their field names are stored — after the pages, because a
+ * list has no one place in the reading order, it is shown wherever a section binds it. **Every one the
+ * document names, as for an element**: a hidden element's photograph has always been here (rule 3 keeps
+ * it to come back), and so is an entry's in a list no section shows today, and the template's own
+ * photograph a bound card does not draw — the account keeps their bytes, because the document can draw
+ * them again without anybody uploading them.
  */
 
 export type ImageSource =
@@ -41,6 +50,17 @@ export type ImageSource =
       kind: "background";
       src: string;
       scope: { kind: "site" } | { kind: "section"; pageId: string; sectionId: string };
+    }
+  /** A photograph a list's entry carries (ADR 0093). `sample` as on an element: the bank's or the
+   * marker, when it is not the owner's. */
+  | {
+      kind: "entry";
+      src: string;
+      alt: string;
+      sample?: string;
+      collectionId: string;
+      entryId: string;
+      field: string;
     };
 
 export function imageSourcesOf(doc: RetorikaDocument): ImageSource[] {
@@ -75,7 +95,32 @@ export function imageSourcesOf(doc: RetorikaDocument): ImageSource[] {
       }
     }
   }
+  for (const collection of doc.collections) sources.push(...entryPhotosOf(collection));
   return sources;
+}
+
+/** A collection's photographs, entry by entry, each entry's fields by name: stored order for the
+ * entries, which is the order the cards are drawn in, and sorted names so the walk is deterministic. */
+function entryPhotosOf(collection: Collection): ImageSource[] {
+  return collection.entries.flatMap((entry) =>
+    Object.keys(entry.fields)
+      .sort()
+      .flatMap((field): ImageSource[] => {
+        const value = entry.fields[field];
+        if (!isEntryPhoto(value)) return [];
+        return [
+          {
+            kind: "entry",
+            src: value.src,
+            alt: value.alt,
+            ...(value.sample === undefined ? {} : { sample: value.sample }),
+            collectionId: collection.id,
+            entryId: entry.id,
+            field,
+          },
+        ];
+      }),
+  );
 }
 
 /**
@@ -149,6 +194,23 @@ export function rewriteImageSources(
     })),
   }));
 
+  // The lists' photographs (ADR 0093): the same `map`, so the published page and the canvas point an
+  // entry's photograph where they point an element's.
+  const collections = doc.collections.map((collection) => ({
+    ...collection,
+    entries: collection.entries.map((entry) => {
+      let fields = entry.fields;
+      for (const [name, value] of Object.entries(entry.fields)) {
+        if (!isEntryPhoto(value)) continue;
+        const src = map(value.src);
+        if (src === value.src) continue;
+        changed = true;
+        fields = { ...fields, [name]: { ...value, src } };
+      }
+      return fields === entry.fields ? entry : { ...entry, fields };
+    }),
+  }));
+
   const logo = doc.header?.brand?.logo;
   let header = doc.header;
   if (header && logo) {
@@ -164,6 +226,7 @@ export function rewriteImageSources(
   return {
     ...doc,
     pages,
+    collections,
     ...(header === undefined ? {} : { header }),
     ...(background === undefined ? {} : { background }),
   };

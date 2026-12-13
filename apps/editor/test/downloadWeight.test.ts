@@ -147,6 +147,11 @@ describe("photoLabels", () => {
     }
   });
 
+  it("names a list's photograph by its place in the list (ADR 0093)", () => {
+    const labels = photoLabels(fixture("lista-con-fotos"));
+    expect(labels.get("assets/gallery-square.svg")).toBe("Foto 2 de la lista «Galería»");
+  });
+
   it("calls a background what it is", () => {
     const labels = photoLabels(fixture("fondo-con-motivos"));
     expect(labels.get("assets/motivo.png")).toBe("Fondo de la web");

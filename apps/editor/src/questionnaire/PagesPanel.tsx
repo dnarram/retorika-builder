@@ -1,6 +1,6 @@
 "use client";
 
-import { type Collection, MAX_PAGES, type RetorikaDocument } from "@retorika/schema";
+import { type Collection, entryText, MAX_PAGES, type RetorikaDocument } from "@retorika/schema";
 import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useState } from "react";
 import { downloadedEntriesSentence } from "../editor/countSentences.ts";
 import { headerStateFor, menuLineFor } from "../editor/headerState.ts";
@@ -324,7 +324,7 @@ export function PagesPanel({
                   >
                     {perEntry.collection.entries.map((entry) => (
                       <option key={entry.id} value={entry.id}>
-                        {entry.fields[perEntry.titleField]?.text || entry.id}
+                        {entryText(entry.fields[perEntry.titleField]) || entry.id}
                       </option>
                     ))}
                   </select>

@@ -3,11 +3,12 @@ import type {
   Collection,
   ContentElement,
   EntryField,
+  ImageValue,
   Page,
   RetorikaDocument,
   Section,
 } from "./document.ts";
-import { collectionSchema } from "./document.ts";
+import { collectionSchema, entryText, isEntryPhoto } from "./document.ts";
 import type { ElementAddress } from "./fields.ts";
 // `flattenElements` lives beside the invariants, because that is what first needed to walk every
 // element including a list's. Imported in this direction only: the invariants do their own walk
@@ -366,7 +367,7 @@ export function addEntry(
   const slug =
     page?.binding === undefined
       ? undefined
-      : mintSlug(fields[page.binding.titleField]?.text ?? "", slugsTaken(doc));
+      : mintSlug(entryText(fields[page.binding.titleField]) ?? "", slugsTaken(doc));
 
   return replaceCollection(doc, collectionId, (found) =>
     collectionSchema.parse({
@@ -386,8 +387,11 @@ export type EntryPageSectionFactory = (args: {
   sectionId: string;
   collectionId: string;
   titleField: string;
-  /** Every field name the entries carry, sorted. */
+  /** Every field of words the entries carry, sorted. */
   fields: string[];
+  /** Every field that is a photograph (ADR 0093), sorted: the cover's photograph reads the first, so
+   * each entry's page shows its own. Empty for a collection of words, whose cover keeps the marker. */
+  photoFields: string[];
 }) => Section;
 
 /**
@@ -419,7 +423,9 @@ export function addEntryPage(
   }
   const field = titleField.trim();
   if (field === "") throw new Error("addEntryPage: the title field needs a name");
-  const without = collection.entries.filter((entry) => entry.fields[field] === undefined);
+  const without = collection.entries.filter(
+    (entry) => entryText(entry.fields[field]) === undefined,
+  );
   if (without.length > 0) {
     throw new Error(
       `addEntryPage: "${field}" would title the pages and ${without.length} of ${collection.entries.length} ` +
@@ -435,7 +441,7 @@ export function addEntryPage(
   const taken = slugsTaken(doc);
   const entries = collection.entries.map((entry) => {
     if (entry.slug !== undefined) return entry;
-    const slug = mintSlug(entry.fields[field]?.text ?? "", taken);
+    const slug = mintSlug(entryText(entry.fields[field]) ?? "", taken);
     taken.add(slug);
     return { ...entry, slug };
   });
@@ -446,14 +452,20 @@ export function addEntryPage(
   let pageId = root;
   for (let suffix = 2; usedIds.has(pageId); suffix += 1) pageId = `${root}-${suffix}`;
 
-  const fields = [
+  const carried = [
     ...new Set(collection.entries.flatMap((entry) => Object.keys(entry.fields))),
   ].sort();
+  // A field is a photograph when every entry carries it as one (`checkInvariants` holds the kinds
+  // together wherever a leaf reads them), and words otherwise.
+  const photoFields = carried.filter((name) =>
+    collection.entries.every((entry) => isEntryPhoto(entry.fields[name])),
+  );
   const section = makeSection({
     sectionId: mintSectionId(doc, "sec-ficha"),
     collectionId,
     titleField: field,
-    fields,
+    fields: carried.filter((name) => !photoFields.includes(name)),
+    photoFields,
   });
   const page: Page = {
     id: pageId,
@@ -620,19 +632,37 @@ export function unbindElement(doc: RetorikaDocument, address: ElementAddress): R
  * before the interface that says so first.
  */
 
-/** The text-bearing leaves of one item, which are the ones a field can hold. */
+/** The text-bearing leaves of one item: the ones a field of words can hold. */
 function textLeaves(item: { elements: readonly ContentElement[] }): ContentElement[] {
   return item.elements.filter(
     (element) => element.value?.kind === "text" || element.value?.kind === "link",
   );
 }
 
-/** Whatever a leaf is showing, as an entry field: the words and the emphasis over them. */
+/** The photographs of one item: the ones a photograph field can hold (ADR 0093). */
+function photoLeaves(item: { elements: readonly ContentElement[] }): ContentElement[] {
+  return item.elements.filter((element) => element.value?.kind === "image");
+}
+
+/** Whatever a leaf is showing, as an entry field: the words and the emphasis over them — or, for a
+ * photograph, the photograph whole, `sample` and `focus` with it (ADR 0093 §3). */
 function fieldOf(element: ContentElement): EntryField {
   const value = element.value;
+  if (value?.kind === "image") return photoOf(value);
   const text = value && "text" in value ? value.text : "";
   const marks = value && "marks" in value ? value.marks : undefined;
   return { text, ...(marks && marks.length > 0 ? { marks } : {}) };
+}
+
+/** A photograph's value as a field carries it: the same keys, absent ones left out. */
+function photoOf(value: ImageValue): ImageValue {
+  return {
+    kind: "image",
+    src: value.src,
+    alt: value.alt,
+    ...(value.sample === undefined ? {} : { sample: value.sample }),
+    ...(value.focus === undefined ? {} : { focus: value.focus }),
+  };
 }
 
 function listIn(section: Section, slot: string, verb: string): ContentElement {
@@ -677,11 +707,15 @@ function withList(
  * the fields panel has shown those since sprint 3. A field named anything else would be a word this
  * product invented for a screen, which `sectionFields.ts` refuses to do.
  *
- * **It refuses a list whose cards carry anything a field cannot hold**, and names it. A field is text
- * and its marks; a photograph is not. A gallery turned into a list would otherwise keep the template's
- * one photograph and draw it under every entry — the same picture N times, which is not what anybody
- * asked for and not something the owner could see coming. Whether an entry may carry a photograph is
- * a decision ADR 0033 did not take, and this refusal is what keeps it from being taken by accident.
+ * **A photograph is a field since 1.28.0** (ADR 0093 §3): each card hands its own over **as it is** —
+ * the owner's stays the owner's with the same `src`, a bank photograph keeps its `sample` and is still
+ * «de ejemplo», the grey marker is still a hole. Until then this verb refused any card with a
+ * photograph, because the template's one photograph would have been drawn under every entry.
+ *
+ * **It refuses, naming it, a card with no photograph where another card has one.** «Galería» and
+ * «Equipo» require theirs, so it cannot happen there; it can the day a card's photograph is optional
+ * (sprint 44 día 9), and what an entry with no photograph holds is that day's decision, not this verb's.
+ * And it refuses a card carrying anything else a field cannot hold — a map, an embed — as before.
  */
 export function collectionFromList(
   doc: RetorikaDocument,
@@ -703,18 +737,20 @@ export function collectionFromList(
   if (!template) throw new Error("collectionFromList: the list lost its first card between reads");
 
   // Everything in a card that a field cannot be. Checked across every card rather than just the
-  // template, because a later card's photograph would vanish just as silently.
+  // template, because a later card's map would vanish just as silently.
   const unholdable = new Set<string>();
   for (const item of items) {
     for (const element of item.elements) {
       const kind = element.value?.kind;
-      if (kind !== undefined && kind !== "text" && kind !== "link") unholdable.add(kind);
+      if (kind !== undefined && kind !== "text" && kind !== "link" && kind !== "image") {
+        unholdable.add(kind);
+      }
     }
   }
   if (unholdable.size > 0) {
     throw new Error(
       `collectionFromList: a card here carries ${[...unholdable].sort().join(", ")}, which a ` +
-        "list entry cannot hold — only words and the emphasis over them",
+        "list entry cannot hold — only words, the emphasis over them, and a photograph",
     );
   }
 
@@ -733,16 +769,29 @@ export function collectionFromList(
    * exactly what the card looked like before.
    */
   const fields: string[] = [];
+  const photoFields = new Set<string>();
   const donors = new Map<string, ContentElement>();
   for (const item of items) {
-    for (const leaf of textLeaves(item)) {
+    for (const leaf of [...textLeaves(item), ...photoLeaves(item)]) {
       if (fields.includes(leaf.slot)) continue;
       fields.push(leaf.slot);
       donors.set(leaf.slot, leaf);
+      if (leaf.value?.kind === "image") photoFields.add(leaf.slot);
     }
   }
-  if (fields.length === 0) {
+  if (fields.every((field) => photoFields.has(field))) {
     throw new Error(`collectionFromList: the cards in "${slot}" have no words to reuse`);
+  }
+  // A photograph a card lacks has no empty value to fall back on, as an empty text does (ADR 0093 §3).
+  for (const [index, item] of items.entries()) {
+    const has = new Set(photoLeaves(item).map((leaf) => leaf.slot));
+    const lacking = [...photoFields].filter((field) => !has.has(field));
+    if (lacking.length > 0) {
+      throw new Error(
+        `collectionFromList: card ${index + 1} in "${slot}" has no ${lacking.map((f) => `"${f}"`).join(", ")} ` +
+          "where another card has one, and an entry with no photograph is not decided yet",
+      );
+    }
   }
 
   const templateSlots = new Set(template.elements.map((element) => element.slot));
@@ -753,7 +802,9 @@ export function collectionFromList(
 
   const collectionId = mintCollectionId(doc, name.trim() === "" ? slot : name);
   const entries = items.map((item, index) => {
-    const bySlot = new Map(textLeaves(item).map((leaf) => [leaf.slot, fieldOf(leaf)]));
+    const bySlot = new Map(
+      [...textLeaves(item), ...photoLeaves(item)].map((leaf) => [leaf.slot, fieldOf(leaf)]),
+    );
     return {
       id: `entry-${index + 1}`,
       // Every field the template reads, for every entry — which is the invariant rule 5 now
@@ -835,6 +886,25 @@ export function bindList(
         `which this section's cards read`,
     );
   }
+  // Words read from a photograph, or a photograph from words: the kinds have to agree (ADR 0093 §2).
+  const wrongKind = [
+    ...fields.filter((field) =>
+      collection.entries.some((entry) => isEntryPhoto(entry.fields[field])),
+    ),
+    ...photoLeaves(template)
+      .map((leaf) => leaf.slot)
+      .filter(
+        (field) =>
+          carried.has(field) &&
+          collection.entries.some((entry) => !isEntryPhoto(entry.fields[field])),
+      ),
+  ];
+  if (wrongKind.length > 0) {
+    throw new Error(
+      `bindList: in "${collectionId}", ${wrongKind.map((f) => `"${f}"`).join(", ")} is not the kind ` +
+        "this section's cards draw there — words where they show a photograph, or the other way",
+    );
+  }
 
   if (lookup) {
     const issue = cardinalityIssue(doc, collectionId, collection.entries.length, lookup);
@@ -852,18 +922,31 @@ export function bindList(
   return bindFor(doc, sectionId, slot, collectionId);
 }
 
-/** The binding written, with the first card kept as the template and the others dropped. */
+/**
+ * The binding written, with the first card kept as the template and the others dropped. Every leaf of
+ * words is bound; **a photograph only when the collection carries that field as a photograph** (ADR
+ * 0093 §3) — against a collection of words alone it stays the template's own, as it always did.
+ */
 function bindFor(
   doc: RetorikaDocument,
   sectionId: string,
   slot: string,
   collectionId: string,
 ): RetorikaDocument {
+  const entries = doc.collections.find((candidate) => candidate.id === collectionId)?.entries ?? [];
   return withList(doc, sectionId, (candidate) => {
     if (candidate.slot !== slot) return candidate;
     const template = (candidate.items ?? [])[0];
     if (!template) return candidate;
-    const fields = new Set(textLeaves(template).map((leaf) => leaf.slot));
+    const fields = new Set([
+      ...textLeaves(template).map((leaf) => leaf.slot),
+      ...photoLeaves(template)
+        .map((leaf) => leaf.slot)
+        .filter(
+          (field) =>
+            entries.length > 0 && entries.every((entry) => isEntryPhoto(entry.fields[field])),
+        ),
+    ]);
     return {
       ...candidate,
       binding: { collectionId },
@@ -916,7 +999,13 @@ export function unbindList(
       const resolved = field === undefined ? undefined : entry.fields[field];
       const id = index === 0 ? element.id : `${element.id}-${index + 1}`;
       const { binding: _dropped, ...rest } = element;
-      if (!resolved || !element.value || !("text" in element.value)) return { ...rest, id };
+      // A photograph goes back to the card as the entry carried it (ADR 0093 §3).
+      if (isEntryPhoto(resolved) && element.value?.kind === "image") {
+        return { ...rest, id, value: photoOf(resolved) };
+      }
+      if (!resolved || isEntryPhoto(resolved) || !element.value || !("text" in element.value)) {
+        return { ...rest, id };
+      }
       return {
         ...rest,
         id,

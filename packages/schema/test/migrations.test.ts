@@ -2932,10 +2932,18 @@ describe("1.23.0 — a photograph has a shape and a point", () => {
       const raw = readFileSync(join(DOCUMENTS_DIR, file), "utf8");
       if (!raw.includes('"ratio": {') && !raw.includes('"focus": {')) continue;
       found.push(file);
-      expect((JSON.parse(raw) as { schemaVersion: string }).schemaVersion, file).toBe("1.23.0");
+      // Stamped at 1.23.0 or later: the claim is about what came before, and a later fixture may
+      // carry a point (sprint 44 día 6's `lista-con-fotos`, at 1.28.0, has one on an entry).
+      const stamped = (JSON.parse(raw) as { schemaVersion: string }).schemaVersion
+        .split(".")
+        .map(Number);
+      const [major = 0, minor = 0] = stamped;
+      expect(major > 1 || (major === 1 && minor >= 23), `${file} at ${stamped.join(".")}`).toBe(
+        true,
+      );
     }
-    // `foto-con-forma` (sprint 41 día 4) is the one that does.
-    expect(found).toEqual(["foto-con-forma.json"]);
+    // `foto-con-forma` (sprint 41 día 4) and `lista-con-fotos` (sprint 44 día 6) are the ones that do.
+    expect(found.sort()).toEqual(["foto-con-forma.json", "lista-con-fotos.json"]);
   });
 });
 
@@ -3265,9 +3273,8 @@ describe("1.27.0 — a button may lead to a file", () => {
     ],
   });
 
-  it("is registered, and it is the one the chain ends at", () => {
+  it("is registered", () => {
     expect(step("1.27.0").version).toBe("1.27.0");
-    expect(SCHEMA_VERSION).toBe("1.27.0");
   });
 
   it("seals a 1.26.0 document and moves nothing", () => {
@@ -3296,5 +3303,133 @@ describe("1.27.0 — a button may lead to a file", () => {
   it("round-trips a document that never had a file", () => {
     const input = site("1.26.0", false);
     expect(step("1.27.0").down?.(step("1.27.0").up(input))).toEqual(input);
+  });
+});
+
+/**
+ * `0029` — an entry of a list keeps a photograph (ADR 0093, sprint 44 día 6). `up` seals; `down` drops every
+ * photograph field and unbinds every leaf that read one, so each card draws the template's photograph
+ * again — lossy and said.
+ */
+describe("1.28.0 — an entry keeps a photograph", () => {
+  const photo = { kind: "image", src: "assets/rosario.jpg", alt: "Rosario" };
+  const site = (version: string, withPhoto: boolean) => ({
+    schemaVersion: version,
+    id: "doc-galeria",
+    siteName: "Taberna del Puerto",
+    theme,
+    collections: [
+      {
+        id: "col-galeria",
+        name: "Galería",
+        entries: [
+          {
+            id: "entry-1",
+            fields: {
+              caption: { text: "La barra" },
+              ...(withPhoto ? { photo } : {}),
+            },
+          },
+        ],
+      },
+    ],
+    pages: [
+      {
+        id: "home",
+        slug: "index",
+        title: "Taberna del Puerto",
+        sections: [
+          {
+            id: "sec-gallery",
+            preset: { catalogId: "gallery", variantId: "stacked" },
+            source: "catalog",
+            layout: null,
+            content: [
+              {
+                id: "el-headline",
+                role: "heading",
+                hidden: false,
+                slot: "headline",
+                value: { kind: "text", text: "Nuestro local" },
+              },
+              {
+                id: "el-photos",
+                role: "list",
+                hidden: false,
+                slot: "photos",
+                binding: { collectionId: "col-galeria" },
+                items: [
+                  {
+                    id: "item-1",
+                    elements: [
+                      {
+                        id: "el-photo",
+                        role: "image",
+                        hidden: false,
+                        slot: "photo",
+                        value: { kind: "image", src: "assets/plantilla.jpg", alt: "La plantilla" },
+                        ...(withPhoto
+                          ? { binding: { collectionId: "col-galeria", field: "photo" } }
+                          : {}),
+                      },
+                      {
+                        id: "el-caption",
+                        role: "body",
+                        hidden: false,
+                        slot: "caption",
+                        value: { kind: "text", text: "" },
+                        binding: { collectionId: "col-galeria", field: "caption" },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  it("is registered, and it is the one the chain ends at", () => {
+    expect(step("1.28.0").version).toBe("1.28.0");
+    expect(SCHEMA_VERSION).toBe("1.28.0");
+  });
+
+  it("seals a 1.27.0 document and moves nothing", () => {
+    const before = site("1.27.0", false);
+    expect(step("1.28.0").up(before)).toEqual({ ...before, schemaVersion: "1.28.0" });
+  });
+
+  it("parses an entry carrying a photograph and a card drawing it", () => {
+    expect(() => parseDocument(site("1.28.0", true))).not.toThrow();
+  });
+
+  /** **`down` is lossy, and this is the loss, named:** the photograph leaves the entry, and the card's
+   * photograph draws the template's own value again. */
+  it("drops the photograph fields and unbinds the leaves that read them", () => {
+    const back = step("1.28.0").down?.(site("1.28.0", true)) ?? {};
+    expect(back.schemaVersion).toBe("1.27.0");
+    const collections = back.collections as { entries: { fields: Record<string, unknown> }[] }[];
+    expect(collections[0]?.entries[0]?.fields).toEqual({ caption: { text: "La barra" } });
+    const pages = back.pages as {
+      sections: { content: { items?: { elements: Record<string, unknown>[] }[] }[] }[];
+    }[];
+    const card = pages[0]?.sections[0]?.content[1]?.items?.[0]?.elements ?? [];
+    expect(card[0]).not.toHaveProperty("binding");
+    expect(card[0]?.value).toEqual({
+      kind: "image",
+      src: "assets/plantilla.jpg",
+      alt: "La plantilla",
+    });
+    // The caption still reads its field: only the photograph's binding went.
+    expect(card[1]?.binding).toEqual({ collectionId: "col-galeria", field: "caption" });
+    // And what comes back is a valid 1.27.0 document, which parses at today's version too.
+    expect(() => parseDocument(back)).not.toThrow();
+  });
+
+  it("round-trips a document that never had a photograph in an entry", () => {
+    const input = site("1.27.0", false);
+    expect(step("1.28.0").down?.(step("1.28.0").up(input))).toEqual(input);
   });
 });

@@ -54,7 +54,8 @@ export function heaviestParts(weight: DownloadWeight, count = 5): SentPart[] {
  * **Each image file's name for the owner**, by its `src`: the words the «Fotos» panel uses for the same
  * photograph — «Logo», the section's name, «Foto 2 de Galería» — and, for a site of several pages, the
  * page's title after it. A background, which the panel does not list, is «Fondo de la web» or «Fondo de
- * <the section>». A file drawn in two places is named by the first.
+ * <the section>». A list's entry's photograph (ADR 0093), which the panel does not list yet either, is
+ * «Foto 3 de la lista «Galería»». A file drawn in two places is named by the first.
  */
 export function photoLabels(doc: RetorikaDocument): Map<string, string> {
   const labels = new Map<string, string>();
@@ -77,6 +78,17 @@ export function photoLabels(doc: RetorikaDocument): Map<string, string> {
     labels.set(photo.src, onPage(where, photo.pageId));
   }
   for (const source of imageSourcesOf(doc)) {
+    if (source.kind === "entry" && !labels.has(source.src)) {
+      const collection = doc.collections.find((each) => each.id === source.collectionId);
+      const n = (collection?.entries.findIndex((entry) => entry.id === source.entryId) ?? -1) + 1;
+      labels.set(
+        source.src,
+        es["editor.download.tooHeavy.entryPhoto"]
+          .replace("{n}", String(n))
+          .replace("{list}", collection?.name ?? source.collectionId),
+      );
+      continue;
+    }
     if (source.kind !== "background" || labels.has(source.src)) continue;
     if (source.scope.kind === "site") {
       labels.set(source.src, es["editor.download.tooHeavy.siteBackground"]);

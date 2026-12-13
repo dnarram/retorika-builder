@@ -18,7 +18,7 @@ import {
   unbindList,
   usesOfCollection,
 } from "../src/collections.ts";
-import type { RetorikaDocument, Section } from "../src/document.ts";
+import { entryText, type RetorikaDocument, type Section } from "../src/document.ts";
 import { checkInvariants } from "../src/invariants.ts";
 import { deletePage } from "../src/pages.ts";
 import { parseDocument } from "../src/parse.ts";
@@ -490,15 +490,15 @@ describe("turning the cards that are there into a list", () => {
     const doc = collectionFromList(docWith([written()]), "sec-services", "services", "Servicios");
     const collection = doc.collections[0];
     expect(collection?.name).toBe("Servicios");
-    expect(collection?.entries.map((entry) => entry.fields["title"]?.text)).toEqual([
+    expect(collection?.entries.map((entry) => entryText(entry.fields["title"]))).toEqual([
       "Servicio 1",
       "Servicio 2",
       "Servicio 3",
     ]);
     // The emphasis came with the words, which is why an entry's field is not a bare string.
-    expect(collection?.entries[0]?.fields["description"]?.marks).toEqual([
-      { from: 0, to: 2, mark: "strong" },
-    ]);
+    expect(collection?.entries[0]?.fields["description"]).toMatchObject({
+      marks: [{ from: 0, to: 2, mark: "strong" }],
+    });
     // One template item, and its leaves bound to the slots they came from.
     const list = doc.pages[0]?.sections[0]?.content[0];
     expect(list?.items).toHaveLength(1);
@@ -520,9 +520,9 @@ describe("turning the cards that are there into a list", () => {
     ]);
   });
 
-  it("refuses a card carrying anything a field cannot hold, and names it", () => {
-    // A gallery's photograph: a field is words and the emphasis over them. Binding it would keep the
-    // template's one picture and draw it under every entry — the same photo N times.
+  it("refuses a card with no photograph where another card has one, and names it", () => {
+    // Since 1.28.0 a photograph is a field (ADR 0093), and the entry with none has no empty value to
+    // fall back on, as an empty text does: that is día 9's decision, not this verb's.
     const withPhoto = written(2);
     const list = withPhoto.content[0];
     if (!list?.items) throw new Error("no items");
@@ -535,7 +535,7 @@ describe("turning the cards that are there into a list", () => {
     } as never);
     expect(() =>
       collectionFromList(docWith([withPhoto]), "sec-services", "services", "Fotos"),
-    ).toThrow(/carries image, which a list entry cannot hold/);
+    ).toThrow(/card 1 in "services" has no "photo" where another card has one/);
   });
 
   it("refuses a list that is already bound, and one with nothing in it", () => {
@@ -560,7 +560,7 @@ describe("turning the cards that are there into a list", () => {
 
     const doc = collectionFromList(docWith([sparse]), "sec-services", "services", "Servicios");
     const entries = doc.collections[0]?.entries ?? [];
-    expect(entries.map((entry) => entry.fields["description"]?.text)).toEqual([
+    expect(entries.map((entry) => entryText(entry.fields["description"]))).toEqual([
       "",
       "Lo que es el 2",
       "Lo que es el 3",
@@ -932,7 +932,13 @@ describe("una página por ficha (ADR 0040)", () => {
       title: "Ficha",
       binding: { collectionId: "col-servicios", titleField },
       sections: [
-        ficha({ sectionId, collectionId: "col-servicios", titleField, fields: ["nombre"] }),
+        ficha({
+          sectionId,
+          collectionId: "col-servicios",
+          titleField,
+          fields: ["nombre"],
+          photoFields: [],
+        }),
       ],
     });
     const messages = (doc: RetorikaDocument) =>
@@ -995,5 +1001,217 @@ describe("una página por ficha (ADR 0040)", () => {
         expect.stringContaining("sits in no list bound to it and on no page drawn per its entry"),
       );
     });
+  });
+});
+
+/**
+ * **An entry of a list keeps a photograph** (ADR 0093, sprint 44 día 6): converting a gallery hands each
+ * card's photograph over as it is — the owner's, the bank's with its `sample`, the grey marker — and every
+ * way out and in carries it.
+ */
+describe("an entry keeps a photograph", () => {
+  const MARKER = "data:image/svg+xml,%3Csvg%2F%3E";
+  const PHOTOS = [
+    { kind: "image" as const, src: "assets/rosario.jpg", alt: "Rosario en la consulta" },
+    {
+      kind: "image" as const,
+      src: "muestra-restaurante-bar.03.webp",
+      alt: "Una mesa",
+      sample: "restaurante-bar.03",
+      focus: { x: 30, y: 70 },
+    },
+    { kind: "image" as const, src: MARKER, alt: "", sample: "marcador" },
+  ];
+
+  function gallery(options: { id?: string; photos?: boolean[] } = {}): Section {
+    const id = options.id ?? "sec-gallery";
+    const prefix = options.id ? `${options.id}-` : "";
+    const has = options.photos ?? [true, true, true];
+    return {
+      id,
+      preset: { catalogId: "gallery", variantId: "stacked" },
+      source: "catalog",
+      layout: null,
+      content: [
+        {
+          id: `${prefix}el-headline`,
+          role: "heading",
+          hidden: false,
+          slot: "headline",
+          value: { kind: "text", text: "Nuestro local" },
+        },
+        {
+          id: `${prefix}el-photos`,
+          role: "list",
+          hidden: false,
+          slot: "photos",
+          items: has.map((withPhoto, index) => ({
+            id: `item-${index + 1}`,
+            elements: [
+              ...(withPhoto
+                ? [
+                    {
+                      id: index === 0 ? `${prefix}el-photo` : `${prefix}el-photo-${index + 1}`,
+                      role: "image" as const,
+                      hidden: false,
+                      slot: "photo",
+                      value: PHOTOS[index % PHOTOS.length],
+                    },
+                  ]
+                : []),
+              {
+                id: index === 0 ? `${prefix}el-caption` : `${prefix}el-caption-${index + 1}`,
+                role: "body" as const,
+                hidden: false,
+                slot: "caption",
+                value: { kind: "text" as const, text: `Foto ${index + 1}` },
+              },
+            ],
+          })),
+        },
+      ],
+    } as Section;
+  }
+  const converted = () =>
+    collectionFromList(docWith([gallery()]), "sec-gallery", "photos", "Galería");
+
+  it("hands each card's photograph over as it is: the owner's, the bank's with its sample, the marker", () => {
+    const doc = converted();
+    const entries = doc.collections[0]?.entries ?? [];
+    expect(entries.map((entry) => entry.fields["photo"])).toEqual(PHOTOS);
+    expect(entries.map((entry) => entryText(entry.fields["caption"]))).toEqual([
+      "Foto 1",
+      "Foto 2",
+      "Foto 3",
+    ]);
+    // The template's photograph reads the field, as its caption does.
+    const list = doc.pages[0]?.sections[0]?.content.find((element) => element.slot === "photos");
+    const photoLeaf = list?.items?.[0]?.elements.find((element) => element.slot === "photo");
+    expect(photoLeaf?.binding).toEqual({ collectionId: doc.collections[0]?.id, field: "photo" });
+    expect(checkInvariants(doc)).toEqual([]);
+  });
+
+  it("gives each card its entry's photograph back on the way out", () => {
+    const doc = unbindList(converted(), "sec-gallery", "photos");
+    const list = doc.pages[0]?.sections[0]?.content.find((element) => element.slot === "photos");
+    expect(
+      list?.items?.map((item) => item.elements.find((element) => element.slot === "photo")?.value),
+    ).toEqual(PHOTOS);
+    expect(list?.binding).toBeUndefined();
+  });
+
+  it("binds a second gallery's photograph to the field, and refuses a section reading words as one", () => {
+    const doc = converted();
+    const collectionId = doc.collections[0]?.id ?? "";
+    const twice = parseDocument({
+      ...doc,
+      pages: [
+        {
+          ...doc.pages[0],
+          sections: [...(doc.pages[0]?.sections ?? []), gallery({ id: "sec-otra" })],
+        },
+      ],
+    });
+    const bound = bindList(twice, "sec-otra", "photos", collectionId);
+    const other = bound.pages[0]?.sections[1]?.content.find((element) => element.slot === "photos");
+    const leaf = other?.items?.[0]?.elements.find((element) => element.slot === "photo");
+    expect(leaf?.binding).toEqual({ collectionId, field: "photo" });
+    expect(checkInvariants(bound)).toEqual([]);
+  });
+
+  it("leaves a gallery's photograph its own against a list of words alone, as before", () => {
+    const words = [
+      {
+        id: "col-pies",
+        name: "Pies de foto",
+        entries: [{ id: "entry-1", fields: { caption: { text: "Una" } } }],
+      },
+    ];
+    const doc = bindList(
+      docWith([gallery({ photos: [true] })], words),
+      "sec-gallery",
+      "photos",
+      "col-pies",
+    );
+    const list = doc.pages[0]?.sections[0]?.content.find((element) => element.slot === "photos");
+    const leaf = list?.items?.[0]?.elements.find((element) => element.slot === "photo");
+    expect(leaf?.binding).toBeUndefined();
+    expect(checkInvariants(doc)).toEqual([]);
+  });
+
+  it("refuses binding words to a field that is a photograph", () => {
+    const collections = [
+      {
+        id: "col-raro",
+        name: "Raro",
+        entries: [{ id: "entry-1", fields: { caption: PHOTOS[0] } }],
+      },
+    ];
+    expect(() =>
+      bindList(
+        docWith([gallery({ photos: [true] })], collections),
+        "sec-gallery",
+        "photos",
+        "col-raro",
+      ),
+    ).toThrow(/"caption" is not the kind/);
+  });
+
+  it("refuses a document whose leaf and field disagree on their kind, in both directions", () => {
+    const doc = converted();
+    const collectionId = doc.collections[0]?.id ?? "";
+    const swapped = {
+      ...doc,
+      collections: doc.collections.map((collection) => ({
+        ...collection,
+        entries: collection.entries.map((entry) => ({
+          ...entry,
+          fields: { photo: { text: "no es una foto" }, caption: PHOTOS[0] },
+        })),
+      })),
+    } as RetorikaDocument;
+    const messages = checkInvariants(swapped).map((violation) => violation.message);
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(
+          new RegExp(`a photograph reads "photo" of "${collectionId}".*as words`),
+        ),
+        expect.stringMatching(
+          new RegExp(`a text reads "caption" of "${collectionId}".*as a photograph`),
+        ),
+      ]),
+    );
+  });
+
+  it("tells the page per entry which fields are photographs, and refuses one titled by a photograph", () => {
+    const doc = converted();
+    const collectionId = doc.collections[0]?.id ?? "";
+    let seen: { fields: string[]; photoFields: string[] } | undefined;
+    const withPage = addEntryPage(doc, collectionId, "caption", "Fotos", (args) => {
+      seen = { fields: args.fields, photoFields: args.photoFields };
+      return {
+        id: args.sectionId,
+        preset: { catalogId: "cover", variantId: "image-right" },
+        source: "catalog",
+        layout: null,
+        content: [
+          {
+            id: "el-headline",
+            role: "heading",
+            hidden: false,
+            slot: "headline",
+            value: { kind: "text", text: "" },
+            binding: { collectionId, field: "caption" },
+          },
+        ],
+      } as Section;
+    });
+    expect(seen).toEqual({ fields: ["caption"], photoFields: ["photo"] });
+    expect(withPage.pages).toHaveLength(2);
+    expect(() =>
+      addEntryPage(doc, collectionId, "photo", "Fotos", () => {
+        throw new Error("never asked");
+      }),
+    ).toThrow(/entries of .* do not carry it/);
   });
 });

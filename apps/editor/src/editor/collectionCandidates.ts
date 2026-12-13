@@ -4,6 +4,7 @@ import {
   type DeadDestination,
   findSection,
   type RetorikaDocument,
+  type Section,
 } from "@retorika/schema";
 import es from "../locales/es.json" with { type: "json" };
 
@@ -51,6 +52,22 @@ export function sectionDisplayName(doc: RetorikaDocument, sectionId: string): st
 }
 
 /**
+ * **Whether «Listas» offers a list whose cards carry photographs** (sprint 44 día 6, ADR 0093 §6). The
+ * verb admits them since 1.28.0; the editor does not yet hold an entry's photograph — no row in «Fotos»,
+ * none in «Listas» — so the offer stays hidden **by name** rather than by the verb's refusal, which is
+ * gone. `photoCountAndList.test.ts` reads this: while it is `false` an entry's photograph may be counted
+ * and not listed, and the day it is `true` the test demands the rows (sprint 44 día 7).
+ */
+export const ENTRY_PHOTOS_OFFERED = false;
+
+function cardsCarryAPhotograph(section: Section, slot: string): boolean {
+  const list = section.content.find((element) => element.slot === slot && element.role === "list");
+  return (list?.items ?? []).some((item) =>
+    item.elements.some((element) => element.value?.kind === "image"),
+  );
+}
+
+/**
  * Every section whose cards the verb would actually turn into a list, in page and reading order.
  * A section the verb refuses — a bound list, no cards, a card with a photograph — is simply not
  * here, and the panel draws nothing for it.
@@ -60,6 +77,7 @@ export function collectionCandidates(doc: RetorikaDocument): CollectionCandidate
     page.sections.flatMap((section): CollectionCandidate[] => {
       const slot = looseListOf(doc, section.id);
       if (slot === undefined) return [];
+      if (!ENTRY_PHOTOS_OFFERED && cardsCarryAPhotograph(section, slot)) return [];
       const suggestedName = sectionDisplayName(doc, section.id);
       try {
         collectionFromList(doc, section.id, slot, suggestedName);

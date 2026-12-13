@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { blankSection, GALLERY_ID, PLACEHOLDER_SAMPLE_ID } from "@retorika/catalog";
 import { EMPTY_ANSWERS, generateVariants, SECTOR_IDS } from "@retorika/generator";
 import { hasSamplePhotos } from "@retorika/photobank";
@@ -165,5 +167,37 @@ describe("listOwnPhotoSrcs", () => {
     );
     expect(images(doc).length, "two slots to share one file").toBeGreaterThan(1);
     expect(listOwnPhotoSrcs(doc)).toEqual(["foto-compartida.jpg"]);
+  });
+});
+
+/**
+ * **A list's entries carry photographs since 1.28.0** (ADR 0093, sprint 44 día 6): read through the same
+ * walk, with the same `sample` meaning the same thing — `lista-con-fotos` holds the owner's photograph,
+ * a bank photograph and the marker in one list.
+ */
+describe("the photographs of a list's entries", () => {
+  const listDoc = () =>
+    parseDocument(
+      JSON.parse(
+        readFileSync(
+          join(
+            import.meta.dirname,
+            "..",
+            "..",
+            "..",
+            "fixtures",
+            "documents",
+            "lista-con-fotos.json",
+          ),
+          "utf8",
+        ),
+      ),
+    );
+
+  it("keeps the owner's photograph of an entry, and never the bank's or the marker", () => {
+    const own = listOwnPhotoSrcs(listDoc());
+    expect(own).toContain("assets/rosario.svg");
+    expect(own).not.toContain("assets/gallery-square.svg");
+    expect(own.some((src) => src.startsWith("data:"))).toBe(false);
   });
 });

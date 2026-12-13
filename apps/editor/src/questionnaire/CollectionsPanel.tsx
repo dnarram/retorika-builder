@@ -5,7 +5,9 @@ import {
   type CardinalityBlock,
   type Collection,
   type EntryField,
+  type EntryText,
   entryPageOf,
+  isEntryPhoto,
   MAX_PAGES,
   type MarkRun,
   type RetorikaDocument,
@@ -469,20 +471,26 @@ function CollectionRow({
             {collection.entries.map((entry, index) => (
               <li key={entry.id} className={`p-1.5 ${panelRow}`}>
                 <div className="flex flex-col gap-1">
-                  {Object.entries(entry.fields).map(([field, value]) => (
-                    <EntryFieldRow
-                      key={field}
-                      field={field}
-                      value={value}
-                      uses={uses}
-                      onCommit={(text) =>
-                        onSetEntryField(collection.id, entry.id, field, {
-                          text,
-                          ...marksAfterEdit(value, text),
-                        })
-                      }
-                    />
-                  ))}
+                  {/* The words only: an entry's photograph (ADR 0093) gets its own row the day the
+                      editor can make one (sprint 44 día 7). Until then none can exist here. */}
+                  {Object.entries(entry.fields)
+                    .flatMap(([field, value]) =>
+                      isEntryPhoto(value) ? [] : [[field, value] as const],
+                    )
+                    .map(([field, value]) => (
+                      <EntryFieldRow
+                        key={field}
+                        field={field}
+                        value={value}
+                        uses={uses}
+                        onCommit={(text) =>
+                          onSetEntryField(collection.id, entry.id, field, {
+                            text,
+                            ...marksAfterEdit(value, text),
+                          })
+                        }
+                      />
+                    ))}
                 </div>
 
                 <div className="mt-1 flex flex-wrap items-center gap-1">
@@ -623,7 +631,7 @@ function EntryFieldRow({
   onCommit,
 }: {
   field: string;
-  value: EntryField;
+  value: EntryText;
   uses: readonly { catalogId: string }[];
   onCommit: (text: string) => void;
 }) {
@@ -683,7 +691,7 @@ function EntryFieldRow({
  * records the overlapping-prefix case it took a browser walk to find, and a second implementation
  * here would have had to find it again.
  */
-function marksAfterEdit(value: EntryField, text: string): { marks?: MarkRun[] } {
+function marksAfterEdit(value: EntryText, text: string): { marks?: MarkRun[] } {
   if (!value.marks || value.marks.length === 0) return {};
   const shifted = shiftMarks(value.marks, textEditBetween(value.text, text));
   // An edit that swallowed every marked character leaves nothing to carry, and an empty array is
