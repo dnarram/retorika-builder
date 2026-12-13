@@ -36,6 +36,8 @@ import {
   applyMark as applyMarkInDoc,
   bindList as bindListInDoc,
   bringToFront as bringToFrontInDoc,
+  clearMobileOrder as clearMobileOrderInDoc,
+  clearMobilePatches as clearMobilePatchesInDoc,
   clearSlot as clearSlotInDoc,
   collectionFromList as collectionFromListInDoc,
   deleteCollection as deleteCollectionFromDoc,
@@ -414,6 +416,8 @@ export type HistoryAction =
       edit: MobilePatchEdit;
     }
   | { type: "moveUpOnMobile"; variant: number; sectionId: string; elementId: string }
+  | { type: "clearMobileOrder"; variant: number; sectionId: string }
+  | { type: "clearMobilePatches"; variant: number; sectionId: string }
   | {
       type: "setElementStyle";
       variant: number;
@@ -1240,6 +1244,18 @@ function moveUpOnMobile(history: History, sectionId: string, elementId: string):
   return step(history, document, { type: "mobilePatch", sectionId });
 }
 
+/** «Quitar» on the order and «Volver a lo automático» (sprint 44 día 5): one step each, so «Deshacer»
+ * brings back every adjustment the press took away. */
+function clearMobile(
+  history: History,
+  sectionId: string,
+  verb: (doc: RetorikaDocument, sectionId: string) => RetorikaDocument,
+): History {
+  const document = verb(history.present.document, sectionId);
+  if (document === history.present.document) return history;
+  return step(history, document, { type: "mobilePatch", sectionId });
+}
+
 /**
  * One more line in a list, or one line gone.
  *
@@ -1776,6 +1792,10 @@ function apply(history: History, action: HistoryAction): History {
       return setMark(history, action.address, action.range, action.mark, action.on);
     case "moveUpOnMobile":
       return moveUpOnMobile(history, action.sectionId, action.elementId);
+    case "clearMobileOrder":
+      return clearMobile(history, action.sectionId, clearMobileOrderInDoc);
+    case "clearMobilePatches":
+      return clearMobile(history, action.sectionId, clearMobilePatchesInDoc);
     case "revertSection":
       return revertSection(history, action.sectionId, action.decisions);
     case "addItem":

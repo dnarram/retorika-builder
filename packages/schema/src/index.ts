@@ -195,6 +195,8 @@ export { INVARIANTS, invariantTestName, PROVISIONAL_INVARIANTS } from "./invaria
 export type { MobilePatchEdit, MobileSlot, PlacementEdit, RevertImpact } from "./layout.ts";
 export {
   bringToFront,
+  clearMobileOrder,
+  clearMobilePatches,
   escalateSection,
   isHandDesigned,
   isLayered,

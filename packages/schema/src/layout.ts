@@ -667,3 +667,33 @@ export function moveUpOnMobile(
     );
   });
 }
+
+/**
+ * **«Quitar» on the order** (sprint 44 día 5, N10): the section's mobile order back to the automatic
+ * derivation's. The whole section's and not one element's, because an order is a sequence: «Subir»
+ * writes two numbers, and taking one of them away leaves the other ahead of where the derivation would
+ * put it — the element «undone» would not be back in its place. Every other adjustment stays; a patch
+ * left saying nothing is dropped, as `withPatch` drops one.
+ *
+ * The identical document when no element carries an order.
+ */
+export function clearMobileOrder(doc: RetorikaDocument, sectionId: string): RetorikaDocument {
+  return withMobilePatches(doc, sectionId, "clearMobileOrder", (section) =>
+    (section.layout?.breakpoints?.mobile ?? []).flatMap((patch) => {
+      const { order: _order, ...rest } = patch;
+      return Object.keys(rest).length === 1 ? [] : [rest];
+    }),
+  );
+}
+
+/**
+ * **«Volver a lo automático»** (sprint 44 día 5, N10): every mobile adjustment of the section gone, so
+ * the phone shows the automatic derivation again — rule 7's base with no patch over it. One act, so one
+ * history step, and «Deshacer» brings every adjustment back. The desktop is untouched: patches are the
+ * mobile's alone.
+ *
+ * The identical document when the section has none.
+ */
+export function clearMobilePatches(doc: RetorikaDocument, sectionId: string): RetorikaDocument {
+  return withMobilePatches(doc, sectionId, "clearMobilePatches", () => []);
+}

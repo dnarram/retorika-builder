@@ -67,6 +67,9 @@ export interface DesignRow {
    * that is not on the page is a strange thing to do, but hiding it then losing track of where it
    * would come back is stranger. */
   hidden: boolean;
+  /** **Hidden on the phone alone** (sprint 44 día 5): a mobile patch, not rule 3's hide. The list says
+   * «oculto en el móvil», so the row is the way to reach what the mobile view does not draw. */
+  hiddenOnMobile: boolean;
 }
 
 /**
@@ -95,7 +98,15 @@ export function designRows(doc: RetorikaDocument, sectionId: string): DesignRow[
     // label. `checkInvariants` rejects a placement pointing at nothing at all, so this is the
     // nested case — left out rather than shown as a raw id on a Spanish screen.
     if (!element || label === undefined) return [];
-    return [{ elementId: placement.elementId, label, placement, hidden: element.hidden }];
+    return [
+      {
+        elementId: placement.elementId,
+        label,
+        placement,
+        hidden: element.hidden,
+        hiddenOnMobile: mobilePatchFor(doc, sectionId, placement.elementId)?.hidden === true,
+      },
+    ];
   });
 }
 
@@ -283,4 +294,55 @@ export function designPanelState(
   if (sectionId === null || findSection(doc, sectionId) === undefined) return "noSection";
   if (!isHandDesigned(doc, sectionId)) return "offerEscalate";
   return designRows(doc, sectionId).length === 0 ? "noPlaceable" : "tree";
+}
+
+/**
+ * **What the phone shows differently from the automatic derivation, element by element** (sprint 44
+ * día 5, N10) — the three adjustments of rule 7, as the «Diseño» panel lists them with their «Quitar».
+ *
+ * `moved` is read from the sequence, not from the stored numbers: an element is moved when its place on
+ * the phone is not the place the derivation gives it. A number that ties the derivation moves nothing
+ * and is not listed; and «Subir» writes two numbers, so both elements it swapped are moved. **The same
+ * for a width**: a stored span of twelve is the derivation's own full width and narrows nothing, so it
+ * is not listed as «más estrecho» (`physio-free-cover` stores one).
+ *
+ * Only elements with at least one adjustment, in content order. Empty for a catalog section, which has
+ * no layout to patch.
+ */
+export interface MobileAdjustment {
+  elementId: string;
+  label: string;
+  hidden: boolean;
+  /** The span in force on the phone, when a patch narrowed it under the full twelve. */
+  span: number | undefined;
+  moved: boolean;
+}
+
+export function mobileAdjustments(doc: RetorikaDocument, sectionId: string): MobileAdjustment[] {
+  const section = findSection(doc, sectionId)?.section;
+  const layout = section?.layout;
+  if (!section || !layout) return [];
+  const labels = elementLabels(doc, sectionId);
+  const now = mobileSequence(section).map((slot) => slot.elementId);
+  const automatic = mobileSequence({
+    ...section,
+    layout: { ...layout, breakpoints: { ...layout.breakpoints, mobile: [] } },
+  }).map((slot) => slot.elementId);
+
+  return section.content.flatMap((element) => {
+    const patch = mobilePatchFor(doc, sectionId, element.id);
+    const adjustment: MobileAdjustment = {
+      elementId: element.id,
+      label: labels.get(element.id) ?? element.id,
+      hidden: patch?.hidden === true,
+      span:
+        patch?.columnSpan !== undefined && patch.columnSpan < GRID_COLUMNS
+          ? patch.columnSpan
+          : undefined,
+      moved: now.indexOf(element.id) !== automatic.indexOf(element.id),
+    };
+    return adjustment.hidden || adjustment.span !== undefined || adjustment.moved
+      ? [adjustment]
+      : [];
+  });
 }
