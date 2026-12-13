@@ -16891,6 +16891,145 @@ describe("nada sobresale en un móvil", () => {
       }, 120_000);
     }
 
+    /**
+     * **«Verlo a 768 px»** (sprint 44 día 4): the tablet's group of the overflow warning offers the
+     * canvas at 768 wherever the room shows it above the floor (461 px), and says why where it does not.
+     * A width to look at, not a device: the toggle keeps saying «Ver en ordenador». The document is the
+     * one that runs out at 768 alone.
+     */
+    const tabletOnly = () => {
+      const found = SWEEP_CASES.find((each) => each.widths.join() === "768");
+      if (!found) throw new Error("no case runs out at 768 alone");
+      return found.doc();
+    };
+    const openAt = async (
+      width: number,
+      height: number,
+      phone: boolean,
+    ): Promise<{ walker: Page; close: () => Promise<void> }> => {
+      const context = await browser.newContext({
+        viewport: { width, height },
+        ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}),
+      });
+      const walker = await context.newPage();
+      await walker.addInitScript(
+        (session: string) => window.localStorage.setItem("retorika.session.v1", session),
+        JSON.stringify({
+          payloadVersion: 1,
+          savedAt: new Date().toISOString(),
+          answers: { businessName: "Barbería El Corte", sector: "peluqueria-barberia" },
+          documents: [tabletOnly()],
+          openIndex: 0,
+        }),
+      );
+      await walker.goto(QUESTIONNAIRE_URL, { waitUntil: "networkidle" });
+      await walker.frameLocator(CANVAS).first().locator("[data-section]").first().waitFor();
+      await expect(walker.getByText("Guardado en este navegador")).toBeVisible();
+      await walker.getByRole("button", { name: "Descargar", exact: true }).click();
+      await expect(walker.getByRole("alertdialog").getByRole("heading", { level: 2 })).toHaveText(
+        "Algo se sale en una tableta",
+        { timeout: 30_000 },
+      );
+      return { walker, close: () => context.close() };
+    };
+    /** The canvas page's own viewport: the width it is laid out at. */
+    const canvasWidth = (walker: Page) =>
+      walker
+        .frameLocator(CANVAS)
+        .first()
+        .locator("body")
+        .evaluate(() => window.innerWidth);
+    const pressDrawn = async (walker: Page, target: Locator) => {
+      const box = await target.boundingBox();
+      if (!box) throw new Error("nothing drawn to press");
+      await walker.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
+
+    it("«Verlo a 768 px» a 1280: la página a 768 a su tamaño, sin herramientas, y «Volver» lo deshace", async () => {
+      const { walker, close } = await openAt(1280, 800, false);
+      try {
+        const look = walker.getByRole("button", { name: "Verlo a 768 px" });
+        await expect(look).toBeVisible();
+        await expect(walker.getByRole("alertdialog")).toContainText(
+          "Pulsa «Verlo a 768 px», elige lo que se sale",
+        );
+        await pressDrawn(walker, look);
+        await expect(walker.getByRole("alertdialog")).toHaveCount(0);
+        const line = walker.getByTestId("canvas-look");
+        await expect(line).toContainText("A 768 px, como en una tableta");
+        await expect.poll(() => canvasWidth(walker)).toBe(768);
+        // At its size: 1280 of window with the tools hidden has more than 768 of room.
+        expect(
+          await walker
+            .getByTestId("canvas-card")
+            .evaluate((card) => getComputedStyle(card).transform),
+        ).toBe("none");
+        // The tools hidden: on a computer the bar's one button, pressed (ADR 0090).
+        const tools = walker.getByRole("button", { name: "Ocultar las herramientas", exact: true });
+        await expect(tools).toHaveAttribute("aria-pressed", "true");
+        // Still the desktop, by its own toggle: a width to look at, not a device.
+        await expect(walker.getByRole("button", { name: "Ver en ordenador" })).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+
+        await pressDrawn(walker, line.getByRole("button", { name: "Volver" }));
+        await expect(line).toHaveCount(0);
+        await expect.poll(() => canvasWidth(walker)).toBe(1280);
+        // The look hid the tools, so ending it brings them back.
+        await expect(tools).toHaveAttribute("aria-pressed", "false");
+
+        // «Ver en móvil» ends it too.
+        await walker.getByRole("button", { name: "Descargar", exact: true }).click();
+        await pressDrawn(walker, walker.getByRole("button", { name: "Verlo a 768 px" }));
+        await expect.poll(() => canvasWidth(walker)).toBe(768);
+        await pressDrawn(walker, walker.getByRole("button", { name: "Ver en móvil" }));
+        await expect(line).toHaveCount(0);
+        await expect.poll(() => canvasWidth(walker)).toBe(320);
+
+        // And a window narrowed under the floor's least room ends it by itself.
+        await pressDrawn(walker, walker.getByRole("button", { name: "Ver en ordenador" }));
+        await walker.getByRole("button", { name: "Descargar", exact: true }).click();
+        await pressDrawn(walker, walker.getByRole("button", { name: "Verlo a 768 px" }));
+        await expect.poll(() => canvasWidth(walker)).toBe(768);
+        await walker.setViewportSize({ width: 440, height: 800 });
+        await expect(line).toHaveCount(0);
+      } finally {
+        await close();
+      }
+    }, 120_000);
+
+    it("«Verlo a 768 px» en una ventana de 600: la página a 768, reducida para caber", async () => {
+      const { walker, close } = await openAt(600, 800, false);
+      try {
+        await pressDrawn(walker, walker.getByRole("button", { name: "Verlo a 768 px" }));
+        await expect(walker.getByTestId("canvas-look")).toBeVisible();
+        await expect.poll(() => canvasWidth(walker)).toBe(768);
+        await expect
+          .poll(() =>
+            walker.getByTestId("canvas-card").evaluate((card) => getComputedStyle(card).transform),
+          )
+          .toMatch(/^matrix\(0\.\d+/);
+      } finally {
+        await close();
+      }
+    }, 120_000);
+
+    it("«Verlo a 768 px» en un teléfono de 390: no se ofrece, y la fila dice por qué", async () => {
+      const { walker, close } = await openAt(390, 844, true);
+      try {
+        const dialog = walker.getByRole("alertdialog");
+        await expect(dialog).toContainText(
+          "Aquí no cabe para enseñártelo: se ve en una tableta o en un ordenador.",
+        );
+        await expect(dialog.getByRole("button", { name: "Verlo a 768 px" })).toHaveCount(0);
+        // And the foot does not send the owner to a button that is not there.
+        await expect(dialog).not.toContainText("Pulsa «Verlo a 768 px»");
+      } finally {
+        await close();
+      }
+    }, 120_000);
+
     it("cubre cada clase de puerta que tiene un diálogo", () => {
       expect(GATES.map((gate) => gate.kind)).toEqual([...DIALOG_KINDS]);
     });

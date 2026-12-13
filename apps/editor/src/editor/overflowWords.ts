@@ -1,6 +1,6 @@
 import { SWEEP_WIDTHS, type SweepWidth } from "@retorika/renderer";
 import es from "../locales/es.json" with { type: "json" };
-import type { OverflowFinding } from "./overflowCheck.ts";
+import { LOOK_WIDTH, type OverflowFinding } from "./overflowCheck.ts";
 
 /**
  * **What the overflow warning says, for whichever widths it found something at** (sprint 44 día 3).
@@ -52,10 +52,20 @@ export function overflowGroupHeading(width: SweepWidth): string {
   return words(`editor.download.overflow.group.${width}`);
 }
 
-/** The usual causes, then where the owner can see it today: the device views the canvas has. */
-export function overflowFoot(widths: readonly SweepWidth[]): string {
+/**
+ * The usual cause, then where the owner can see it: «Ver en móvil», «Ver en ordenador», and for the
+ * tablet «Verlo a 768 px» (sprint 44 día 4) — said only when the warning can offer it (`canLook`);
+ * where it cannot, the tablet's group says why, and the foot says nothing about a button that is not
+ * there. Last, that the site downloads anyway: a warning (ADR 0030).
+ */
+export function overflowFoot(widths: readonly SweepWidth[], canLook: boolean): string {
   const look = widths
+    .filter((width) => width !== LOOK_WIDTH || canLook)
     .map((width) => (es as Record<string, string>)[`editor.download.overflow.look.${width}`])
     .filter((said): said is string => said !== undefined);
-  return [words("editor.download.overflow.foot"), ...look].join(" ");
+  return [
+    words("editor.download.overflow.foot"),
+    ...look,
+    words("editor.download.overflow.anyway"),
+  ].join(" ");
 }

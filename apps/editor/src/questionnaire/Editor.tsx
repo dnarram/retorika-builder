@@ -11,7 +11,7 @@ import {
 } from "@retorika/catalog";
 import catalogEs from "@retorika/catalog/locales/es" with { type: "json" };
 import type { LogoColours } from "@retorika/generator";
-import { buildCss, ownFontsFor, render } from "@retorika/renderer";
+import { buildCss, ownFontsFor, render, type SweepWidth } from "@retorika/renderer";
 import {
   type Background,
   type BackgroundPaint,
@@ -234,6 +234,8 @@ import {
 } from "../editor/menuDrag.ts";
 import {
   DESKTOP_LAYOUT_WIDTH,
+  LOOK_WIDTH,
+  lookFits,
   measureOverflow,
   NARROWEST_DESKTOP,
   NARROWEST_WIDTH,
@@ -1668,6 +1670,28 @@ export function Editor({
    * panel back when the tools return.
    */
   const [toolsHidden, setToolsHidden] = useState(false);
+  /**
+   * **«Verlo a 768 px»** (sprint 44 día 4): the width the overflow warning asked to look at, or `null`.
+   * Beside `device`, never a value of it. Starting it hides the tools — the only state in which the
+   * canvas has the room with no panel beside it — and `lookHidTools` remembers whether it was the look
+   * that hid them, so ending it brings them back only then.
+   */
+  const [lookAt, setLookAt] = useState<SweepWidth | null>(null);
+  const lookHidTools = useRef(false);
+  /** The canvas-and-panel row's width, which the shell reports: the room with no panel beside it. */
+  const [rowWidth, setRowWidth] = useState(0);
+  function startLook() {
+    setDownloadDialog(null);
+    setDevice("desktop");
+    lookHidTools.current = !toolsHidden;
+    if (!toolsHidden) setToolsHidden(true);
+    setLookAt(LOOK_WIDTH);
+  }
+  function endLook() {
+    setLookAt(null);
+    if (lookHidTools.current) setToolsHidden(false);
+    lookHidTools.current = false;
+  }
   /**
    * **The download goes on once the picked PDF is held** (ADR 0091): judged again only when the new
    * bytes have reached this component — a `requestDownload` called straight after the pick read the
@@ -11638,6 +11662,8 @@ export function Editor({
               findings={downloadDialog.findings}
               longButton={downloadDialog.longButton}
               fold={downloadDialog.fold}
+              // Offered only where the room shows the page at 768 above the floor (sprint 44 día 4).
+              {...(lookFits(rowWidth) ? { onLook: startLook } : {})}
               onDownloadAnyway={() => acceptAndContinue("overflow")}
               onCancel={() => setDownloadDialog(null)}
             />
@@ -11765,6 +11791,9 @@ export function Editor({
       }}
       device={device}
       onDeviceChange={setDevice}
+      lookAt={lookAt}
+      onLookEnd={endLook}
+      onRowWidthChange={setRowWidth}
       canUndo={canUndo}
       canRedo={canRedo}
       onUndo={undoFromHistory}
