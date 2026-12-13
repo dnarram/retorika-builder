@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { HOLE_AT_1_28 } from "../migrations/0029-an-entry-keeps-a-photograph.ts";
 import { MIGRATIONS, migrateToCurrent } from "../migrations/index.ts";
 import { SCHEMA_VERSION } from "../src/document.ts";
 import { parseDocument } from "../src/parse.ts";
@@ -3362,15 +3363,22 @@ describe("1.28.0 — an entry keeps a photograph", () => {
                   {
                     id: "item-1",
                     elements: [
+                      // At 1.28.0 the card's bound photograph keeps no photograph of its own
+                      // (David's decision of 13 December 2026); at 1.27.0 it is the template's.
                       {
                         id: "el-photo",
                         role: "image",
                         hidden: false,
                         slot: "photo",
-                        value: { kind: "image", src: "assets/plantilla.jpg", alt: "La plantilla" },
                         ...(withPhoto
                           ? { binding: { collectionId: "col-galeria", field: "photo" } }
-                          : {}),
+                          : {
+                              value: {
+                                kind: "image",
+                                src: "assets/plantilla.jpg",
+                                alt: "La plantilla",
+                              },
+                            }),
                       },
                       {
                         id: "el-caption",
@@ -3405,9 +3413,10 @@ describe("1.28.0 — an entry keeps a photograph", () => {
     expect(() => parseDocument(site("1.28.0", true))).not.toThrow();
   });
 
-  /** **`down` is lossy, and this is the loss, named:** the photograph leaves the entry, and the card's
-   * photograph draws the template's own value again. */
-  it("drops the photograph fields and unbinds the leaves that read them", () => {
+  /** **`down` is lossy, and this is the loss, named** (David's decision of 13 December 2026): the
+   * photograph leaves the entry, and the card shows what a ficha without one shows — in a gallery, whose
+   * cards require a photograph, the hole. Never the template's, which the card no longer keeps. */
+  it("drops the photograph fields, and a gallery's cards show the hole", () => {
     const back = step("1.28.0").down?.(site("1.28.0", true)) ?? {};
     expect(back.schemaVersion).toBe("1.27.0");
     const collections = back.collections as { entries: { fields: Record<string, unknown> }[] }[];
@@ -3417,11 +3426,8 @@ describe("1.28.0 — an entry keeps a photograph", () => {
     }[];
     const card = pages[0]?.sections[0]?.content[1]?.items?.[0]?.elements ?? [];
     expect(card[0]).not.toHaveProperty("binding");
-    expect(card[0]?.value).toEqual({
-      kind: "image",
-      src: "assets/plantilla.jpg",
-      alt: "La plantilla",
-    });
+    expect(card[0]?.value).toEqual(HOLE_AT_1_28);
+    expect(card[0]?.hidden).toBe(false);
     // The caption still reads its field: only the photograph's binding went.
     expect(card[1]?.binding).toEqual({ collectionId: "col-galeria", field: "caption" });
     // And what comes back is a valid 1.27.0 document, which parses at today's version too.
@@ -3431,5 +3437,64 @@ describe("1.28.0 — an entry keeps a photograph", () => {
   it("round-trips a document that never had a photograph in an entry", () => {
     const input = site("1.27.0", false);
     expect(step("1.28.0").down?.(step("1.28.0").up(input))).toEqual(input);
+  });
+
+  /**
+   * **The round trip with `lista-con-fotos`** (David's decision of 13 December 2026): down to 1.27.0 the
+   * list keeps its words, its sections, its page per entry and the links to it; each photograph becomes
+   * what its ficha would show without it — the hole in a gallery's cards, the owner's cover on the
+   * ficha's page — and no ficha shows another's. Up again, a valid 1.28.0 document with no photograph
+   * in any entry.
+   */
+  it("round-trips lista-con-fotos: the list stays, the photographs go, and nothing is inherited", () => {
+    const raw = JSON.parse(readFileSync(join(DOCUMENTS_DIR, "lista-con-fotos.json"), "utf8"));
+    const back = step("1.28.0").down?.(raw) ?? {};
+    const collections = back.collections as { entries: { fields: Record<string, unknown> }[] }[];
+    for (const entry of collections[0]?.entries ?? [])
+      expect(Object.keys(entry.fields)).toEqual(["caption"]);
+
+    type Leaf = Record<string, unknown> & { value?: { src?: string } };
+    const pages = back.pages as {
+      binding?: unknown;
+      sections: { content: (Leaf & { items?: { elements: Leaf[] }[] })[] }[];
+    }[];
+    const home = pages[0]?.sections ?? [];
+    for (const section of home.slice(1)) {
+      const list = section.content.find((element) => element.slot === "photos");
+      // Still bound to its list, so its words and its links to each ficha stay.
+      expect(list?.binding).toEqual({ collectionId: "col-galeria" });
+      const photo = list?.items?.[0]?.elements.find((element) => element.slot === "photo");
+      expect(photo).not.toHaveProperty("binding");
+      expect(photo?.value).toEqual(HOLE_AT_1_28);
+    }
+    // The page per entry stays, and its cover is the one its owner put there.
+    expect(pages[1]?.binding).toEqual({ collectionId: "col-galeria", titleField: "caption" });
+    const cover = pages[1]?.sections[0]?.content.find((element) => element.slot === "image");
+    expect(cover).not.toHaveProperty("binding");
+    expect(cover?.value?.src).toBe("assets/clinica.svg");
+    // No entry's photograph is anywhere in the document any more.
+    const text = JSON.stringify(back);
+    for (const src of ["assets/rosario.svg", "assets/gallery-square.svg"])
+      expect(text).not.toContain(src);
+
+    const up = step("1.28.0").up(back);
+    expect(up.schemaVersion).toBe("1.28.0");
+    expect(() => parseDocument(up)).not.toThrow();
+  });
+
+  it("hides, rather than fills, a card's photograph the card does not require", () => {
+    const raw = site("1.28.0", true) as Record<string, unknown>;
+    const pages = raw.pages as { sections: { preset: { catalogId: string } }[] }[];
+    const section = pages[0]?.sections[0];
+    if (section) section.preset = { catalogId: "services", variantId: "cards" } as never;
+    const back = step("1.28.0").down?.(raw) ?? {};
+    const card = (
+      back.pages as {
+        sections: { content: { items?: { elements: Record<string, unknown>[] }[] }[] }[];
+      }[]
+    )[0]?.sections[0]?.content[1]?.items?.[0]?.elements;
+    expect(card?.[0]).toMatchObject({ hidden: true });
+    expect(card?.[0]).not.toHaveProperty("value");
+    expect(card?.[0]).not.toHaveProperty("binding");
   });
 });

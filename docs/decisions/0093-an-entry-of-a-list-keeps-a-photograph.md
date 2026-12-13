@@ -129,8 +129,9 @@ The renderer draws three new things, and each of them needs what no saved site c
 3. **The stylesheet keys no point to a bound photograph's own value** (`photoShapeCss`). The same condition.
 
 - **Corpus: 0 of 33.** The 33 goldens are identical, byte for byte; the only new golden is `lista-con-fotos`.
-- **Accounts:** a read-only query counts the sites with a bound photograph and the sites with a photograph in an
-  entry — expected 0 and 0, by the construction above. Its result, run by David, comes here.
+- **Accounts: 0 of 3.** The read-only query in the pull request (sites with a bound photograph; sites with a
+  photograph in an entry), run by David in Supabase on 13 December 2026: 3 sites, **0** with a bound photograph,
+  **0** with a photograph in an entry — what the construction above said.
 - **David's written decision:** *pending — asked for in the pull request of sprint 44 día 6, before it merges.*
 
 ## Consequences

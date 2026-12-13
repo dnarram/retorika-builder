@@ -1,4 +1,4 @@
-import { FOOTER_ID, presetFor, TEASER_ID } from "@retorika/catalog";
+import { cardHole, FOOTER_ID, presetFor, TEASER_ID } from "@retorika/catalog";
 import {
   type Background,
   type Collection,
@@ -115,6 +115,13 @@ interface Bound {
    * to — read once per page, like `entryPages`, from the one function both of them call.
    */
   filePaths: ReadonlyMap<string, string>;
+  /**
+   * Set by `listNode` while it draws the cards of a bound list: the section's catalog id, so a card
+   * whose entry has no photograph shows what the catalog says a card without one shows — the hole
+   * where it is required, nothing where it is optional (`cardHole`, ADR 0093) — and never the
+   * template's. Absent on a page per entry, whose cover shows the one its owner put there.
+   */
+  card?: { catalogId: string };
 }
 
 /**
@@ -138,6 +145,8 @@ function listNode(
   base: Record<string, string>,
   bound: Bound,
   aboveTheFold: boolean,
+  /** The catalog id of the section the list sits in: a list is only ever at a section's top level. */
+  catalogId: string | undefined,
 ): RenderNode | undefined {
   const binding = el.binding;
   if (binding && binding.field === undefined) {
@@ -152,6 +161,11 @@ function listNode(
     }
     const template = el.items?.[0];
     if (!template) return undefined;
+    if (catalogId === undefined) {
+      throw new Error(
+        `The bound list "${el.id}" is not at the top of a section, where a list sits`,
+      );
+    }
 
     const cards: RenderNode[] = [];
     const titleField = bound.entryPages.get(collection.id);
@@ -168,7 +182,7 @@ function listNode(
             child,
             options,
             level + 1,
-            { ...bound, entry, ...(titleLink ? { titleLink } : {}) },
+            { ...bound, entry, card: { catalogId }, ...(titleLink ? { titleLink } : {}) },
             aboveTheFold,
           ),
         )
@@ -238,25 +252,32 @@ function boundValue(el: ContentElement, bound: Bound): ContentElement["value"] {
     );
   }
   const resolved = bound.entry.fields[field];
-  if (!resolved) {
-    throw new Error(
-      `Entry "${bound.entry.id}" has no field "${field}", which element "${el.id}" draws`,
-    );
-  }
 
   /**
    * **A photograph reads a photograph** (ADR 0093): the entry's, whole — its `src`, `alt` and the point
    * its crop keeps — while the crop itself is the card's, decided by the section's CSS as for any
-   * photograph there. A photograph bound to words, or words bound to a photograph, has nothing to draw:
-   * `checkInvariants` refuses that document, so reaching either throw means something got past it.
+   * photograph there. By the role, because a card's bound photograph keeps no value of its own.
+   *
+   * **An entry with no photograph never shows the template's** (David's decision of 13 December 2026):
+   * in a card, what the catalog says a card without one shows — the hole where the photograph is
+   * required, nothing where it is optional; on a page per entry, the cover its owner put there, which
+   * is that page's own photograph. Words where a photograph goes has nothing to draw: `checkInvariants`
+   * refuses that document, so reaching the throw means something got past it.
    */
-  if (el.value?.kind === "image") {
+  if (el.role === "image") {
+    if (resolved === undefined)
+      return bound.card ? cardHole(bound.card.catalogId, el.slot) : el.value;
     if (!isEntryPhoto(resolved)) {
       throw new Error(
         `Element "${el.id}" is a photograph and reads "${field}" of entry "${bound.entry.id}", which holds words`,
       );
     }
     return resolved;
+  }
+  if (!resolved) {
+    throw new Error(
+      `Entry "${bound.entry.id}" has no field "${field}", which element "${el.id}" draws`,
+    );
   }
   if (isEntryPhoto(resolved)) {
     throw new Error(
@@ -292,9 +313,9 @@ function elementNode(
   bound: Bound,
   /** Whether the section this element sits in is the first on its page. See the image case. */
   aboveTheFold: boolean,
-  /** The section's content, for a map that follows its address (ADR 0080). Top level only: a map
-   * is never a line of a list. */
-  section?: Pick<Section, "content">,
+  /** The section's content, for a map that follows its address (ADR 0080), and its preset, for the
+   * cards of a bound list (ADR 0093). Top level only: a map is never a line of a list. */
+  section?: Pick<Section, "content" | "preset">,
 ): RenderNode | undefined {
   if (el.hidden) return undefined;
 
@@ -304,7 +325,9 @@ function elementNode(
   const base = { "data-id": el.id, "data-role": el.role, "data-slot": el.slot };
 
   // A list holds items rather than a value, so it is handled before the value check.
-  if (el.role === "list") return listNode(el, options, level, base, bound, aboveTheFold);
+  if (el.role === "list") {
+    return listNode(el, options, level, base, bound, aboveTheFold, section?.preset.catalogId);
+  }
 
   const value = boundValue(el, bound);
   if (!value) return undefined;
@@ -612,8 +635,15 @@ function sectionNode(
 
     const placement = placementById.get(el.id);
     if (placement) {
+      // **The grid area joins a style the node already has, never replaces it** (sprint 44 día 6):
+      // a bound photograph carries its entry's point inline (ADR 0093 §4), and the cover of a page
+      // per entry places that photograph — written over, the point was lost on every ficha. No node
+      // had a style here before that day, so no saved site's output moves.
+      const own = node.attributes["style"];
       node.attributes["style"] =
-        placementStyle(placement, fine) + (layered ? `;z-index:${zOf(el.id)}` : "");
+        placementStyle(placement, fine) +
+        (layered ? `;z-index:${zOf(el.id)}` : "") +
+        (own ? `;${own}` : "");
     }
     emitted.push({ el, node, placement });
   }

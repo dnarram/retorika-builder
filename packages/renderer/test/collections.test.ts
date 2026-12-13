@@ -178,13 +178,17 @@ describe("a bound photograph draws its entry's", () => {
 
   it("draws each entry's photograph in each gallery that shows the list, in the entries' order", () => {
     const { html } = render(photos(), "html");
+    // The fourth ficha has no photograph: its card shows the catalog's hole, never the template's
+    // (David's decision of 13 December 2026) — and the template keeps none to show.
     expect(srcs(html)).toEqual([
       "assets/portada.png",
       "assets/rosario.svg",
       "assets/gallery-square.svg",
       "MARKER",
+      "MARKER",
       "assets/rosario.svg",
       "assets/gallery-square.svg",
+      "MARKER",
       "MARKER",
     ]);
   });
@@ -203,6 +207,117 @@ describe("a bound photograph draws its entry's", () => {
     const { html } = render(photos(), "html");
     expect(html).not.toContain("restaurante-bar.03");
     expect(html).not.toContain("marcador");
+  });
+
+  it("draws each entry's alt text with its photograph, in the card and on its page", () => {
+    const home = render(photos(), "html").html;
+    expect(home.match(/<img [^>]*alt="Mesas del comedor"[^>]*gallery-square/g)).toHaveLength(2);
+    const second = render(photos(), "html", {
+      pageId: "page-ficha-galeria",
+      entryId: "entry-2",
+    }).html;
+    expect(second).toMatch(/<img [^>]*alt="Mesas del comedor"[^>]*gallery-square/);
+  });
+
+  /**
+   * **The point holds for every crop, the ficha's cover too** (David's decision of 13 December 2026).
+   * The cover places its photograph on the grid inline, and until that day the grid area was written
+   * over the point: the ficha's crop kept the middle.
+   */
+  it("keeps the point on the ficha's cover, beside the grid area the cover places it on", () => {
+    const second = render(photos(), "html", {
+      pageId: "page-ficha-galeria",
+      entryId: "entry-2",
+    }).html;
+    const tag = second.match(/<img [^>]*gallery-square[^>]*>/)?.[0] ?? "";
+    expect(tag).toMatch(/style="grid-column:[^"]*;object-position:30% 70%"/);
+    // An entry that chose no point carries only its grid area.
+    const first = render(photos(), "html", {
+      pageId: "page-ficha-galeria",
+      entryId: "entry-1",
+    }).html;
+    expect(first.match(/<img [^>]*rosario[^>]*>/)?.[0]).not.toContain("object-position");
+  });
+
+  /**
+   * **A ficha with no photograph never shows the template's in its card** (David's decision of 13 December
+   * 2026): «Galería» requires its photograph, so the card shows the hole the catalog gives — whose alt says
+   * what it is — and no other entry's photograph either.
+   */
+  it("shows the hole in the card of a ficha with no photograph, where the gallery requires one", () => {
+    const { html } = render(photos(), "html");
+    const cards = [...html.matchAll(/<li class="rb-item">([\s\S]*?)<\/li>/g)].map(
+      (match) => match[1] ?? "",
+    );
+    const fourth = cards.filter((card) => card.includes("La cocina"));
+    expect(fourth).toHaveLength(2);
+    for (const card of fourth) {
+      expect(card).toMatch(/<img [^>]*alt="Marcador de foto: aquí irá tu foto"[^>]*src="data:/);
+      expect(card).not.toMatch(/rosario|gallery-square/);
+    }
+  });
+
+  /**
+   * **The page of a ficha** (David's decision of 13 December 2026, ADR 0093): with a photograph of its
+   * own, its own; with the hole, the hole; with none, the cover its owner put on the page — and putting a
+   * photograph on one ficha changes no other ficha's page.
+   */
+  it("gives each ficha's page its own photograph, the hole, or the owner's cover when it has none", () => {
+    const page = (doc: ReturnType<typeof photos>, entryId: string) =>
+      render(doc, "html", { pageId: "page-ficha-galeria", entryId }).html;
+    const doc = photos();
+    expect(srcs(page(doc, "entry-1"))).toContain("assets/rosario.svg");
+    expect(srcs(page(doc, "entry-3"))).toContain("MARKER");
+    const none = page(doc, "entry-4");
+    expect(srcs(none)).toContain("assets/clinica.svg");
+    expect(srcs(none)).not.toContain("MARKER");
+    expect(none).toContain('alt="La puerta de la taberna"');
+  });
+
+  it("changes no other ficha's page when one ficha gets a photograph", () => {
+    const page = (doc: ReturnType<typeof photos>, entryId: string) =>
+      render(doc, "html", { pageId: "page-ficha-galeria", entryId }).html;
+    const before = photos();
+    const after = parseDocument({
+      ...before,
+      collections: before.collections.map((collection) => ({
+        ...collection,
+        entries: collection.entries.map((entry) =>
+          entry.id !== "entry-4"
+            ? entry
+            : {
+                ...entry,
+                fields: {
+                  ...entry.fields,
+                  photo: { kind: "image", src: "assets/physio.svg", alt: "Los fogones" },
+                },
+              },
+        ),
+      })),
+    });
+    for (const entryId of ["entry-1", "entry-2", "entry-3"]) {
+      expect(page(after, entryId), entryId).toBe(page(before, entryId));
+    }
+    expect(srcs(page(after, "entry-4"))).toContain("assets/physio.svg");
+    expect(srcs(page(after, "entry-4"))).not.toContain("assets/clinica.svg");
+  });
+
+  /** **And a list of words alone draws its fichas' pages as it always did**: the cover its owner put
+   * there, on every ficha — `una-pagina-por-ficha`, whose golden is the first page and this the rest. */
+  it("draws una-pagina-por-ficha's fichas with the cover its owner put there, as before", () => {
+    const words = parseDocument(
+      JSON.parse(readFileSync(join(DOCUMENTS_DIR, "una-pagina-por-ficha.json"), "utf8")),
+    );
+    const page = words.pages.find((candidate) => candidate.binding);
+    if (!page) throw new Error("una-pagina-por-ficha has no page per entry");
+    const collection = words.collections.find(
+      (candidate) => candidate.id === page.binding?.collectionId,
+    );
+    expect(collection?.entries.length).toBeGreaterThan(1);
+    for (const entry of collection?.entries ?? []) {
+      const html = render(words, "html", { pageId: page.id, entryId: entry.id }).html;
+      expect(srcs(html), entry.id).toContain("assets/barbershop.svg");
+    }
   });
 
   it("gives each entry's page its own photograph", () => {

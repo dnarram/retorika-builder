@@ -1,4 +1,5 @@
 export { blankItem, blankSection, canBeBlank, isPlaceholderText } from "./blank.ts";
+export { cardHole } from "./cardHole.ts";
 export type { ContactVariant } from "./contact.ts";
 export { CONTACT_ID, CONTACT_SLOTS, CONTACT_VARIANTS, contactPreset } from "./contact.ts";
 export type { CoverVariant } from "./cover.ts";
