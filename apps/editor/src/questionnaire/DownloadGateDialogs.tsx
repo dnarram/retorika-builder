@@ -14,7 +14,7 @@ import type { SentPart } from "../editor/downloadWeight.ts";
 import { HEAVY_FONT_BYTES } from "../editor/fontBytes.ts";
 import { foldReviewText, type LoudFold, PHONE_BUTTON_MAX } from "../editor/headerState.ts";
 import { Sign } from "../editor/icons.tsx";
-import type { OverflowFinding } from "../editor/overflowCheck.ts";
+import { LOOK_WIDTH, type OverflowFinding } from "../editor/overflowCheck.ts";
 import {
   overflowBody,
   overflowFoot,
@@ -776,10 +776,17 @@ export function OverflowDialog({
   fold,
   onDownloadAnyway,
   onCancel,
+  onLook,
 }: {
   findings: readonly OverflowFinding[];
   longButton?: string | undefined;
   fold?: LoudFold | undefined;
+  /**
+   * «Verlo a 768 px» (sprint 44 día 4): present only where the editor has the room to show the page
+   * at 768 above the floor. Absent, the tablet's group says why instead — never a button that would
+   * show nothing.
+   */
+  onLook?: () => void;
   onDownloadAnyway: () => void;
   onCancel: () => void;
 }) {
@@ -809,7 +816,7 @@ export function OverflowDialog({
         : overflowBody(findings);
   const foot =
     findings.length > 0
-      ? overflowFoot(widths)
+      ? overflowFoot(widths, onLook !== undefined)
       : fold !== undefined
         ? es["editor.download.fold.foot"]
         : es["editor.download.longButton.foot"];
@@ -853,6 +860,19 @@ export function OverflowDialog({
               <h3 className="m-0 text-[12px] font-semibold text-ui-ink">
                 {overflowGroupHeading(width)}
               </h3>
+              {width !== LOOK_WIDTH ? null : onLook !== undefined ? (
+                <button
+                  type="button"
+                  onClick={onLook}
+                  className="h-8 cursor-pointer self-start rounded-ui-sm border border-ui-border bg-white px-3 text-[13px] font-semibold text-ui-brand-deep"
+                >
+                  {es["editor.download.overflow.look"].replace("{px}", String(LOOK_WIDTH))}
+                </button>
+              ) : (
+                <p className="m-0 text-[12px] leading-snug text-ui-muted">
+                  {es["editor.download.overflow.lookNoRoom"]}
+                </p>
+              )}
               {findings
                 .filter((finding) => finding.width === width)
                 .map((finding) => (

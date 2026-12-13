@@ -62,9 +62,14 @@ describe("the overflow warning's words", () => {
       for (const width of SWEEP_WIDTHS) {
         expect(title.includes(DEVICE[width]), `${title} / ${width}`).toBe(widths.includes(width));
       }
-      const foot = overflowFoot(widthsOf(findings));
-      expect(foot.includes("«Ver en móvil»")).toBe(widths.includes(320));
-      expect(foot.includes("«Ver en ordenador»")).toBe(widths.includes(1280));
+      for (const canLook of [true, false]) {
+        const foot = overflowFoot(widthsOf(findings), canLook);
+        expect(foot.includes("«Ver en móvil»")).toBe(widths.includes(320));
+        expect(foot.includes("«Ver en ordenador»")).toBe(widths.includes(1280));
+        // The button is named only where the warning offers it (sprint 44 día 4).
+        expect(foot.includes("«Verlo a 768 px»")).toBe(canLook && widths.includes(768));
+        expect(foot.endsWith("También puedes descargarla igual.")).toBe(true);
+      }
     });
   }
 

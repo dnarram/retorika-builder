@@ -80,6 +80,50 @@ export function desktopLayoutWidth(available: number): number {
 }
 
 /**
+ * **The width «Verlo a 768 px» lays the canvas out at** (sprint 44 día 4): the tablet's of the three a
+ * download is measured at. **A width to look at, not a device** (decision *k* of the sprint 44 plan,
+ * and the amendment to ADR 0030): the toggle still says «Ver en ordenador», nothing is patched for it,
+ * and no comparison of `device` learns a third value — the look is a state of its own beside it.
+ */
+export const LOOK_WIDTH: SweepWidth = SWEEP_WIDTHS[1];
+
+/**
+ * The least room the canvas needs to show the page at `LOOK_WIDTH`: the width at the legibility
+ * floor, 768 × 0.6 = 460.8, so 461. Under it the canvas would have to draw the page smaller than
+ * David's floor allows, so the warning does not offer the look and says why instead, and a look
+ * already on ends by itself.
+ */
+export const LOOK_MIN_ROOM = Math.ceil(LOOK_WIDTH * CANVAS_ZOOM_FLOOR);
+
+/** Whether the canvas has room to show the page at `LOOK_WIDTH` without going under the floor. */
+export function lookFits(room: number): boolean {
+  return room >= LOOK_MIN_ROOM;
+}
+
+/**
+ * **The width the canvas lays the page out at** (sprint 44 día 4), from the device, the room and the
+ * look. The table `test/canvasLayoutWidth.test.ts` holds:
+ *
+ * | Device | Look | Room | Width |
+ * |---|---|---|---|
+ * | mobile | any | any | 320 |
+ * | desktop | none | any | `desktopLayoutWidth(room)`: 1280, narrower under the floor |
+ * | desktop | 768 | 768 or more | 768, at its size |
+ * | desktop | 768 | 461 to 767 | 768, scaled to fit, as the canvas already does |
+ * | desktop | 768 | under 461 | `desktopLayoutWidth(room)`: the look does not apply, and the editor ends it |
+ * | desktop | 768 | not measured yet | 768 |
+ */
+export function canvasLayoutWidth(
+  device: "desktop" | "mobile",
+  room: number,
+  look: SweepWidth | null,
+): number {
+  if (device === "mobile") return NARROWEST_WIDTH;
+  if (look !== null && (room === 0 || lookFits(room))) return look;
+  return desktopLayoutWidth(room);
+}
+
+/**
  * Half a pixel, and never more — the same tolerance the browser harness uses.
  *
  * Sub-pixel rounding puts a box a few hundredths past its parent on perfectly ordinary layouts,

@@ -1,5 +1,6 @@
 "use client";
 
+import type { SweepWidth } from "@retorika/renderer";
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import es from "../locales/es.json" with { type: "json" };
 import { accountSentence } from "./accountSentence.ts";
@@ -9,7 +10,7 @@ import type { HelpLineSays } from "./helpLine.ts";
 import { Icon, Sign } from "./icons.tsx";
 import { leave } from "./leaving.ts";
 import { wireMagnet } from "./magnet.ts";
-import { DESKTOP_LAYOUT_WIDTH, desktopLayoutWidth, NARROWEST_WIDTH } from "./overflowCheck.ts";
+import { canvasLayoutWidth, DESKTOP_LAYOUT_WIDTH, lookFits } from "./overflowCheck.ts";
 import { overscrollFor } from "./overscroll.ts";
 import {
   DOT_RADIUS,
@@ -1284,6 +1285,9 @@ export function EditorShell({
   onDownload,
   device,
   onDeviceChange,
+  lookAt = null,
+  onLookEnd,
+  onRowWidthChange,
   canUndo,
   canRedo,
   onUndo,
@@ -1400,6 +1404,20 @@ export function EditorShell({
   arriving?: boolean;
   device: "desktop" | "mobile";
   onDeviceChange: (device: "desktop" | "mobile") => void;
+  /**
+   * **«Verlo a 768 px»** (sprint 44 día 4): the width the overflow warning asked to look at, or `null`.
+   * A state beside `device`, never a third value of it (`canvasLayoutWidth`), so every comparison of
+   * `device` reads exactly as before. The card says it on a line of its own with «Volver».
+   */
+  lookAt?: SweepWidth | null;
+  /** The look ends: «Volver», either device button, or a room the floor cannot show it in. */
+  onLookEnd?: () => void;
+  /**
+   * The width of the canvas-and-panel row, each time it changes (sprint 44 día 4): the room the canvas
+   * would have with no panel beside it — on a phone the panel is a sheet over the canvas and the row is
+   * the canvas's. The overflow warning offers «Verlo a 768 px» only where that room shows it.
+   */
+  onRowWidthChange?: (width: number) => void;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -1571,6 +1589,9 @@ export function EditorShell({
   const [changingDevice, setChangingDevice] = useState(false);
 
   const changeDevice = (next: "desktop" | "mobile") => {
+    // Either device button ends a look (sprint 44 día 4): «Ver en ordenador» is the page at 1280
+    // again, and «Ver en móvil» the phone's.
+    if (lookAt !== null) onLookEnd?.();
     if (next === device) return;
     setChangingDevice(true);
     requestAnimationFrame(() => onDeviceChange(next));
@@ -1760,15 +1781,36 @@ export function EditorShell({
 
   // Before the first measurement `available` is 0, and the fallback is "no zoom": a card at the
   // narrowest desktop width for one frame is a far better first paint than one scaled by a guess.
-  const layoutWidth = device === "mobile" ? NARROWEST_WIDTH : desktopLayoutWidth(available);
+  // With «Verlo a 768 px» on, 768 wherever the floor can show it (sprint 44 día 4, `canvasLayoutWidth`).
+  const layoutWidth = canvasLayoutWidth(device, available, lookAt);
   const zoom = available > 0 && layoutWidth > available ? available / layoutWidth : 1;
   // The one state in which the desktop canvas is not the 1280 page (ADR 0061): under the
   // legibility floor it is laid out narrower, and the card says at what width. Not before the
   // first measurement, which would announce the fallback as a fact.
   const viewWidth =
-    device === "desktop" && available > 0 && layoutWidth < DESKTOP_LAYOUT_WIDTH
+    device === "desktop" && lookAt === null && available > 0 && layoutWidth < DESKTOP_LAYOUT_WIDTH
       ? Math.round(layoutWidth)
       : null;
+  // **The look ends by itself in a room the floor cannot show it in** (sprint 44 día 4): a window
+  // narrowed under 461 px, or a panel brought back beside it. Not before the first measurement.
+  const lookEnd = useRef(onLookEnd);
+  lookEnd.current = onLookEnd;
+  useEffect(() => {
+    if (lookAt !== null && available > 0 && !lookFits(available)) lookEnd.current?.();
+  }, [lookAt, available]);
+  const rowWidthChanged = useRef(onRowWidthChange);
+  rowWidthChanged.current = onRowWidthChange;
+  useEffect(() => {
+    const row = panelRow.current;
+    if (!row) return;
+    rowWidthChanged.current?.(row.getBoundingClientRect().width);
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width;
+      if (width !== undefined) rowWidthChanged.current?.(width);
+    });
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
 
   // After the card has its new `transform` and height in the DOM, which is what the canvas
   // measures, and **before the browser lays them out**, so the room the page is given arrives in
@@ -2410,7 +2452,7 @@ export function EditorShell({
           // With the tools hidden the wide gutters go too (ADR 0090 §3): the gutter weighs more than
           // the rail — 96 px a side against 80 — and the point of hiding is the page at its size.
           className={`flex flex-grow gap-6 overflow-hidden pt-6 phone:px-2 ${
-            viewWidth === null ? "phone:pt-3" : ""
+            viewWidth === null && lookAt === null ? "phone:pt-3" : ""
           } ${panel || toolsHidden ? "px-6" : "px-6 tablet:px-24 studio:px-24"}`}
           onKeyDown={closePanelOnEscape}
         >
@@ -2431,6 +2473,22 @@ export function EditorShell({
               is really there; on a phone the line goes first, above the card, because the foot of
               the screen is the rail's and the sheet's. Nothing of the line is ever over the card. */}
           <div className="relative flex min-w-0 flex-grow flex-col">
+            {/* «Verlo a 768 px» says itself where the width notice does, with its way back. */}
+            {lookAt !== null && (
+              <p
+                data-testid="canvas-look"
+                className="absolute bottom-full left-1/2 mb-[2px] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-ui border border-ui-border bg-ui-surface py-px pr-px pl-2 text-[11px] leading-4 font-medium text-ui-muted"
+              >
+                {es["editor.canvas.look"].replace("{px}", String(lookAt))}
+                <button
+                  type="button"
+                  onClick={() => onLookEnd?.()}
+                  className="cursor-pointer rounded-ui-sm border-0 bg-ui-brand-surface px-2 py-px text-[11px] leading-4 font-semibold text-ui-brand-deep"
+                >
+                  {es["editor.canvas.lookEnd"]}
+                </button>
+              </p>
+            )}
             {viewWidth !== null && (
               <p
                 data-testid="canvas-view-width"
