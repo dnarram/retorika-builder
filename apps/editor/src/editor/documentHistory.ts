@@ -1,4 +1,4 @@
-import { entryPageSection, presetFor, teaserSection } from "@retorika/catalog";
+import { cardHole, entryPageSection, presetFor, teaserSection } from "@retorika/catalog";
 import catalogEs from "@retorika/catalog/locales/es" with { type: "json" };
 import type {
   Background,
@@ -1616,7 +1616,9 @@ function bindList(
 }
 
 function unbindList(history: History, sectionId: string, slot: string): History {
-  const document = unbindListInDoc(history.present.document, sectionId, slot);
+  // A card whose entry has no photograph gets what the catalog says a card without one shows — the
+  // hole where it is required, nothing where it is optional — never the template's (ADR 0093).
+  const document = unbindListInDoc(history.present.document, sectionId, slot, cardHole);
   if (document === history.present.document) return history;
   return step(history, document, { type: "unbindList", sectionId });
 }

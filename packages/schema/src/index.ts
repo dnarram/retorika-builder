@@ -6,6 +6,7 @@ export {
   backgroundSchema,
 } from "./background.ts";
 export type {
+  CardHole,
   CardinalityBlock,
   CollectionUse,
   EntryPageSectionFactory,

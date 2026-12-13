@@ -520,9 +520,9 @@ describe("turning the cards that are there into a list", () => {
     ]);
   });
 
-  it("refuses a card with no photograph where another card has one, and names it", () => {
-    // Since 1.28.0 a photograph is a field (ADR 0093), and the entry with none has no empty value to
-    // fall back on, as an empty text does: that is día 9's decision, not this verb's.
+  it("gives a card with no photograph an entry with none, where another card has one", () => {
+    // David's decision of 13 December 2026 (ADR 0093): «una ficha sin foto» is an entry without the
+    // field — not an empty photograph, and never the template's.
     const withPhoto = written(2);
     const list = withPhoto.content[0];
     if (!list?.items) throw new Error("no items");
@@ -533,9 +533,20 @@ describe("turning the cards that are there into a list", () => {
       slot: "photo",
       value: { kind: "image", src: "assets/x.svg", alt: "Una foto" },
     } as never);
-    expect(() =>
-      collectionFromList(docWith([withPhoto]), "sec-services", "services", "Fotos"),
-    ).toThrow(/card 1 in "services" has no "photo" where another card has one/);
+    const doc = collectionFromList(docWith([withPhoto]), "sec-services", "services", "Fotos");
+    const [first, second] = doc.collections[0]?.entries ?? [];
+    expect(first?.fields).not.toHaveProperty("photo");
+    expect(second?.fields["photo"]).toEqual({
+      kind: "image",
+      src: "assets/x.svg",
+      alt: "Una foto",
+    });
+    // The template adopts the photograph's leaf from the card that had one, bound and valueless.
+    const converted = doc.pages[0]?.sections[0]?.content[0];
+    const leaf = converted?.items?.[0]?.elements.find((element) => element.slot === "photo");
+    expect(leaf?.binding).toEqual({ collectionId: doc.collections[0]?.id, field: "photo" });
+    expect(leaf?.value).toBeUndefined();
+    expect(checkInvariants(doc)).toEqual([]);
   });
 
   it("refuses a list that is already bound, and one with nothing in it", () => {
@@ -1088,6 +1099,9 @@ describe("an entry keeps a photograph", () => {
     const list = doc.pages[0]?.sections[0]?.content.find((element) => element.slot === "photos");
     const photoLeaf = list?.items?.[0]?.elements.find((element) => element.slot === "photo");
     expect(photoLeaf?.binding).toEqual({ collectionId: doc.collections[0]?.id, field: "photo" });
+    // **And keeps no photograph of its own** (David's decision of 13 December 2026): never drawn, so
+    // never counted, uploaded or carried — card 1's photograph is entry 1's now.
+    expect(photoLeaf?.value).toBeUndefined();
     expect(checkInvariants(doc)).toEqual([]);
   });
 
@@ -1119,7 +1133,10 @@ describe("an entry keeps a photograph", () => {
     expect(checkInvariants(bound)).toEqual([]);
   });
 
-  it("leaves a gallery's photograph its own against a list of words alone, as before", () => {
+  it("binds a list of words alone to a gallery: the cards' photograph reads the field and keeps none of its own", () => {
+    // David's decision of 13 December 2026 (ADR 0093): a ficha with no photograph never shows the
+    // template's. Until then the leaf stayed the template's own and every card drew it; now it reads
+    // the field, which these entries do not carry, and each card shows the hole the catalog gives.
     const words = [
       {
         id: "col-pies",
@@ -1135,7 +1152,8 @@ describe("an entry keeps a photograph", () => {
     );
     const list = doc.pages[0]?.sections[0]?.content.find((element) => element.slot === "photos");
     const leaf = list?.items?.[0]?.elements.find((element) => element.slot === "photo");
-    expect(leaf?.binding).toBeUndefined();
+    expect(leaf?.binding).toEqual({ collectionId: "col-pies", field: "photo" });
+    expect(leaf?.value).toBeUndefined();
     expect(checkInvariants(doc)).toEqual([]);
   });
 
@@ -1154,7 +1172,7 @@ describe("an entry keeps a photograph", () => {
         "photos",
         "col-raro",
       ),
-    ).toThrow(/"caption" is not the kind/);
+    ).toThrow(/"caption" is not the kind this section's cards draw there/);
   });
 
   it("refuses a document whose leaf and field disagree on their kind, in both directions", () => {
@@ -1213,5 +1231,110 @@ describe("an entry keeps a photograph", () => {
         throw new Error("never asked");
       }),
     ).toThrow(/entries of .* do not carry it/);
+  });
+
+  /** What a card without its entry's photograph shows on the way out: the catalog's answer. */
+  const someHole = { kind: "image" as const, src: "data:hole", alt: "Hueco", sample: "marcador" };
+
+  it("gives a card whose entry has no photograph the hole on the way out where the card requires one", () => {
+    const doc = converted();
+    const collectionId = doc.collections[0]?.id ?? "";
+    const without = parseDocument({
+      ...doc,
+      collections: doc.collections.map((collection) => ({
+        ...collection,
+        entries: collection.entries.map((entry, index) =>
+          index === 0 ? { ...entry, fields: { caption: entry.fields["caption"] } } : entry,
+        ),
+      })),
+    });
+    expect(() => unbindList(without, "sec-gallery", "photos")).toThrow(
+      /has no photograph for "photo".*pass the catalog's cardHole/,
+    );
+    const required = unbindList(without, "sec-gallery", "photos", (catalogId, slot) =>
+      catalogId === "gallery" && slot === "photo" ? someHole : undefined,
+    );
+    const cards = required.pages[0]?.sections[0]?.content.find(
+      (element) => element.slot === "photos",
+    )?.items;
+    const first = cards?.[0]?.elements.find((element) => element.slot === "photo");
+    expect(first?.value).toEqual(someHole);
+    expect(first?.hidden).toBe(false);
+    // Nothing where the card does not require one: hidden, rule 3, and no value of the template's.
+    const optional = unbindList(without, "sec-gallery", "photos", () => undefined);
+    const bare = optional.pages[0]?.sections[0]?.content
+      .find((element) => element.slot === "photos")
+      ?.items?.[0]?.elements.find((element) => element.slot === "photo");
+    expect(bare?.hidden).toBe(true);
+    expect(bare?.value).toBeUndefined();
+    expect(collectionId).not.toBe("");
+  });
+
+  it("refuses a card's bound photograph that keeps one of its own (rule 1)", () => {
+    const doc = converted();
+    const keeps = {
+      ...doc,
+      pages: doc.pages.map((page) => ({
+        ...page,
+        sections: page.sections.map((section) => ({
+          ...section,
+          content: section.content.map((element) =>
+            element.slot !== "photos"
+              ? element
+              : {
+                  ...element,
+                  items: element.items?.map((item) => ({
+                    ...item,
+                    elements: item.elements.map((leaf) =>
+                      leaf.slot === "photo" ? { ...leaf, value: PHOTOS[0] } : leaf,
+                    ),
+                  })),
+                },
+          ),
+        })),
+      })),
+    } as RetorikaDocument;
+    expect(checkInvariants(keeps)).toEqual([
+      expect.objectContaining({ rule: 1, message: expect.stringMatching(/keeps one of its own/) }),
+    ]);
+  });
+
+  it("lets an entry carry no photograph, and still refuses one with no words", () => {
+    const doc = converted();
+    const noPhoto = {
+      ...doc,
+      collections: doc.collections.map((collection) => ({
+        ...collection,
+        entries: collection.entries.map((entry) => ({
+          ...entry,
+          fields: { caption: entry.fields["caption"] },
+        })),
+      })),
+    } as RetorikaDocument;
+    expect(checkInvariants(noPhoto)).toEqual([]);
+    const noWords = {
+      ...doc,
+      collections: doc.collections.map((collection) => ({
+        ...collection,
+        entries: collection.entries.map((entry) => ({
+          ...entry,
+          fields: { photo: entry.fields["photo"] },
+        })),
+      })),
+    } as RetorikaDocument;
+    expect(checkInvariants(noWords).map((violation) => violation.message)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/reads "caption".*do not carry/)]),
+    );
+  });
+
+  it("adds an entry with no photograph: only words are required of a new ficha", () => {
+    const doc = converted();
+    const collectionId = doc.collections[0]?.id ?? "";
+    const added = addEntry(doc, collectionId, { caption: { text: "La bodega" } });
+    const last = added.collections[0]?.entries.at(-1);
+    expect(last?.fields).toEqual({ caption: { text: "La bodega" } });
+    expect(checkInvariants(added)).toEqual([]);
+    const onlyPhoto = { photo: { kind: "image" as const, src: "assets/x.svg", alt: "Una foto" } };
+    expect(() => addEntry(doc, collectionId, onlyPhoto)).toThrow(/has no "caption"/);
   });
 });

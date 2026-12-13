@@ -1,4 +1,6 @@
-import { blankItem, blankSection } from "@retorika/catalog";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { blankItem, blankSection, cardHole } from "@retorika/catalog";
 import { EMPTY_ANSWERS, generateVariants } from "@retorika/generator";
 import { recordById } from "@retorika/photobank";
 import {
@@ -2586,5 +2588,49 @@ describe("the header's verbs (sprint 30 día 4)", () => {
       action: { kind: "section", sectionId: target.sectionId },
     });
     expect(wasSectionEverEdited(state[0] as History, target.sectionId)).toBe(false);
+  });
+});
+
+/**
+ * **«Deshacer la lista» with a ficha that has no photograph** (ADR 0093, David's decision of 13 December
+ * 2026): the history hands `unbindList` the catalog's `cardHole`, so the card of a ficha with none gets the
+ * hole a «Galería» requires — never the template's, which a bound card no longer keeps.
+ */
+describe("unbinding a list whose fichas carry photographs", () => {
+  it("gives the card of a ficha with no photograph the catalog's hole", () => {
+    const doc = parseDocument(
+      JSON.parse(
+        readFileSync(
+          join(
+            import.meta.dirname,
+            "..",
+            "..",
+            "..",
+            "fixtures",
+            "documents",
+            "lista-con-fotos.json",
+          ),
+          "utf8",
+        ),
+      ),
+    );
+    const after = run(initHistories([doc]), {
+      type: "unbindList",
+      variant: 0,
+      sectionId: "sec-galeria",
+      slot: "photos",
+    });
+    const cards = after[0]?.present.document.pages[0]?.sections
+      .find((section) => section.id === "sec-galeria")
+      ?.content.find((element) => element.slot === "photos")?.items;
+    const photos = cards?.map(
+      (card) => card.elements.find((element) => element.slot === "photo")?.value,
+    );
+    expect(photos?.[0]).toMatchObject({ src: "assets/rosario.svg" });
+    expect(photos?.[1]).toMatchObject({
+      src: "assets/gallery-square.svg",
+      sample: "restaurante-bar.03",
+    });
+    expect(photos?.[3]).toEqual(cardHole("gallery", "photo"));
   });
 });

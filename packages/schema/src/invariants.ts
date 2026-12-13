@@ -288,36 +288,68 @@ export function checkInvariants(doc: RetorikaDocument, lookup?: PresetLookup): V
         }
 
         if (binding.field === undefined) continue;
-        const without = collection.entries.filter(
-          (entry) => entry.fields[binding.field as string] === undefined,
-        );
+        const field = binding.field;
+        const wantsPhoto = element.role === "image";
+        // **A photograph may be absent from an entry** (ADR 0093, David's decision of 13 December
+        // 2026): «una ficha sin foto», whose card shows the hole where the photograph is required and
+        // nothing where it is optional, and whose page per entry shows the cover its owner put there.
+        // Words may not: a card drawing words the entry does not have is a hole in a sentence.
+        const without = wantsPhoto
+          ? []
+          : collection.entries.filter((entry) => entry.fields[field] === undefined);
         if (without.length > 0) {
           violations.push({
             rule: 5,
             path: `${at}.content#${element.id}`,
             message:
-              `binding reads "${binding.field}" of "${binding.collectionId}", ` +
+              `binding reads "${field}" of "${binding.collectionId}", ` +
               `which ${without.length} of its ${collection.entries.length} entries do not carry`,
           });
           continue;
         }
         /**
          * **A leaf and its field are the same kind** (ADR 0093 §2): a photograph reads a photograph,
-         * words read words. The other way round has nothing to draw — `boundValue` would throw at the
-         * download, the failure the check above exists to move to where the document is written.
+         * words read words — wherever the entry carries the field. The other way round has nothing to
+         * draw: `boundValue` would throw at the download, the failure the check above exists to move to
+         * where the document is written.
          */
-        const wantsPhoto = element.value?.kind === "image";
         const mismatched = collection.entries.filter(
-          (entry) => isEntryPhoto(entry.fields[binding.field as string]) !== wantsPhoto,
+          (entry) =>
+            entry.fields[field] !== undefined && isEntryPhoto(entry.fields[field]) !== wantsPhoto,
         );
         if (mismatched.length > 0) {
           violations.push({
             rule: 5,
             path: `${at}.content#${element.id}`,
             message:
-              `${wantsPhoto ? "a photograph" : "a text"} reads "${binding.field}" of ` +
+              `${wantsPhoto ? "a photograph" : "a text"} reads "${field}" of ` +
               `"${binding.collectionId}", which ${mismatched.length} of its ${collection.entries.length} ` +
               `entries carry as ${wantsPhoto ? "words" : "a photograph"}`,
+          });
+        }
+        /**
+         * **A card's bound photograph keeps no photograph of its own** (David's decision of 13 December
+         * 2026, ADR 0093). Rule 1, because it is content the card never draws: each card draws its
+         * entry's, or the hole, or nothing — never the template's — and what is never drawn is not
+         * counted, not uploaded and not carried in the ZIP. A page per entry's cover is not a card: its
+         * own photograph is the one an entry with none shows, and it stays.
+         */
+        const inCard = elements.some(
+          (candidate) =>
+            candidate.role === "list" &&
+            candidate.binding?.collectionId === binding.collectionId &&
+            candidate.binding.field === undefined &&
+            (candidate.items ?? []).some((item) =>
+              flattenElements(item.elements).some((leaf) => leaf.id === element.id),
+            ),
+        );
+        if (wantsPhoto && inCard && element.value !== undefined) {
+          violations.push({
+            rule: 1,
+            path: `${at}.content#${element.id}`,
+            message:
+              `a card's photograph reads "${field}" of "${binding.collectionId}" and keeps one of its ` +
+              "own, which no card ever draws",
           });
         }
       }

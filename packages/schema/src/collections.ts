@@ -101,17 +101,35 @@ function slugsTaken(doc: RetorikaDocument): Set<string> {
   return taken;
 }
 
-/** Every field name any binding anywhere reads from this collection — the set an entry has to carry
- * in full, because a card drawing a field the entry does not have is a hole on the page. */
+/** Every field of words any binding anywhere reads from this collection — the set an entry has to
+ * carry in full, because a card drawing words the entry does not have is a hole on the page. **A
+ * photograph is not in it** (ADR 0093): an entry may have none, and its card shows the hole or nothing,
+ * never the template's. */
 function fieldsRead(doc: RetorikaDocument, collectionId: string): string[] {
+  const photos = photoFieldsRead(doc, collectionId);
   const fields = new Set<string>();
   for (const use of usesOfCollection(doc, collectionId)) {
-    for (const field of use.fields) fields.add(field);
+    for (const field of use.fields) if (!photos.has(field)) fields.add(field);
   }
   // The page per entry reads its title field even where no leaf does: it names the file.
   const page = entryPageOf(doc, collectionId);
   if (page?.binding) fields.add(page.binding.titleField);
   return [...fields].sort();
+}
+
+/** The fields of this collection a photograph reads, anywhere: a card's, or a page per entry's cover. */
+function photoFieldsRead(doc: RetorikaDocument, collectionId: string): Set<string> {
+  const fields = new Set<string>();
+  for (const page of doc.pages) {
+    for (const section of page.sections) {
+      for (const element of flattenElements(section.content)) {
+        const binding = element.binding;
+        if (binding?.collectionId !== collectionId || binding.field === undefined) continue;
+        if (element.role === "image") fields.add(binding.field);
+      }
+    }
+  }
+  return fields;
 }
 
 function findCollection(doc: RetorikaDocument, collectionId: string, verb: string): Collection {
@@ -455,10 +473,14 @@ export function addEntryPage(
   const carried = [
     ...new Set(collection.entries.flatMap((entry) => Object.keys(entry.fields))),
   ].sort();
-  // A field is a photograph when every entry carries it as one (`checkInvariants` holds the kinds
-  // together wherever a leaf reads them), and words otherwise.
-  const photoFields = carried.filter((name) =>
-    collection.entries.every((entry) => isEntryPhoto(entry.fields[name])),
+  // A field is a photograph when some entry holds one there and none holds words: an entry may have
+  // no photograph (ADR 0093), and `checkInvariants` holds the kinds together wherever a leaf reads them.
+  const photoFields = carried.filter(
+    (name) =>
+      collection.entries.some((entry) => isEntryPhoto(entry.fields[name])) &&
+      collection.entries.every(
+        (entry) => entry.fields[name] === undefined || isEntryPhoto(entry.fields[name]),
+      ),
   );
   const section = makeSection({
     sectionId: mintSectionId(doc, "sec-ficha"),
@@ -639,10 +661,33 @@ function textLeaves(item: { elements: readonly ContentElement[] }): ContentEleme
   );
 }
 
-/** The photographs of one item: the ones a photograph field can hold (ADR 0093). */
+/** The photographs of one item: the ones a photograph field can hold (ADR 0093). By their role, and
+ * not by their value: a card's bound photograph keeps no value of its own (`bindLeaf`). */
 function photoLeaves(item: { elements: readonly ContentElement[] }): ContentElement[] {
-  return item.elements.filter((element) => element.value?.kind === "image");
+  return item.elements.filter((element) => element.role === "image");
 }
+
+/**
+ * A card's leaf bound to the field named after its slot. **A photograph keeps no photograph of its
+ * own** (David's decision of 13 December 2026, ADR 0093): a card draws its entry's, or — when the entry
+ * has none — the hole where the card requires one and nothing where it is optional, never the
+ * template's. What is never drawn is not counted, not uploaded and not carried in the ZIP, so the value
+ * goes; `checkInvariants` refuses a card's bound photograph that keeps one.
+ */
+function bindLeaf(element: ContentElement, collectionId: string): ContentElement {
+  const bound = { ...element, binding: { collectionId, field: element.slot } };
+  if (element.role !== "image") return bound;
+  const { value: _own, ...withoutValue } = bound;
+  return withoutValue;
+}
+
+/**
+ * **What a card shows in a photograph's place when its entry has none**: the catalog's hole where the
+ * card requires a photograph, `undefined` — nothing — where it is optional (ADR 0093, David's decision
+ * of 13 December 2026). From the caller, because both the hole and which slots a card requires are the
+ * catalog's, and the arrow runs catalog → schema: `cardHole` in `@retorika/catalog` is the one to pass.
+ */
+export type CardHole = (catalogId: string, slot: string) => ImageValue | undefined;
 
 /** Whatever a leaf is showing, as an entry field: the words and the emphasis over them — or, for a
  * photograph, the photograph whole, `sample` and `focus` with it (ADR 0093 §3). */
@@ -712,10 +757,12 @@ function withList(
  * «de ejemplo», the grey marker is still a hole. Until then this verb refused any card with a
  * photograph, because the template's one photograph would have been drawn under every entry.
  *
- * **It refuses, naming it, a card with no photograph where another card has one.** «Galería» and
- * «Equipo» require theirs, so it cannot happen there; it can the day a card's photograph is optional
- * (sprint 44 día 9), and what an entry with no photograph holds is that day's decision, not this verb's.
- * And it refuses a card carrying anything else a field cannot hold — a map, an embed — as before.
+ * **A card with no photograph gives its entry none** — the field is absent — and the card goes on
+ * showing what a card without one shows: the hole where the photograph is required, nothing where it is
+ * optional, **never the template's** (David's decision of 13 December 2026). «Galería» and «Equipo»
+ * require theirs, so it happens the day a card's photograph is optional (sprint 44 día 9). The template
+ * keeps no photograph of its own (`bindLeaf`). It still refuses a card carrying anything else a field
+ * cannot hold — a map, an embed — as before.
  */
 export function collectionFromList(
   doc: RetorikaDocument,
@@ -782,18 +829,6 @@ export function collectionFromList(
   if (fields.every((field) => photoFields.has(field))) {
     throw new Error(`collectionFromList: the cards in "${slot}" have no words to reuse`);
   }
-  // A photograph a card lacks has no empty value to fall back on, as an empty text does (ADR 0093 §3).
-  for (const [index, item] of items.entries()) {
-    const has = new Set(photoLeaves(item).map((leaf) => leaf.slot));
-    const lacking = [...photoFields].filter((field) => !has.has(field));
-    if (lacking.length > 0) {
-      throw new Error(
-        `collectionFromList: card ${index + 1} in "${slot}" has no ${lacking.map((f) => `"${f}"`).join(", ")} ` +
-          "where another card has one, and an entry with no photograph is not decided yet",
-      );
-    }
-  }
-
   const templateSlots = new Set(template.elements.map((element) => element.slot));
   const adopted = fields
     .filter((field) => !templateSlots.has(field))
@@ -807,10 +842,17 @@ export function collectionFromList(
     );
     return {
       id: `entry-${index + 1}`,
-      // Every field the template reads, for every entry — which is the invariant rule 5 now
+      // Every field of words the template reads, for every entry — which is the invariant rule 5
       // enforces. A card that happened to be missing its optional description contributes an empty
-      // one rather than no key at all, so no entry is short of a field some leaf draws.
-      fields: Object.fromEntries(fields.map((field) => [field, bySlot.get(field) ?? { text: "" }])),
+      // one rather than no key at all, so no entry is short of a field some leaf draws. **A photograph
+      // a card lacks is absent** (ADR 0093): «una ficha sin foto», which is not an empty photograph.
+      fields: Object.fromEntries(
+        fields.flatMap((field) => {
+          const value = bySlot.get(field);
+          if (value !== undefined) return [[field, value]];
+          return photoFields.has(field) ? [] : [[field, { text: "" }]];
+        }),
+      ),
     };
   });
 
@@ -834,9 +876,7 @@ export function collectionFromList(
             {
               ...template,
               elements: [...template.elements, ...adopted].map((element) =>
-                fields.includes(element.slot)
-                  ? { ...element, binding: { collectionId, field: element.slot } }
-                  : element,
+                fields.includes(element.slot) ? bindLeaf(element, collectionId) : element,
               ),
             },
           ],
@@ -886,17 +926,22 @@ export function bindList(
         `which this section's cards read`,
     );
   }
-  // Words read from a photograph, or a photograph from words: the kinds have to agree (ADR 0093 §2).
+  /**
+   * **The kinds agree where an entry carries the field** (ADR 0093 §2): words for a card's words, a
+   * photograph for its photograph. **An entry with no photograph is allowed** — a list of words alone
+   * shown in a «Galería» is one — and its card shows the hole where the photograph is required and
+   * nothing where it is optional, **never the template's** (David's decision of 13 December 2026).
+   */
   const wrongKind = [
     ...fields.filter((field) =>
       collection.entries.some((entry) => isEntryPhoto(entry.fields[field])),
     ),
     ...photoLeaves(template)
       .map((leaf) => leaf.slot)
-      .filter(
-        (field) =>
-          carried.has(field) &&
-          collection.entries.some((entry) => !isEntryPhoto(entry.fields[field])),
+      .filter((field) =>
+        collection.entries.some(
+          (entry) => entry.fields[field] !== undefined && !isEntryPhoto(entry.fields[field]),
+        ),
       ),
   ];
   if (wrongKind.length > 0) {
@@ -923,9 +968,10 @@ export function bindList(
 }
 
 /**
- * The binding written, with the first card kept as the template and the others dropped. Every leaf of
- * words is bound; **a photograph only when the collection carries that field as a photograph** (ADR
- * 0093 §3) — against a collection of words alone it stays the template's own, as it always did.
+ * The binding written, with the first card kept as the template and the others dropped. **Every leaf is
+ * bound, words and photograph**, and the photograph keeps no value of its own (`bindLeaf`): a card draws
+ * its entry's, or the hole or nothing, never the template's (ADR 0093, David's decision of 13 December
+ * 2026).
  */
 function bindFor(
   doc: RetorikaDocument,
@@ -933,20 +979,13 @@ function bindFor(
   slot: string,
   collectionId: string,
 ): RetorikaDocument {
-  const entries = doc.collections.find((candidate) => candidate.id === collectionId)?.entries ?? [];
   return withList(doc, sectionId, (candidate) => {
     if (candidate.slot !== slot) return candidate;
     const template = (candidate.items ?? [])[0];
     if (!template) return candidate;
-    const fields = new Set([
-      ...textLeaves(template).map((leaf) => leaf.slot),
-      ...photoLeaves(template)
-        .map((leaf) => leaf.slot)
-        .filter(
-          (field) =>
-            entries.length > 0 && entries.every((entry) => isEntryPhoto(entry.fields[field])),
-        ),
-    ]);
+    const fields = new Set(
+      [...textLeaves(template), ...photoLeaves(template)].map((leaf) => leaf.slot),
+    );
     return {
       ...candidate,
       binding: { collectionId },
@@ -954,9 +993,7 @@ function bindFor(
         {
           ...template,
           elements: template.elements.map((element) =>
-            fields.has(element.slot)
-              ? { ...element, binding: { collectionId, field: element.slot } }
-              : element,
+            fields.has(element.slot) ? bindLeaf(element, collectionId) : element,
           ),
         },
       ],
@@ -978,11 +1015,18 @@ function bindFor(
  * own ids so that a style or a placement naming them still names something; the rest are suffixed.
  * Each card carries its own copy of the template's `style`, so the cards go on looking identical —
  * before, one rule styled them all because they were one element.
+ *
+ * **Each card gets its entry's photograph back, or what a card without one shows** (ADR 0093, David's
+ * decision of 13 December 2026): `hole` answers for an entry with none — the catalog's hole where the
+ * card requires a photograph, and then the card keeps it; nothing where it is optional, and then the
+ * card's photograph is hidden (rule 3). Never the template's, which a bound card does not keep. Needed
+ * only when some entry has no photograph, and refused by name when that is the case and none was given.
  */
 export function unbindList(
   doc: RetorikaDocument,
   sectionId: string,
   slot: string,
+  hole?: CardHole,
 ): RetorikaDocument {
   const found = findSectionIn(doc, sectionId, "unbindList");
   const list = listIn(found, slot, "unbindList");
@@ -999,9 +1043,23 @@ export function unbindList(
       const resolved = field === undefined ? undefined : entry.fields[field];
       const id = index === 0 ? element.id : `${element.id}-${index + 1}`;
       const { binding: _dropped, ...rest } = element;
-      // A photograph goes back to the card as the entry carried it (ADR 0093 §3).
-      if (isEntryPhoto(resolved) && element.value?.kind === "image") {
-        return { ...rest, id, value: photoOf(resolved) };
+      if (element.role === "image" && field !== undefined) {
+        // The entry's photograph, as the entry carried it (ADR 0093 §3).
+        if (isEntryPhoto(resolved)) return { ...rest, id, value: photoOf(resolved) };
+        if (resolved !== undefined) {
+          throw new Error(
+            `unbindList: "${field}" of entry "${entry.id}" holds words, not a photograph`,
+          );
+        }
+        if (!hole) {
+          throw new Error(
+            `unbindList: entry "${entry.id}" has no photograph for "${field}", and nothing says what ` +
+              "its card shows in its place — pass the catalog's cardHole",
+          );
+        }
+        const shown = hole(found.preset.catalogId, element.slot);
+        const { value: _none, ...valueless } = rest;
+        return shown ? { ...valueless, id, value: shown } : { ...valueless, id, hidden: true };
       }
       if (!resolved || isEntryPhoto(resolved) || !element.value || !("text" in element.value)) {
         return { ...rest, id };

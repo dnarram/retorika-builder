@@ -54,6 +54,41 @@ describe("the count and the list", () => {
     expect(offered).toBe(ENTRY_PHOTOS_OFFERED);
   });
 
+  /**
+   * **What is never drawn is not counted** (David's decision of 13 December 2026, ADR 0093): a card's
+   * bound photograph keeps no photograph of its own, so nothing of the template's is sent, listed or
+   * carried. `lista-con-fotos` sends its cover, its entries' photographs and its fichas' cover — the hole
+   * and the ficha with nothing send nothing.
+   */
+  it("counts nothing of a card's template: it keeps no photograph of its own", () => {
+    for (const { name, doc } of documents) {
+      for (const page of doc.pages) {
+        for (const section of page.sections) {
+          for (const list of section.content) {
+            if (!list.binding || list.binding.field !== undefined) continue;
+            for (const item of list.items ?? []) {
+              for (const leaf of item.elements) {
+                if (leaf.role === "image" && leaf.binding?.field !== undefined) {
+                  expect(leaf.value, `${name}: ${leaf.id}`).toBeUndefined();
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    const list = documents.find(({ name }) => name === "lista-con-fotos.json")?.doc;
+    if (!list) throw new Error("missing lista-con-fotos");
+    expect(uploadSourcesOf(list).sort()).toEqual(
+      [
+        "assets/clinica.svg",
+        "assets/gallery-square.svg",
+        "assets/portada.png",
+        "assets/rosario.svg",
+      ].sort(),
+    );
+  });
+
   for (const { name, doc } of documents) {
     it(`${name}: every listed file is sent, and only the backgrounds${ENTRY_PHOTOS_OFFERED ? "" : " and the lists' photographs"} are sent unlisted`, () => {
       const sent = new Set(uploadSourcesOf(doc));

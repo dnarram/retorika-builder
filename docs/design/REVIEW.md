@@ -13316,3 +13316,47 @@ veces) y el editor.
 que no desliga; la oferta abierta sin las filas (la excepción caduca y la prueba exige las filas); el punto
 sin dibujar; la foto del banco de una ficha contada como del dueño; la portada de la ficha sin ligar (el
 catálogo).
+
+### Día 6, la decisión — una ficha sin foto nunca hereda la de la plantilla (PR de `fix/la-ficha-sin-foto-nunca-hereda`)
+
+**Lo que pasó.** La PR del día 6 (#449) se fusionó el 13 de diciembre antes de que llegara tu decisión
+sobre lo que cambia el renderer. No rompió nada: ninguna web guardada podía tener una foto en una ficha, y
+las 33 del corpus salen idénticas. Pero el orden quedó al revés, y esta PR lo pone en su sitio: tu decisión,
+escrita y con fecha, y lo que cambió por ella.
+
+**Lo que decidiste** (literal en la ADR 0093): una foto ligada dibuja la de su ficha, en la tarjeta y en su
+página, con su texto alternativo y su punto en la propia foto. **Una ficha sin foto nunca hereda la de la
+plantilla**: donde la foto es obligatoria se ve el hueco y la descarga avisa; donde es opcional, nada, como
+hoy, y sin aviso. Y dos correcciones al preguntarte: **la frontera está en la ficha, no en la lista** — la
+página de una ficha sin foto propia se queda como hoy, con la portada que el dueño puso en la plantilla,
+porque el día 9 una lista de palabras ganará fotos de una en una —; y **la vuelta a 1.27.0** deja la lista
+con sus palabras, sus secciones, sus páginas y sus enlaces, y convierte cada foto en lo que su ficha
+enseñaría sin ella. Además: la foto ligada de la plantilla no guarda ninguna foto propia, porque lo que
+nunca se dibuja no se cuenta, no se sube y no viaja.
+
+**Lo que cambió por ella.** Una ficha puede no tener foto (la regla 5 lo permite para una foto, nunca para
+palabras; añadir una ficha solo pide palabras). La tarjeta de una ficha sin foto enseña lo que el catálogo
+dice que enseña una tarjeta sin ella — `cardHole`: el hueco en «Galería» y «Equipo», nada en las demás —, y
+nunca la de la plantilla, porque **la plantilla ya no guarda ninguna**: `bindLeaf` quita el valor al ligar y
+la regla 1 rechaza una foto ligada que lo conserve. Una lista de solo palabras se puede ligar a una galería.
+«Deshacer la lista» recibe el hueco del catálogo. La página de la ficha enseña su foto, el hueco, o la
+portada del dueño. La migración `0029` baja como dijiste, con una copia del hueco congelada y comprobada
+contra el catálogo.
+
+**Dos defectos del día anterior, encontrados al aseverar tu decisión.** La portada de la página de ficha
+escribía su posición en la rejilla *encima* del punto de la foto: cada ficha recortaba por el centro. Y la
+primera versión de `cardHole` daba el hueco para un hueco obligatorio de palabras; su propia prueba lo cazó.
+
+**Lo que cambia en las webs guardadas, contado dos veces.** Corpus: 0 de 33, las goldens idénticas.
+Cuentas: 3 webs, 0 con foto ligada, 0 con foto en una ficha (tu consulta). Y las 58 páginas de las 33 webs,
+dibujadas con el renderer de la #449 y con el de esta rama: **0 distintas**. `lista-con-fotos`, la fixture
+nueva, no la acepta el esquema de la #449 — exigía la foto en cada ficha —, y no es una web guardada.
+
+**La fixture** tiene ahora cuatro fichas: la foto del dueño, la del banco con su punto, el hueco y una sin
+nada; la portada de su página de ficha es la del dueño.
+
+**Saboteos, todos rojos**: la tarjeta que hereda (renderer); la ficha sin foto con el hueco en su página
+(renderer); la plantilla que guarda su foto (esquema, ocho pruebas); la regla 1 sin comprobar; la foto
+obligatoria en toda ficha (esquema, cinco); la bajada que oculta donde debe haber hueco (migración); el
+hueco para un hueco de palabras (catálogo); «Deshacer la lista» sin el hueco (editor); una ficha nueva que
+pide foto (esquema).

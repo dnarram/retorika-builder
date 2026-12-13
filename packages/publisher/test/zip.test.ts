@@ -148,6 +148,8 @@ describe("a list's photographs in the bundle", () => {
     expect(page("el-comedor.html")).toMatch(/<img [^>]*src="assets\/[^"]*gallery-square[^"]*"/);
     expect(page("el-comedor.html")).not.toMatch(/rosario/);
     expect(page("la-barra.html")).toMatch(/<img [^>]*src="assets\/[^"]*rosario[^"]*"/);
+    // The ficha with no photograph: the cover its owner put on the page (David's decision of 13 December).
+    expect(page("la-cocina.html")).toMatch(/<img [^>]*src="assets\/[^"]*clinica[^"]*"/);
   });
 });
 
