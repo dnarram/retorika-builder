@@ -757,6 +757,8 @@ export function Editor({
   onStack,
   onSetMobilePatch,
   onMoveUpOnMobile,
+  onClearMobileOrder,
+  onClearMobilePatches,
   pageId,
   onSelectPage,
   onSectionToPage,
@@ -967,6 +969,11 @@ export function Editor({
    */
   onSetMobilePatch: (sectionId: string, elementId: string, edit: MobilePatchEdit) => void;
   onMoveUpOnMobile: (sectionId: string, elementId: string) => void;
+  /** «Quitar» on a mobile order: the section's order back to the automatic derivation's (sprint 44
+   * día 5). One step. */
+  onClearMobileOrder: (sectionId: string) => void;
+  /** «Volver a lo automático»: every mobile adjustment of the section gone, one step (sprint 44 día 5). */
+  onClearMobilePatches: (sectionId: string) => void;
   /** Which page the canvas is showing. Undefined means the document's first, which is what
    * `render` already means by an absent `pageId`. */
   pageId: string | undefined;
@@ -12121,6 +12128,12 @@ export function Editor({
             }}
             onMoveUpOnMobile={(elementId) => {
               if (designSectionId) onMoveUpOnMobile(designSectionId, elementId);
+            }}
+            onClearMobileOrder={() => {
+              if (designSectionId) onClearMobileOrder(designSectionId);
+            }}
+            onClearMobilePatches={() => {
+              if (designSectionId) onClearMobilePatches(designSectionId);
             }}
             onPreviewMobile={() => setDevice("mobile")}
             // The same verb the section header's own «Diseñar a mano» calls, so the two doors are

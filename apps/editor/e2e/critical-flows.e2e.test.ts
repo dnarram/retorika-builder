@@ -10226,6 +10226,132 @@ describe("un panel que no cabe se puede desplazar hasta el final", () => {
   }, 300_000);
 });
 
+/**
+ * **«Volver a lo automático» en el móvil** (sprint 44 día 5, N10): rule 7's three adjustments made
+ * where they are meant to be made — **a computer's window looking at «Ver en móvil»**, because the
+ * design tools are never offered under 1024 px (`MIN_STUDIO_WIDTH`, the dossier §4: «En el móvil van
+ * siempre apagadas»); the plan's 390 × 844 was a window that cannot reach them. Each adjustment listed
+ * with its «Quitar», the section's line naming them — the hidden one as a button, since the phone view
+ * does not draw it to be pressed — and one press back to the derivation, which «Deshacer» undoes whole.
+ * `physio-free-cover`, designed by hand, with its own patches taken off so the walk starts automatic.
+ */
+describe("volver a lo automático en el móvil", () => {
+  it("oculta, sube y estrecha en la vista de móvil; cada ajuste se quita; la sección vuelve a lo automático y «Deshacer» lo trae", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    try {
+      const doc = JSON.parse(
+        readFileSync(
+          join(
+            import.meta.dirname,
+            "..",
+            "..",
+            "..",
+            "fixtures",
+            "documents",
+            "physio-free-cover.json",
+          ),
+          "utf8",
+        ),
+      );
+      doc.pages[0].sections[0].layout.breakpoints.mobile = [];
+      await page.addInitScript(
+        (session: string) => {
+          window.localStorage.setItem("retorika.designTools.v1", "1");
+          window.localStorage.setItem("retorika.session.v1", session);
+        },
+        JSON.stringify({
+          payloadVersion: 1,
+          savedAt: new Date().toISOString(),
+          answers: { businessName: "Fisioterapia Rosario", sector: "fisioterapia" },
+          documents: [doc],
+          openIndex: 0,
+        }),
+      );
+      await page.goto(QUESTIONNAIRE_URL, { waitUntil: "networkidle" });
+      const frame = page.frameLocator(CANVAS).first();
+      const section = frame.locator('[data-section="sec-cover"]');
+      await section.waitFor();
+      await expect(page.getByText("Guardado en este navegador")).toBeVisible();
+      const press = async (target: Locator) => {
+        const box = await target.boundingBox();
+        if (!box) throw new Error("nothing drawn to press");
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      };
+      await press(page.getByRole("button", { name: "Ver en móvil" }));
+      await expect(page.getByRole("button", { name: "Ver en móvil" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      // **Read once the canvas is the phone's width**, not when the toggle says so: the width
+      // travels, and until it arrives the phone's rules do not apply — the photograph's `order: -1`
+      // among them. A first version read here and took the desktop's order for the automatic one.
+      await expect.poll(() => frame.locator("body").evaluate(() => window.innerWidth)).toBe(320);
+      const body = frame.locator('[data-section="sec-cover"] [data-id="el-body"]');
+      const order = () =>
+        section.evaluate((root) =>
+          [...root.querySelectorAll<HTMLElement>("[data-id]")]
+            .filter((el) => el.parentElement?.closest("[data-id]") === null)
+            .map((el) => ({ id: el.dataset["id"], order: Number(getComputedStyle(el).order) }))
+            .sort((a, b) => a.order - b.order)
+            .map((el) => el.id),
+        );
+      const automatic = await order();
+
+      await press(section);
+      await press(page.getByRole("button", { name: "Diseño", exact: true }).first());
+      const panel = page.getByRole("complementary").filter({ hasText: "Elementos" });
+      const family = panel.getByRole("button", { name: "Ajustar solo en móvil" });
+      if ((await family.getAttribute("aria-expanded")) === "false") await press(family);
+
+      // Hide the text, raise the headline, narrow the photograph: three elements adjusted.
+      await press(panel.getByRole("button", { name: "Texto", exact: true }));
+      await press(panel.getByRole("button", { name: "Ocultar aquí" }));
+      await expect(body).toBeHidden();
+      await expect(
+        panel.getByRole("button", { name: /^Texto\s*oculto en el móvil$/ }),
+      ).toContainText("oculto en el móvil");
+      await press(panel.getByRole("button", { name: "Titular", exact: true }));
+      await press(panel.getByRole("button", { name: "Subir" }));
+      await press(panel.getByRole("button", { name: "Foto", exact: true }));
+      await press(panel.getByRole("button", { name: "Foto más pequeña" }));
+      const line = panel.getByTestId("mobile-adjusted");
+      await expect(line).toContainText(
+        "En el móvil, 3 elementos de esta sección se ven distintos:",
+      );
+      expect(await order()).not.toEqual(automatic);
+
+      // The photograph's own two adjustments, each with its «Quitar».
+      const own = panel.getByTestId("mobile-adjustments");
+      await expect(own).toContainText("Más estrecho en el móvil: 9 de 12");
+      await expect(own).toContainText("En otro orden en el móvil");
+
+      // The hidden text, reached from the line — the phone view does not draw it to be pressed — and
+      // its hide taken away alone.
+      await press(line.getByRole("button", { name: "Texto (oculto)" }));
+      await press(own.getByRole("button", { name: "Quitar: Oculto en el móvil" }));
+      await expect(body).toBeVisible();
+      await expect(line).toContainText(
+        "En el móvil, 2 elementos de esta sección se ven distintos:",
+      );
+
+      // The rest, in one press, and the phone shows the derivation again.
+      await press(line.getByRole("button", { name: "Volver a lo automático" }));
+      await expect(line).toHaveCount(0);
+      expect(await order()).toEqual(automatic);
+
+      // One step: «Deshacer» brings back the two that press took away.
+      await press(page.getByRole("button", { name: "Deshacer" }).first());
+      await expect(line).toContainText(
+        "En el móvil, 2 elementos de esta sección se ven distintos:",
+      );
+      expect(await order()).not.toEqual(automatic);
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+});
+
 describe("abrir un panel no tapa la página ni la convierte en otra", () => {
   /**
    * David reported on 5 October 2026 that the middle of the editor behaved differently depending

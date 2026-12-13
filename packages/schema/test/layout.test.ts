@@ -8,6 +8,8 @@ import type {
   Section,
 } from "../src/index.ts";
 import {
+  clearMobileOrder,
+  clearMobilePatches,
   escalateSection,
   isHandDesigned,
   mobilePatchFor,
@@ -745,6 +747,61 @@ describe("rule 7 — the three mobile adjustments", () => {
 
     it("refuses a section the catalog draws", () => {
       expect(() => moveUpOnMobile(documentWith(section()), "sec-demo", "el-b")).toThrow(
+        /has no layout to patch/,
+      );
+    });
+  });
+
+  /**
+   * **Back to the automatic derivation** (sprint 44 día 5, N10): the order alone, or every adjustment.
+   */
+  describe("clearMobileOrder", () => {
+    it("puts the derivation's order back and keeps the other adjustments", () => {
+      const hidden = setMobilePatch(free(), "sec-demo", "el-b", { hidden: true });
+      const up = moveUpOnMobile(hidden, "sec-demo", "el-b");
+      expect(sequenceOf(up)).toEqual(["el-b", "el-h"]);
+      const back = clearMobileOrder(up, "sec-demo");
+      expect(sequenceOf(back)).toEqual(sequenceOf(free()));
+      // `el-h` carried only its order, so its patch goes; `el-b` keeps being hidden.
+      expect(mobileOf(back)).toEqual([{ elementId: "el-b", hidden: true }]);
+    });
+
+    it("hands back the identical document when nothing carries an order", () => {
+      const doc = setMobilePatch(free(), "sec-demo", "el-b", { columnSpan: 6 });
+      expect(clearMobileOrder(doc, "sec-demo")).toBe(doc);
+    });
+
+    it("refuses a section the catalog draws", () => {
+      expect(() => clearMobileOrder(documentWith(section()), "sec-demo")).toThrow(
+        /has no layout to patch/,
+      );
+    });
+  });
+
+  describe("clearMobilePatches", () => {
+    it("takes every adjustment away, and touches nothing on the desktop", () => {
+      const before = free();
+      const adjusted = moveUpOnMobile(
+        setMobilePatch(before, "sec-demo", "el-b", { hidden: true, columnSpan: 6 }),
+        "sec-demo",
+        "el-b",
+      );
+      const back = clearMobilePatches(adjusted, "sec-demo");
+      expect(mobileOf(back)).toEqual([]);
+      expect(sequenceOf(back)).toEqual(sequenceOf(before));
+      expect(sectionOf(back, "sec-demo")?.layout?.placements).toEqual(
+        sectionOf(before, "sec-demo")?.layout?.placements,
+      );
+      expect(sectionOf(back, "sec-demo")?.content).toEqual(sectionOf(before, "sec-demo")?.content);
+    });
+
+    it("hands back the identical document when the section has none", () => {
+      const doc = free();
+      expect(clearMobilePatches(doc, "sec-demo")).toBe(doc);
+    });
+
+    it("refuses a section the catalog draws", () => {
+      expect(() => clearMobilePatches(documentWith(section()), "sec-demo")).toThrow(
         /has no layout to patch/,
       );
     });

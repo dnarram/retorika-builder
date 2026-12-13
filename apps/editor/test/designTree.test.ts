@@ -13,6 +13,7 @@ import {
   boundsFor,
   designRows,
   MAX_ROW,
+  mobileAdjustments,
   mobileControlsFor,
   rowBelowPlacements,
   selectedRowId,
@@ -361,5 +362,67 @@ describe("mobileControlsFor — the three buttons of mockup 14", () => {
     if (!photo) throw new Error("the cover fixture lost its photo");
     expect(mobileControlsFor(swapped, "sec-cover", first())?.canMoveUp).toBe(false);
     expect(mobileControlsFor(swapped, "sec-cover", photo)?.canMoveUp).toBe(true);
+  });
+});
+
+/**
+ * **What the phone shows differently** (sprint 44 día 5, N10): the rows the «Diseño» panel lists with
+ * their «Quitar», and the mark that tells a row hidden on the phone from one hidden everywhere.
+ */
+describe("mobileAdjustments", () => {
+  const ids = (target: RetorikaDocument) =>
+    mobileAdjustments(target, "sec-cover").map((each) => each.elementId);
+
+  it("lists nothing for a section the phone shows as derived, and nothing for a catalog one", () => {
+    expect(mobileAdjustments(free, "sec-cover")).toEqual([]);
+    expect(mobileAdjustments(doc, "sec-cover")).toEqual([]);
+  });
+
+  it("lists a hidden element, a narrowed one, and both elements «Subir» swapped", () => {
+    const [first, second, third] =
+      free.pages[0]?.sections[0]?.content.map((element) => element.id) ?? [];
+    if (!first || !second || !third) throw new Error("the cover has fewer than three elements");
+    const hidden = setMobilePatch(free, "sec-cover", first, { hidden: true });
+    const narrowed = setMobilePatch(hidden, "sec-cover", second, { columnSpan: 6 });
+    expect(mobileAdjustments(narrowed, "sec-cover")).toEqual([
+      expect.objectContaining({ elementId: first, hidden: true, span: undefined, moved: false }),
+      expect.objectContaining({ elementId: second, hidden: false, span: 6, moved: false }),
+    ]);
+    // «Subir» on the third swaps it with the one above it in the phone's order: both are moved.
+    const raised = moveUpOnMobile(free, "sec-cover", third);
+    expect(ids(raised).length).toBe(2);
+    expect(mobileAdjustments(raised, "sec-cover").every((each) => each.moved)).toBe(true);
+  });
+
+  it("does not list a width of twelve: it is the derivation's own and narrows nothing", () => {
+    const first = free.pages[0]?.sections[0]?.content[0]?.id;
+    if (!first) throw new Error("no element");
+    expect(
+      mobileAdjustments(setMobilePatch(free, "sec-cover", first, { columnSpan: 12 }), "sec-cover"),
+    ).toEqual([]);
+  });
+
+  it("does not list an order that ties the derivation: it moves nothing", () => {
+    const sequence = free.pages[0]?.sections[0]?.content.map((element) => element.id) ?? [];
+    const last = sequence.at(-1);
+    if (!last) throw new Error("no element");
+    // Raised and raised back: two orders written, the sequence the derivation's again.
+    const there = moveUpOnMobile(free, "sec-cover", last);
+    const moved = mobileAdjustments(there, "sec-cover").map((each) => each.elementId);
+    const other = moved.find((id) => id !== last);
+    if (!other) throw new Error("the swap moved one element");
+    const back = moveUpOnMobile(there, "sec-cover", other);
+    expect(mobileAdjustments(back, "sec-cover")).toEqual([]);
+  });
+
+  it("marks the row of an element hidden on the phone apart from one hidden everywhere", () => {
+    const first = free.pages[0]?.sections[0]?.content[0]?.id;
+    if (!first) throw new Error("no element");
+    const rows = designRows(
+      setMobilePatch(free, "sec-cover", first, { hidden: true }),
+      "sec-cover",
+    );
+    const row = rows.find((each) => each.elementId === first);
+    expect(row).toMatchObject({ hidden: false, hiddenOnMobile: true });
   });
 });

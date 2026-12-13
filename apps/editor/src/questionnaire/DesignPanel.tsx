@@ -18,6 +18,7 @@ import {
   boundsFor,
   designPanelState,
   designRows,
+  mobileAdjustments,
   mobileControlsFor,
   selectedRowId,
   stepTo,
@@ -215,6 +216,8 @@ export function DesignPanel({
   onStack,
   onSetMobilePatch,
   onMoveUpOnMobile,
+  onClearMobileOrder,
+  onClearMobilePatches,
   onPreviewMobile,
   onClearException,
   onClearHeaderException,
@@ -238,6 +241,11 @@ export function DesignPanel({
   /** The second, as one step: the two elements trade places, because patching one to a lower number
    * would only tie it with the element above and lose that tie to the markup. */
   onMoveUpOnMobile: (elementId: string) => void;
+  /** «Quitar» on an order (sprint 44 día 5): the section's whole order back to the automatic one,
+   * because «Subir» swapped two elements and one number alone does not put either back. */
+  onClearMobileOrder: () => void;
+  /** «Volver a lo automático» (sprint 44 día 5): every mobile adjustment of the section, one step. */
+  onClearMobilePatches: () => void;
   /** Show the mobile preview, so the three adjustments are made while looking at what they change. */
   onPreviewMobile: () => void;
   /** Drop one exception and let the system show through again — the whole of the «arreglo en un
@@ -304,6 +312,10 @@ export function DesignPanel({
     sectionId !== null && selectedId !== null
       ? mobileControlsFor(doc, sectionId, selectedId)
       : undefined;
+  /** What the phone shows differently, per element (sprint 44 día 5): the section's line counts and
+   * names them, and the selected element's own are listed with their «Quitar». */
+  const adjustments = sectionId === null ? [] : mobileAdjustments(doc, sectionId);
+  const selectedAdjustment = adjustments.find((each) => each.elementId === selectedId);
 
   return (
     <aside
@@ -366,10 +378,63 @@ export function DesignPanel({
                   <span className="shrink-0 text-[10px] font-medium text-ui-muted">
                     {es["editor.design.hidden"]}
                   </span>
+                ) : row.hiddenOnMobile ? (
+                  // Not rule 3's hide: still on the desktop, and the row is the way to reach what the
+                  // phone view does not draw (sprint 44 día 5).
+                  <span className="shrink-0 text-[10px] font-medium text-ui-muted">
+                    {es["editor.design.hiddenOnMobile"]}
+                  </span>
                 ) : null}
               </button>
             ))}
           </div>
+
+          {/*
+            **The section's line** (sprint 44 día 5, N10): how many elements the phone shows
+            differently, by name — the ones hidden there as buttons, because the phone view cannot be
+            pressed on what it does not draw — and the one press back to the automatic derivation.
+          */}
+          {adjustments.length > 0 ? (
+            <div
+              data-testid="mobile-adjusted"
+              className="flex flex-col items-start gap-1.5 rounded-ui-sm border border-ui-border px-2.5 py-2"
+            >
+              <p className="m-0 text-[11px] leading-snug text-ui-ink">
+                {(adjustments.length === 1
+                  ? es["editor.design.mobileAdjusted.one"]
+                  : es["editor.design.mobileAdjusted.many"]
+                ).replace("{n}", String(adjustments.length))}
+              </p>
+              <div className="flex flex-wrap gap-1">
+                {adjustments.map((each) =>
+                  each.hidden ? (
+                    <button
+                      key={each.elementId}
+                      type="button"
+                      onClick={() => onSelectElement(each.elementId)}
+                      className="ui-interactive cursor-pointer rounded-ui-sm border border-ui-border bg-ui-surface px-2 py-0.5 text-[11px] font-medium text-ui-ink hover:border-ui-border-strong hover:bg-ui-bg"
+                    >
+                      {es["editor.design.mobileAdjusted.hiddenName"].replace("{label}", each.label)}
+                    </button>
+                  ) : (
+                    <span
+                      key={each.elementId}
+                      className="px-1 py-0.5 text-[11px] font-medium text-ui-muted"
+                    >
+                      {each.label}
+                    </span>
+                  ),
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onClearMobilePatches}
+                className="ui-interactive cursor-pointer rounded-ui-sm border border-ui-border bg-ui-surface px-2 py-1 text-[11px] font-semibold text-ui-ink hover:border-ui-border-strong hover:bg-ui-bg"
+              >
+                {es["editor.design.mobileAutomatic"]}
+              </button>
+            </div>
+          ) : null}
 
           {selected ? (
             <Family
@@ -496,6 +561,59 @@ export function DesignPanel({
                   ? es["editor.design.mobileNarrowest"]
                   : es["editor.design.mobileWidth"].replace("{span}", String(mobile.span))}
               </p>
+              {/* Each adjustment this element carries, with its «Quitar» (sprint 44 día 5). */}
+              {selectedAdjustment ? (
+                <ul
+                  className="m-0 flex list-none flex-col gap-1 p-0"
+                  data-testid="mobile-adjustments"
+                >
+                  {[
+                    ...(selectedAdjustment.hidden
+                      ? [
+                          {
+                            said: es["editor.design.adjust.hidden"],
+                            remove: () =>
+                              onSetMobilePatch(selectedAdjustment.elementId, { hidden: undefined }),
+                          },
+                        ]
+                      : []),
+                    ...(selectedAdjustment.span !== undefined
+                      ? [
+                          {
+                            said: es["editor.design.adjust.span"].replace(
+                              "{span}",
+                              String(selectedAdjustment.span),
+                            ),
+                            remove: () =>
+                              onSetMobilePatch(selectedAdjustment.elementId, {
+                                columnSpan: undefined,
+                              }),
+                          },
+                        ]
+                      : []),
+                    ...(selectedAdjustment.moved
+                      ? [{ said: es["editor.design.adjust.moved"], remove: onClearMobileOrder }]
+                      : []),
+                  ].map(({ said, remove }) => (
+                    <li key={said} className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-ui-ink">{said}</span>
+                      <button
+                        type="button"
+                        aria-label={es["editor.design.adjust.removeNamed"].replace("{said}", said)}
+                        onClick={remove}
+                        className="ui-interactive shrink-0 cursor-pointer rounded-ui-sm border border-ui-border bg-ui-surface px-2 py-0.5 text-[11px] font-medium text-ui-ink hover:border-ui-border-strong hover:bg-ui-bg"
+                      >
+                        {es["editor.design.adjust.remove"]}
+                      </button>
+                    </li>
+                  ))}
+                  {selectedAdjustment.moved ? (
+                    <li className="text-[11px] leading-snug text-ui-muted">
+                      {es["editor.design.adjust.movedHelp"]}
+                    </li>
+                  ) : null}
+                </ul>
+              ) : null}
             </Family>
           ) : null}
         </>

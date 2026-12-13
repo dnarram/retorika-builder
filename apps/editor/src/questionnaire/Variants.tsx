@@ -2082,6 +2082,14 @@ export function Variants({
             dismissToast();
             dispatch({ type: "moveUpOnMobile", variant: openIndex, sectionId, elementId });
           }}
+          onClearMobileOrder={(sectionId) => {
+            dismissToast();
+            dispatch({ type: "clearMobileOrder", variant: openIndex, sectionId });
+          }}
+          onClearMobilePatches={(sectionId) => {
+            dismissToast();
+            dispatch({ type: "clearMobilePatches", variant: openIndex, sectionId });
+          }}
           onAddItem={(sectionId, slot, item) => {
             dismissToast();
             dispatch({ type: "addItem", variant: openIndex, sectionId, slot, item });
