@@ -22,7 +22,7 @@ import { CATALOG } from "./presets.ts";
 export function cardHole(catalogId: string, slot: string): ImageValue | undefined {
   const declared = CATALOG[catalogId]?.itemSlots?.find((each) => each.slot === slot);
   // A photograph's slot, and a required one: a slot of words has no hole to give, however required.
-  if (!declared || declared.role !== "image" || declared.min < 1) return undefined;
+  if (declared?.role !== "image" || declared.min < 1) return undefined;
   return {
     kind: "image",
     src: placeholderImageSrc(),
