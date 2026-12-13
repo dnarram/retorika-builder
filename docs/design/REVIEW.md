@@ -13199,3 +13199,51 @@ con la frase de por qué.
 **Saboteos, todos rojos**: el lienzo sin mirar a 768 (cinco filas de la tabla y dos caminatas); el botón
 ofrecido en cualquier sitio (la caminata del teléfono); la mirada que no se apaga en una ventana estrecha (la
 caminata de 1280).
+
+### Día 5 — «Volver a lo automático» en el móvil (N10) (PR de `feat/volver-a-lo-automatico-en-el-movil`)
+
+**Lo que ves.** En «Diseño», con una sección hecha a mano:
+
+- **La lista de elementos** marca «oculto en el móvil» aparte de «oculto», que es el de la regla 3.
+- **Bajo la lista, la línea de la sección** dice cuántos elementos se ven distintos en el móvil, los nombra y ofrece «Volver a lo automático». Los ocultos van como botones, «Texto (oculto)», porque la vista de móvil no los dibuja y no se pueden pulsar en ella.
+- **En «Ajustar solo en móvil»**, cada ajuste del elemento elegido tiene su «Quitar»: «Oculto en el móvil», «Más estrecho en el móvil: 9 de 12» y «En otro orden en el móvil».
+
+**El orden se quita para toda la sección, y se dice.** «Subir» intercambia dos elementos y escribe dos
+números. Quitar uno solo dejaría el otro por delante de donde lo pone lo automático, y el elemento
+«deshecho» no volvería a su sitio. Por eso «Quitar» en el orden devuelve el orden automático de toda la
+sección, y debajo una frase lo explica. Lo oculto y lo estrecho se quitan elemento a elemento.
+
+**Solo se lista lo que cambia algo.** Un elemento cuenta como «en otro orden» cuando su sitio en el móvil
+no es el que le da lo automático. Un número que empata con lo automático no mueve nada y no se lista. Lo
+mismo con el ancho: 12 de 12 es el ancho automático, y `physio-free-cover` lo guarda. El primer intento
+lo habría listado como «Más estrecho en el móvil: 12 de 12».
+
+**En el esquema**, dos verbos puros: `clearMobileOrder` y `clearMobilePatches`. Cada uno es un solo paso
+del historial, así que «Deshacer» devuelve todo lo que la pulsación quitó. La forma no cambia, así que no
+hay versión nueva, y la guarda del esquema pasa. Ninguna web publicada cambia: la salida del renderer no
+se toca.
+
+**Una corrección al plan.** El plan pedía la caminata en una ventana de 390 × 844. **No se puede**: las
+herramientas de diseño nunca se ofrecen por debajo de 1024 píxeles. Es el dossier §4, «En el móvil van
+siempre apagadas», en `MIN_STUDIO_WIDTH`. Los tres ajustes de la regla 7 se hacen en un ordenador mirando
+«Ver en móvil», y ahí camina la prueba.
+
+**Lo que no se podía hacer antes, leído en el código y aseverado en la caminata.** El lienzo en la vista
+de móvil no dibuja lo oculto ahí, así que no se puede pulsar. La lista de «Diseño» sí lo tenía, pero sin
+marca: `row.hidden` leía solo la regla 3. La caminata lo asevera: el texto oculto no se ve en el lienzo y
+se alcanza desde la línea.
+
+**Lo que la caminata enseñó de sí misma.** La primera versión leía el orden «automático» en cuanto el
+interruptor decía «Ver en móvil». Pero el ancho del lienzo viaja, y hasta que llega a 320 las reglas del
+móvil no se aplican, entre ellas el `order: -1` de la foto. Así tomaba el orden del ordenador por el
+automático y daba un falso rojo. Lo medí en tres momentos (al abrir, después de limpiar y al recargar):
+después de limpiar y al recargar el orden coincide. Ahora la caminata espera a que el lienzo mida 320.
+
+**La caminata**, a 1280 con «Ver en móvil»: ocultar el texto, subir el titular y estrechar la foto. La
+línea cuenta tres elementos y la foto lista sus dos ajustes. Desde la línea se elige el texto oculto y se
+le quita la ocultación: vuelve a verse y la línea cuenta dos. «Volver a lo automático» devuelve el orden
+de lo automático y la línea desaparece. «Deshacer» la trae con sus dos elementos.
+
+**Saboteos, todos rojos**: «Volver a lo automático» que no limpia (el esquema y la caminata); «en otro
+orden» leído del número guardado (la prueba del empate); la fila sin su marca (la prueba de la fila y la
+caminata).
