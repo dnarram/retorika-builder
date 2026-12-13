@@ -152,3 +152,13 @@ engines.
 **What it does not change.** A warning, never a block (§ «What this does not decide», and the dossier's
 «avisa»). **768 is a width to measure, not a bucket**: no tablet patch, no third device in the toggle;
 «Verlo a 768 px» (sprint 44 día 4) is a width to look at, not a device either.
+
+> **Note — «Verlo a 768 px» (sprint 44 día 4).** The warning's tablet group offers the canvas at 768. It is
+> **a width to look at, not a bucket and not a device**: `lookAt` is a state beside `device`, and
+> `canvasLayoutWidth(device, room, look)` is the one rule, with its table. Counted before writing it, the
+> editor compares `device` ten times in three files (`EditorShell.tsx` seven, `headerState.ts` two,
+> `MenuPanel.tsx` one); the look changes none of them, because it never changes `device` — at 768 the
+> toggle still says «Ver en ordenador», and the header and the «Menú» panel read the desktop rule, which
+> is the one the page at 768 is drawn with. It is offered only where the canvas-and-panel row is at least
+> 461 px (768 at the 0,6 floor); on a phone the group says why instead. It hides the tools, and ending it
+> — «Volver», either device button, or a room under 461 px — brings them back only if it hid them.

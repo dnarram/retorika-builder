@@ -13156,3 +13156,46 @@ cubo ni un tercer aparato).
 
 **Saboteos, todos rojos**: medir solo a 320 (la caminata, en los dos casos de tableta); el título con los
 tres aparatos siempre (siete pruebas de las palabras).
+
+### Día 4 — «Verlo a 768 px» (PR de `feat/verlo-a-768`)
+
+**Lo que ves.** Cuando algo se sale en una tableta, el grupo de 768 del aviso tiene un botón, «Verlo a 768
+px». Al pulsarlo se cierra el aviso, se ocultan las herramientas y el lienzo enseña la página a 768. Encima
+del lienzo, una línea dice «A 768 px, como en una tableta» y tiene «Volver». El pie dice qué hacer: «Suele
+ser un tamaño o un espaciado exactos, o algo colocado a mano. Pulsa «Verlo a 768 px», elige lo que se sale y
+hazlo más pequeño, o vuelve al tamaño de la web. También puedes descargarla igual.»
+
+**Según el sitio que haya** (lo que fijó el plan):
+
+| Sitio para el lienzo | Qué pasa |
+|---|---|
+| 768 o más | La página a 768, a su tamaño |
+| De 461 a 767 (una ventana estrecha) | A 768, reducida para caber, como ya hace el lienzo |
+| Menos de 461 (un teléfono) | El botón no se ofrece, y la fila dice «Aquí no cabe para enseñártelo: se ve en una tableta o en un ordenador.» El pie no nombra el botón |
+
+Con un panel abierto, pulsar el botón lo cierra: oculta las herramientas, que es el único estado en el que el
+lienzo no tiene panel al lado. «Volver» las devuelve, pero solo si fue el botón quien las ocultó. Cualquiera
+de los dos botones de aparato, o estrechar la ventana por debajo de 461, lo apaga solo.
+
+**Un ancho para mirar, no un aparato** (decisión *k*). Antes de escribirlo conté las comparaciones de
+`device`: son diez, en tres ficheros (siete en `EditorShell.tsx`, dos en `headerState.ts`, una en
+`MenuPanel.tsx`). **Ninguna cambia**, porque mirar a 768 nunca cambia `device`: el interruptor sigue diciendo
+«Ver en ordenador», y la cabecera y «Menú» leen la regla del ordenador, que es con la que se dibuja la página a
+768. La única regla nueva es `canvasLayoutWidth(device, sitio, mirada)`, una función pura con su tabla. Fuera
+de la mirada, la prueba asevera que da lo mismo que antes para cualquier sitio.
+
+**Una frase corregida por lo medido el día 3.** El pie decía «Suele ser una palabra muy larga, una foto ancha
+o un tamaño puesto a mano». El día 3 midió que una palabra larga nunca se sale, porque el renderer la parte.
+Ahora dice la frase del plan: «un tamaño o un espaciado exactos, o algo colocado a mano». Termina siempre con
+«También puedes descargarla igual», porque es un aviso.
+
+**Las caminatas**: a 1280, la página a 768 a su tamaño (sin `transform`), las herramientas ocultas, el
+interruptor en «Ver en ordenador»; «Volver» la devuelve a 1280 con las herramientas; «Ver en móvil» y una
+ventana de 440 la apagan. En una ventana de 600, a 768 y reducida. En un teléfono de 390 × 844, sin botón y
+con la frase de por qué.
+
+**Nota en la ADR 0030**, que ya decía en su enmienda del día 3 que 768 no es un cubo.
+
+**Saboteos, todos rojos**: el lienzo sin mirar a 768 (cinco filas de la tabla y dos caminatas); el botón
+ofrecido en cualquier sitio (la caminata del teléfono); la mirada que no se apaga en una ventana estrecha (la
+caminata de 1280).
