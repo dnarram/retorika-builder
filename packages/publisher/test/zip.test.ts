@@ -121,6 +121,36 @@ function parseZip(bytes: Uint8Array): ParsedEntry[] {
 
 const corpus = loadCorpus();
 
+/**
+ * **A list's photographs travel once** (ADR 0093, sprint 44 día 6): `lista-con-fotos` shows one list of
+ * three in two galleries and on a page per entry, and the bundle carries each photograph's bytes once —
+ * the walk names a file once however many places draw it — with each entry's page pointing at its own.
+ */
+describe("a list's photographs in the bundle", () => {
+  const entry = corpus.find((candidate) => candidate.name === "lista-con-fotos");
+  if (!entry) throw new Error("missing fixture lista-con-fotos");
+
+  it("carries each photograph once, however many sections and pages draw it", async () => {
+    const bundle = await bundleFor(entry.name, entry.document);
+    const assets = bundle.files
+      .map((file) => file.path)
+      .filter((path) => path.startsWith("assets/"));
+    expect(assets.filter((path) => path.includes("rosario"))).toHaveLength(1);
+    expect(assets.filter((path) => path.includes("gallery-square"))).toHaveLength(1);
+    // The marker is inline, a `data:` URI, and never a file.
+    expect(assets.some((path) => path.startsWith("assets/data"))).toBe(false);
+  });
+
+  it("writes a page per entry, each pointing at its own photograph", async () => {
+    const bundle = await bundleFor(entry.name, entry.document);
+    const page = (path: string) =>
+      new TextDecoder().decode(bundle.files.find((file) => file.path === path)?.contents);
+    expect(page("el-comedor.html")).toMatch(/<img [^>]*src="assets\/[^"]*gallery-square[^"]*"/);
+    expect(page("el-comedor.html")).not.toMatch(/rosario/);
+    expect(page("la-barra.html")).toMatch(/<img [^>]*src="assets\/[^"]*rosario[^"]*"/);
+  });
+});
+
 describe("bundleToZip", () => {
   it("produces an archive whose headers, central directory and EOCD line up", async () => {
     for (const { name, document } of corpus) {

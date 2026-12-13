@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { blankSection, GALLERY_ID, PLACEHOLDER_SAMPLE_ID } from "@retorika/catalog";
 import { EMPTY_ANSWERS, generateVariants, SECTOR_IDS } from "@retorika/generator";
 import { hasSamplePhotos, type ImageRecord, recordById } from "@retorika/photobank";
@@ -264,5 +266,36 @@ describe("sampleUrl — where the bytes are asked for (sprint 34 día 7)", () =>
 
   it("gives an id the bank does not know no version, and the route its 404", () => {
     expect(sampleUrl("no-existe")).toBe("/api/muestras/no-existe");
+  });
+});
+
+/**
+ * **A list's entries carry photographs since 1.28.0** (ADR 0093, sprint 44 día 6): read through the same
+ * walk, with the same `sample` meaning the same thing — `lista-con-fotos` holds the owner's photograph,
+ * a bank photograph and the marker in one list.
+ */
+describe("the photographs of a list's entries", () => {
+  const listDoc = () =>
+    parseDocument(
+      JSON.parse(
+        readFileSync(
+          join(
+            import.meta.dirname,
+            "..",
+            "..",
+            "..",
+            "fixtures",
+            "documents",
+            "lista-con-fotos.json",
+          ),
+          "utf8",
+        ),
+      ),
+    );
+
+  it("fetches the bank's photograph of an entry, and never the marker", () => {
+    expect(listSampleRefs(listDoc())).toEqual([
+      { id: "restaurante-bar.03", src: "assets/gallery-square.svg" },
+    ]);
   });
 });

@@ -3,6 +3,7 @@ import {
   type Background,
   type Collection,
   type ContentElement,
+  entryText,
   FILL_KEYS,
   FINE_COLUMNS,
   fileIdOf,
@@ -10,6 +11,7 @@ import {
   fineTrack,
   fineTrackSpan,
   GRID_COLUMNS,
+  isEntryPhoto,
   isLayered,
   mapHref,
   mobileSequence,
@@ -242,9 +244,28 @@ function boundValue(el: ContentElement, bound: Bound): ContentElement["value"] {
     );
   }
 
+  /**
+   * **A photograph reads a photograph** (ADR 0093): the entry's, whole — its `src`, `alt` and the point
+   * its crop keeps — while the crop itself is the card's, decided by the section's CSS as for any
+   * photograph there. A photograph bound to words, or words bound to a photograph, has nothing to draw:
+   * `checkInvariants` refuses that document, so reaching either throw means something got past it.
+   */
+  if (el.value?.kind === "image") {
+    if (!isEntryPhoto(resolved)) {
+      throw new Error(
+        `Element "${el.id}" is a photograph and reads "${field}" of entry "${bound.entry.id}", which holds words`,
+      );
+    }
+    return resolved;
+  }
+  if (isEntryPhoto(resolved)) {
+    throw new Error(
+      `Element "${el.id}" draws words and reads "${field}" of entry "${bound.entry.id}", which is a photograph`,
+    );
+  }
+
   // A bound leaf keeps its own `kind`: a link reading a collection is still a link, and only the
-  // words come from the entry. Anything that is not a text-bearing value draws its own value, which
-  // is what a bound photograph will mean when a collection can carry one.
+  // words come from the entry.
   if (el.value?.kind === "link") {
     return {
       ...el.value,
@@ -356,6 +377,16 @@ function elementNode(
         src: safeUrl(value.src),
         alt: value.alt,
         ...(aboveTheFold ? {} : { loading: "lazy" }),
+        /**
+         * **The point an entry's photograph keeps, on the photograph itself** (ADR 0093 §4). A card
+         * drawn from an entry has no identity on the published page — every card shares the
+         * template's `data-id` and carries no `data-item` — so no rule of the stylesheet can reach one
+         * entry's card, and `photoShapeCss` skips a bound leaf. Inline, as a free section's photograph
+         * carries its grid placement, and only when the entry chose a point.
+         */
+        ...(el.binding?.field !== undefined && value.focus
+          ? { style: `object-position:${value.focus.x}% ${value.focus.y}%` }
+          : {}),
       });
 
     case "link":
@@ -718,7 +749,7 @@ export function pageTitleFor(
   const entry = resolveEntry(doc, page, entryId);
   const titleField = page.binding?.titleField;
   if (!entry || titleField === undefined) return page.title;
-  return entry.fields[titleField]?.text ?? page.title;
+  return entryText(entry.fields[titleField]) ?? page.title;
 }
 
 export function buildTree(doc: RetorikaDocument, options: ResolvedRenderOptions): RenderNode[] {
@@ -1103,7 +1134,9 @@ function photoShapeCss(doc: RetorikaDocument): string[] {
     for (const el of elements) {
       if (!el.hidden && el.value?.kind === "image") {
         const ratio = shapes.get(el.id);
-        const focus = el.value.focus;
+        // A bound photograph draws its entry's point, inline on each card (ADR 0093 §4): the
+        // template's own is never drawn, and a rule keyed by its id would reach every card at once.
+        const focus = el.binding?.field !== undefined ? undefined : el.value.focus;
         const declarations = [
           ...(ratio ? [`aspect-ratio: ${ratio.width} / ${ratio.height}`, "object-fit: cover"] : []),
           ...(focus ? [`object-position: ${focus.x}% ${focus.y}%`] : []),

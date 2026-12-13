@@ -19,7 +19,7 @@ import {
  * role or a token is additive and bumps the minor; removing or renaming one breaks and
  * bumps the major.
  */
-export const SCHEMA_VERSION = "1.27.0";
+export const SCHEMA_VERSION = "1.28.0";
 
 const idSchema = z.string().min(1).max(128);
 
@@ -97,6 +97,51 @@ function newTabOnlyOutward(
   }
 }
 
+/**
+ * **A photograph, wherever it sits** — an element's value, and since 1.28.0 a field of a list's entry
+ * (ADR 0093): one shape, so `sample`, `focus` and everything that reads them mean the same thing on both.
+ */
+const imageValueSchema = z.strictObject({
+  kind: z.literal("image"),
+  /** Relative path or URL. The publisher rewrites it; the renderer escapes it. */
+  src: z.string(),
+  alt: z.string(),
+  /**
+   * Which sample this photograph is, when it is not the owner's own (ADR 0011).
+   *
+   * Absent means the owner put it there. Present means nobody did: it is the catalog's grey
+   * marker (`"marcador"`) or, once `packages/photobank` has images, that image's bank id. The
+   * editor reads it to label the photo, to count what is still missing and to warn before a
+   * download; **the renderer never emits it**, so a published page is byte for byte the same
+   * with it or without it, and nothing marks a sample photo inside the downloaded site.
+   *
+   * A field rather than a thing deduced from `src`, because the document saying what it carries
+   * is what survives a src convention changing underneath it — and because the obligation is
+   * one line and enforceable: replacing the photo removes the field (`setElementImageSrc`,
+   * with its own test). ADR 0011 asked for exactly this, and for the migration it costs.
+   */
+  sample: z.string().min(1).optional(),
+  /**
+   * **The point of the photograph that survives its crop** (ADR 0084, sprint 41 día 4): how far
+   * across and how far down, in whole percent, the part the owner wants kept sits. Emitted as
+   * `object-position`, so it decides what a cropped photograph shows — the cover's catalog ratio,
+   * a gallery's 4:3 or a team's square, and a shape given by hand.
+   *
+   * **On the value and not on the placement**, because it is a fact about the photograph: a card's
+   * photo has no placement and is cropped all the same, and a new photograph has its own middle —
+   * replacing the photo removes the field, as it removes `sample` (`setElementImageSrc`).
+   * **Absent is the middle**, which is what every photograph drew before 1.23.0; the verb stores
+   * 50/50 as absent, so «nobody chose» and «somebody chose the middle» are the same state.
+   */
+  focus: z
+    .strictObject({
+      x: z.number().int().min(0).max(100),
+      y: z.number().int().min(0).max(100),
+    })
+    .optional(),
+});
+export type ImageValue = z.infer<typeof imageValueSchema>;
+
 const contentValueSchema = z.union([
   z
     .strictObject({
@@ -107,45 +152,7 @@ const contentValueSchema = z.union([
       marks: marksSchema.optional(),
     })
     .superRefine(withinText),
-  z.strictObject({
-    kind: z.literal("image"),
-    /** Relative path or URL. The publisher rewrites it; the renderer escapes it. */
-    src: z.string(),
-    alt: z.string(),
-    /**
-     * Which sample this photograph is, when it is not the owner's own (ADR 0011).
-     *
-     * Absent means the owner put it there. Present means nobody did: it is the catalog's grey
-     * marker (`"marcador"`) or, once `packages/photobank` has images, that image's bank id. The
-     * editor reads it to label the photo, to count what is still missing and to warn before a
-     * download; **the renderer never emits it**, so a published page is byte for byte the same
-     * with it or without it, and nothing marks a sample photo inside the downloaded site.
-     *
-     * A field rather than a thing deduced from `src`, because the document saying what it carries
-     * is what survives a src convention changing underneath it — and because the obligation is
-     * one line and enforceable: replacing the photo removes the field (`setElementImageSrc`,
-     * with its own test). ADR 0011 asked for exactly this, and for the migration it costs.
-     */
-    sample: z.string().min(1).optional(),
-    /**
-     * **The point of the photograph that survives its crop** (ADR 0084, sprint 41 día 4): how far
-     * across and how far down, in whole percent, the part the owner wants kept sits. Emitted as
-     * `object-position`, so it decides what a cropped photograph shows — the cover's catalog ratio,
-     * a gallery's 4:3 or a team's square, and a shape given by hand.
-     *
-     * **On the value and not on the placement**, because it is a fact about the photograph: a card's
-     * photo has no placement and is cropped all the same, and a new photograph has its own middle —
-     * replacing the photo removes the field, as it removes `sample` (`setElementImageSrc`).
-     * **Absent is the middle**, which is what every photograph drew before 1.23.0; the verb stores
-     * 50/50 as absent, so «nobody chose» and «somebody chose the middle» are the same state.
-     */
-    focus: z
-      .strictObject({
-        x: z.number().int().min(0).max(100),
-        y: z.number().int().min(0).max(100),
-      })
-      .optional(),
-  }),
+  imageValueSchema,
   z
     .strictObject({
       kind: z.literal("link"),
@@ -430,7 +437,11 @@ export const pageSchema = z.strictObject({
 export type Page = z.infer<typeof pageSchema>;
 
 /**
- * One field of one entry: a text, and the marks over its own characters (ADR 0033 §5).
+ * One field of one entry: a text, and the marks over its own characters (ADR 0033 §5) — **or, since
+ * 1.28.0, a photograph** (ADR 0093), whole: the value an image element carries, `sample` and `focus`
+ * included, so a list converted from photographed cards loses nothing and everything that knows a
+ * photograph knows this one. The text arm has no `kind`, as it never had, so every stored entry parses
+ * as it did; the photograph's says `"image"`.
  *
  * **It was a bare `string` until schema 1.8.0, and marks are why it is not.** A bound card's text is
  * a text like any other — the renderer has to split it at the same offsets, escape each piece
@@ -442,13 +453,29 @@ export type Page = z.infer<typeof pageSchema>;
  * So it is shaped like the `text` arm of `contentValueSchema` and checked by the same `withinText`,
  * which is one bounds check rather than two that agree today.
  */
-const entryFieldSchema = z
+const entryTextSchema = z
   .strictObject({
     text: z.string(),
     marks: marksSchema.optional(),
   })
   .superRefine(withinText);
+export type EntryText = z.infer<typeof entryTextSchema>;
+const entryFieldSchema = z.union([entryTextSchema, imageValueSchema]);
 export type EntryField = z.infer<typeof entryFieldSchema>;
+
+/** Whether a field is a photograph (ADR 0093) rather than words. */
+export function isEntryPhoto(field: EntryField | undefined): field is ImageValue {
+  return field !== undefined && "kind" in field && field.kind === "image";
+}
+
+/**
+ * **The words of a field, or `undefined` when it holds none** — a photograph, or no field at all. Every
+ * reader that wants an entry's words (a title, a slug, a card's text) asks this, so a photograph is
+ * never read as an empty title by accident; `checkInvariants` refuses a title field that is a photograph.
+ */
+export function entryText(field: EntryField | undefined): string | undefined {
+  return field === undefined || isEntryPhoto(field) ? undefined : field.text;
+}
 
 /**
  * One entry, and the file name it gets the day its collection has a page per entry (ADR 0040).

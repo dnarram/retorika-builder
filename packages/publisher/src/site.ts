@@ -1,5 +1,6 @@
 import { FAVICON_PATH, faviconSvg, ownFacesFor, ownFontsFor, render } from "@retorika/renderer";
 import {
+  entryText,
   imageSourcesOf,
   type OwnFont,
   type Page,
@@ -161,7 +162,7 @@ function pagePaths(doc: RetorikaDocument): PageFile[] {
         page,
         path,
         slug: entry.slug,
-        title: entry.fields[binding.titleField]?.text ?? page.title,
+        title: entryText(entry.fields[binding.titleField]) ?? page.title,
         entryId: entry.id,
       };
     });

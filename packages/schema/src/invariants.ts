@@ -1,4 +1,5 @@
 import type { ContentElement, RetorikaDocument, Section } from "./document.ts";
+import { entryText, isEntryPhoto } from "./document.ts";
 import { UNLABELLED_SECTIONS } from "./header.ts";
 import { isContainerRole } from "./roles.ts";
 
@@ -298,6 +299,26 @@ export function checkInvariants(doc: RetorikaDocument, lookup?: PresetLookup): V
               `binding reads "${binding.field}" of "${binding.collectionId}", ` +
               `which ${without.length} of its ${collection.entries.length} entries do not carry`,
           });
+          continue;
+        }
+        /**
+         * **A leaf and its field are the same kind** (ADR 0093 §2): a photograph reads a photograph,
+         * words read words. The other way round has nothing to draw — `boundValue` would throw at the
+         * download, the failure the check above exists to move to where the document is written.
+         */
+        const wantsPhoto = element.value?.kind === "image";
+        const mismatched = collection.entries.filter(
+          (entry) => isEntryPhoto(entry.fields[binding.field as string]) !== wantsPhoto,
+        );
+        if (mismatched.length > 0) {
+          violations.push({
+            rule: 5,
+            path: `${at}.content#${element.id}`,
+            message:
+              `${wantsPhoto ? "a photograph" : "a text"} reads "${binding.field}" of ` +
+              `"${binding.collectionId}", which ${mismatched.length} of its ${collection.entries.length} ` +
+              `entries carry as ${wantsPhoto ? "words" : "a photograph"}`,
+          });
         }
       }
 
@@ -382,8 +403,9 @@ export function checkInvariants(doc: RetorikaDocument, lookup?: PresetLookup): V
         message: `"${binding.collectionId}" is drawn per entry by more than one page`,
       });
     }
+    // Titled by words: a photograph has none to give a `<title>` or a file name (ADR 0093 §2).
     const untitled = collection.entries.filter(
-      (entry) => entry.fields[binding.titleField] === undefined,
+      (entry) => entryText(entry.fields[binding.titleField]) === undefined,
     );
     if (untitled.length > 0) {
       violations.push({
@@ -391,7 +413,7 @@ export function checkInvariants(doc: RetorikaDocument, lookup?: PresetLookup): V
         path,
         message:
           `page "${page.id}" titles its entries by "${binding.titleField}", ` +
-          `which ${untitled.length} of the ${collection.entries.length} entries of "${binding.collectionId}" do not carry`,
+          `which ${untitled.length} of the ${collection.entries.length} entries of "${binding.collectionId}" do not carry as words`,
       });
     }
     const unslugged = collection.entries.filter((entry) => entry.slug === undefined);

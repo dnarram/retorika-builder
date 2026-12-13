@@ -162,3 +162,87 @@ describe("a binding the renderer cannot resolve", () => {
     );
   });
 });
+
+/**
+ * **An entry's photograph, drawn** (ADR 0093, sprint 44 día 6): `lista-con-fotos` shows one list of three
+ * — the owner's photograph, a bank photograph with a point chosen, the grey marker — in two galleries, and
+ * has a page per entry whose cover reads the photograph.
+ */
+describe("a bound photograph draws its entry's", () => {
+  const photos = () =>
+    parseDocument(JSON.parse(readFileSync(join(DOCUMENTS_DIR, "lista-con-fotos.json"), "utf8")));
+  const srcs = (html: string) =>
+    [...html.matchAll(/<img [^>]*src="([^"]*)"/g)].map((match) =>
+      match[1]?.startsWith("data:") ? "MARKER" : match[1],
+    );
+
+  it("draws each entry's photograph in each gallery that shows the list, in the entries' order", () => {
+    const { html } = render(photos(), "html");
+    expect(srcs(html)).toEqual([
+      "assets/portada.png",
+      "assets/rosario.svg",
+      "assets/gallery-square.svg",
+      "MARKER",
+      "assets/rosario.svg",
+      "assets/gallery-square.svg",
+      "MARKER",
+    ]);
+  });
+
+  it("draws the point an entry chose on that entry's photograph, and no rule for the template's", () => {
+    const { html } = render(photos(), "html");
+    const chosen = [...html.matchAll(/<img [^>]*gallery-square[^>]*>/g)].map((match) => match[0]);
+    expect(chosen).toHaveLength(2);
+    for (const tag of chosen) expect(tag).toContain('style="object-position:30% 70%"');
+    // The others chose nothing and carry nothing; the stylesheet keys no point to the shared id.
+    expect(html.match(/object-position:30% 70%/g)).toHaveLength(2);
+    expect(html).not.toMatch(/\[data-id="el-photo"\]\[data-role\] \{ object-position/);
+  });
+
+  it("publishes nothing that says which photograph was a sample", () => {
+    const { html } = render(photos(), "html");
+    expect(html).not.toContain("restaurante-bar.03");
+    expect(html).not.toContain("marcador");
+  });
+
+  it("gives each entry's page its own photograph", () => {
+    const page = "page-ficha-galeria";
+    expect(srcs(render(photos(), "html", { pageId: page, entryId: "entry-1" }).html)).toContain(
+      "assets/rosario.svg",
+    );
+    const second = render(photos(), "html", { pageId: page, entryId: "entry-2" }).html;
+    expect(srcs(second)).toContain("assets/gallery-square.svg");
+    expect(srcs(second)).not.toContain("assets/rosario.svg");
+    expect(second).toContain("<h1");
+    expect(second).toContain("El comedor");
+  });
+
+  it("draws the same photographs in the canvas's target, the point included", () => {
+    // `parity.test.ts` walks both trees of every fixture node by node; this says what it means here.
+    const fragment = render(photos(), "dom");
+    const images = [...fragment.querySelectorAll("img")];
+    expect(
+      images.map((img) =>
+        img.getAttribute("src")?.startsWith("data:") ? "MARKER" : img.getAttribute("src"),
+      ),
+    ).toEqual(srcs(render(photos(), "html").html));
+    expect(
+      images.filter((img) => img.getAttribute("style") === "object-position:30% 70%"),
+    ).toHaveLength(2);
+  });
+
+  it("refuses a photograph bound to words rather than drawing an empty box", () => {
+    const doc = photos();
+    const broken = {
+      ...doc,
+      collections: doc.collections.map((collection) => ({
+        ...collection,
+        entries: collection.entries.map((entry) => ({
+          ...entry,
+          fields: { ...entry.fields, photo: { text: "no es una foto" } },
+        })),
+      })),
+    };
+    expect(() => render(broken, "html")).toThrow(/is a photograph and reads "photo".*holds words/);
+  });
+});

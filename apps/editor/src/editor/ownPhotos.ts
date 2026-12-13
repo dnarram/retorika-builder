@@ -27,7 +27,8 @@ export function listOwnPhotoSrcs(doc: RetorikaDocument): string[] {
   const seen = new Set<string>();
 
   for (const source of imageSourcesOf(doc)) {
-    if (source.kind === "element") {
+    // An entry's photograph (ADR 0093) is read like an element's: `sample` says the same thing there.
+    if (source.kind === "element" || source.kind === "entry") {
       // Somebody else's bytes, or nobody's: a bank id or the marker. The marker is a `data:` URI
       // as well, so it is excluded twice over, and that is deliberate — the field is what the
       // document *says*, and the shape of the src is a convention that could change under it.

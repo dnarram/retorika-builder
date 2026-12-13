@@ -512,6 +512,7 @@
   "editor.download.tooHeavy.close": "Entendido",
   "editor.download.tooHeavy.siteBackground": "Fondo de la web",
   "editor.download.tooHeavy.sectionBackground": "Fondo de {section}",
+  "editor.download.tooHeavy.entryPhoto": "Foto {n} de la lista «{list}»",
   "editor.download.tooManyPhotos.close": "Entendido",
   "editor.download.warning.title": "Antes de descargar",
   "editor.download.warning.sample.one": "Tu web tiene 1 foto de ejemplo. No es de tu negocio, y quien visite tu web puede pensar que sí.",
