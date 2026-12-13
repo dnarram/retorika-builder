@@ -10,13 +10,7 @@ import type { HelpLineSays } from "./helpLine.ts";
 import { Icon, Sign } from "./icons.tsx";
 import { leave } from "./leaving.ts";
 import { wireMagnet } from "./magnet.ts";
-import {
-  canvasLayoutWidth,
-  DESKTOP_LAYOUT_WIDTH,
-  desktopLayoutWidth,
-  lookFits,
-  NARROWEST_WIDTH,
-} from "./overflowCheck.ts";
+import { canvasLayoutWidth, DESKTOP_LAYOUT_WIDTH, lookFits } from "./overflowCheck.ts";
 import { overscrollFor } from "./overscroll.ts";
 import {
   DOT_RADIUS,
@@ -2489,7 +2483,7 @@ export function EditorShell({
                 <button
                   type="button"
                   onClick={() => onLookEnd?.()}
-                  className="cursor-pointer rounded-[5px] border-0 bg-ui-brand-surface px-2 py-px text-[11px] leading-4 font-semibold text-ui-brand"
+                  className="cursor-pointer rounded-ui-sm border-0 bg-ui-brand-surface px-2 py-px text-[11px] leading-4 font-semibold text-ui-brand-deep"
                 >
                   {es["editor.canvas.lookEnd"]}
                 </button>

@@ -864,7 +864,7 @@ export function OverflowDialog({
                 <button
                   type="button"
                   onClick={onLook}
-                  className="h-8 cursor-pointer self-start rounded-[8px] border border-ui-border bg-white px-3 text-[13px] font-semibold text-ui-brand"
+                  className="h-8 cursor-pointer self-start rounded-ui-sm border border-ui-border bg-white px-3 text-[13px] font-semibold text-ui-brand-deep"
                 >
                   {es["editor.download.overflow.look"].replace("{px}", String(LOOK_WIDTH))}
                 </button>
