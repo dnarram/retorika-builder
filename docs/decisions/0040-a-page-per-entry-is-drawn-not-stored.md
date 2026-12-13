@@ -191,3 +191,8 @@ page but the browser's back button. Since [ADR 0088](0088-every-downloaded-page-
 name as a link to `./index.html`, the brand's own rules. It is drawn on every page after the first of
 such a site, a ficha or not, and on none of a site that draws a header. The page still knows nothing
 about the collection.
+
+> **Note — the ficha's photograph is the entry's (sprint 44 día 6, [ADR 0093](0093-an-entry-of-a-list-keeps-a-photograph.md) §5).**
+> §6's cover was born with the catalog's marker, «the same on every drawn page». When the entries carry a
+> photograph, the cover's photograph is born bound to the first one, so each entry's page shows its own; a
+> list of words alone keeps the marker as before, and no page created before 1.28.0 changes.

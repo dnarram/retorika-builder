@@ -13247,3 +13247,72 @@ de lo automático y la línea desaparece. «Deshacer» la trae con sus dos eleme
 **Saboteos, todos rojos**: «Volver a lo automático» que no limpia (el esquema y la caminata); «en otro
 orden» leído del número guardado (la prueba del empate); la fila sin su marca (la prueba de la fila y la
 caminata).
+
+### Día 6 — una entrada guarda una foto (ADR 0093, esquema 1.28.0) (PR de `feat/una-entrada-guarda-una-foto`)
+
+**Lo que ves: nada en pantalla todavía, y es a propósito.** El editor aún no puede crear la foto de una
+ficha. Llega el día 7, cuando «Equipo» y «Galería» se convierten en listas. Hoy cambian el modelo, el
+renderer, la página de cada ficha, la descarga y la cuenta, para que el día 7 solo tenga que abrir la
+puerta.
+
+**El modelo** (decisión *a*). Un campo de una ficha es un texto, como siempre, o la foto de un elemento
+entera: `src`, `alt`, `sample` y `focus`. Es el mismo valor, no uno más estrecho, así que una foto «de
+ejemplo» sigue siéndolo en una ficha y el punto del recorte viaja con ella.
+
+**Convertir una lista entrega cada foto tal como está** (tu ajuste 3), y la prueba lo asevera caso por
+caso:
+
+| La tarjeta tenía | La ficha guarda |
+|---|---|
+| Una foto del dueño | El mismo `src`, sigue siendo suya: no se vuelve a subir |
+| Una foto del banco | El mismo `src` y su `sample`: sigue contando y avisando como de ejemplo |
+| El hueco gris | El marcador: sigue siendo un hueco |
+
+Una tarjeta sin foto donde otra la tiene se rechaza, y el mensaje dice cuál. En «Galería» y «Equipo» no
+puede pasar, porque la foto es obligatoria. Qué guarda una ficha sin foto se decide el día 9, con las fotos
+opcionales de la carta. «Deshacer la lista» devuelve a cada tarjeta la foto de su ficha. Ligar otra
+sección a la lista solo liga la foto si la lista la tiene; contra una lista de solo palabras la foto sigue
+siendo la de la plantilla, como antes.
+
+**Lo que se dibuja.** Cada tarjeta enseña la foto de su ficha, en cada sección que enseña la lista. La
+página de cada ficha nace con la foto de portada ligada a la primera foto de las fichas, así que cada
+página enseña la suya (decisión *e*). **El punto del recorte de cada foto va escrito en la propia
+foto**: una tarjeta dibujada desde una ficha no tiene identidad en la página publicada, porque todas
+comparten el `data-id` de la plantilla, así que ninguna regla de la hoja de estilo puede alcanzar una sola.
+La forma sigue siendo de la tarjeta (decisión *d*).
+
+**Contar hoy, listar el día que exista** (tu ajuste 4 y tu nota 2). `imageSourcesOf` nombra desde hoy la
+foto de cada ficha: la descarga la cuenta y envía sus bytes, la cuenta la guarda, y el editor trae las del
+banco. **«Fotos» todavía no las lista.** La prueba que ata contar y listar nombra esa excepción y la
+condición con la que caduca: la constante `ENTRY_PHOTOS_OFFERED`, que vale `false` mientras «Listas» no
+ofrece convertir una «Galería». La misma prueba asevera que de verdad no la ofrece. El día 7 la oferta se
+abre, la constante pasa a `true` y la prueba exige las filas de «Fotos». Hasta hoy la oferta se escondía
+porque el verbo se negaba; como el verbo ya acepta fotos, ahora se esconde con nombre propio.
+
+**Una decisión que corregí antes de escribirla.** Mi ADR decía al principio que la foto propia de una
+plantilla ligada salía del recorrido, porque no se dibuja. Al leer quién usa el recorrido cambié de
+opinión. La reconciliación de la cuenta borra del cubo lo que el recorrido no nombra, y «Deshacer» o
+deshacer la lista pueden volver a dibujar esa foto sin subirla. La foto de un elemento oculto siempre ha
+estado en el recorrido por la misma razón. Así que el recorrido nombra todo lo que el documento guarda,
+dibujado o no. Una foto enviada sin dibujarse cuesta unos cientos de KB; una borrada del cubo le cuesta al
+dueño su foto.
+
+**La vuelta a 1.27.0** (decisión *h*) pierde las fotos y lo dice: los campos de foto salen de las fichas y
+cada hoja que los leía se desliga, así que cada tarjeta vuelve a dibujar la foto de la plantilla.
+
+**Lo que cambia en las webs guardadas, contado.** Las tres cosas nuevas que dibuja el renderer necesitan una
+foto ligada a una ficha, y antes de hoy el editor no podía crearla. En el corpus, **0 de 33**: las 33
+goldens son idénticas byte a byte, y la única nueva es `lista-con-fotos`. En las cuentas, una consulta de
+solo lectura que corres tú, probada en un Postgres propio. **Tu decisión escrita entra en la nota de la ADR
+0093 antes de fusionar.**
+
+**Lo que corrió**: `test:golden` (38: las 33 idénticas, la nueva y 4 del mecanismo), `test:a11y` (2 415),
+`size`, `lighthouse` (27), `schema:guard` con su migración y su ida y vuelta, y las pruebas del esquema, el
+renderer (las dos dianas), el catálogo, el publicador (los bytes una vez aunque la lista se enseñe dos
+veces) y el editor.
+
+**Saboteos, todos rojos**: la tarjeta que dibuja la foto de la plantilla; el recorrido sin las fichas
+(esquema y publicador); la conversión que no rechaza una tarjeta sin foto; los tipos sin comprobar; la vuelta
+que no desliga; la oferta abierta sin las filas (la excepción caduca y la prueba exige las filas); el punto
+sin dibujar; la foto del banco de una ficha contada como del dueño; la portada de la ficha sin ligar (el
+catálogo).

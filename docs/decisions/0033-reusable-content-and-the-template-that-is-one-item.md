@@ -276,3 +276,8 @@ words, because a refusal a caller cannot act on is one that gets worked around.
   after this one does not have to come back and work it out. **And on this pillar, five promises of
   five since 13 October 2026**: [ADR 0040](0040-a-page-per-entry-is-drawn-not-stored.md) built the
   two this file left out.
+
+> **Note — an entry keeps a photograph (sprint 44 día 6, [ADR 0093](0093-an-entry-of-a-list-keeps-a-photograph.md)).**
+> §5's field, «a text and its marks», is since schema 1.28.0 a text **or a photograph**, the value an image
+> element carries, whole. `collectionFromList` no longer refuses a card with a photograph: it hands each
+> card's over as it is. A leaf and its field are the same kind, which `checkInvariants` holds.

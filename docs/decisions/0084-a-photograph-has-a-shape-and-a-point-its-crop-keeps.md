@@ -165,3 +165,10 @@ is not where it aimed), one step; three → and one Mayús+↓ written as one st
 centro» back to `50% 50%`. In the close's tour, by the arrows at 1024, 1280 and 1440 and by a finger on an
 emulated iPad. **Sabotaged**: the gallery not counted as cropping (the unit test red, and the walk finds no
 «Punto»); a step per key (red at the serial); the hand writing nothing (red at the canvas).
+
+> **Note — the point of an entry's photograph (sprint 44 día 6, [ADR 0093](0093-an-entry-of-a-list-keeps-a-photograph.md) §4).**
+> A list's entry carries its photograph whole, `focus` included: the shape stays the card's, the point is
+> each photograph's. A card drawn from an entry has no identity a stylesheet rule could reach — every card
+> shares the template's `data-id` — so a bound photograph's point is drawn **inline on its `<img>`**
+> (`object-position`), as a free section's photograph carries its grid placement, and the stylesheet keys no
+> point to the template's id. Choosing it in «Listas» is sprint 44 día 8.

@@ -118,6 +118,21 @@ goes back to the template's photograph**, the state ADR 0033 had.
 - **The editor**: the conversion's offer, the panel's rows, the photograph in «Listas» and its point (días 7
   and 8). Today nothing in the editor can make an entry's photograph.
 
+## What changes in a saved site, counted
+
+The renderer draws three new things, and each of them needs what no saved site can hold before 1.28.0:
+
+1. **A bound photograph draws its entry's** (`boundValue`). It needs a photograph leaf with a binding to a
+   field — which nothing in the editor wrote before today: `bindFor` bound only words, `collectionFromList`
+   refused a card with a photograph, the page per entry's cover photograph was born unbound.
+2. **That photograph's point, inline on its `<img>`.** The same condition.
+3. **The stylesheet keys no point to a bound photograph's own value** (`photoShapeCss`). The same condition.
+
+- **Corpus: 0 of 33.** The 33 goldens are identical, byte for byte; the only new golden is `lista-con-fotos`.
+- **Accounts:** a read-only query counts the sites with a bound photograph and the sites with a photograph in an
+  entry — expected 0 and 0, by the construction above. Its result, run by David, comes here.
+- **David's written decision:** *pending — asked for in the pull request of sprint 44 día 6, before it merges.*
+
 ## Consequences
 
 - **`SCHEMA_VERSION` is 1.28.0.** Every stored document opens through `migrateToCurrent` unchanged.
