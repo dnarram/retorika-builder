@@ -74,8 +74,10 @@ describe("the Qué hago preset", () => {
     ]);
   });
 
-  it("declares the shape of a card: a title and an optional description", () => {
+  it("declares the shape of a card: an optional photograph, a title and an optional description", () => {
     expect(SERVICES_ITEM_SLOTS).toEqual([
+      // Optional since sprint 44 día 9 (ADR 0093): a card is born without it.
+      { slot: "photo", role: "image", min: 0, max: 1 },
       { slot: "title", role: "heading", min: 1, max: 1 },
       { slot: "description", role: "body", min: 0, max: 1 },
     ]);

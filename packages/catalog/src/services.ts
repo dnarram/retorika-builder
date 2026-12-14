@@ -24,6 +24,11 @@ export const SERVICES_SLOTS: readonly PresetSlot[] = [
  * lets `blankSection` build a card without knowing that this particular section has cards.
  */
 export const SERVICES_ITEM_SLOTS: readonly PresetSlot[] = [
+  // **An optional photograph** (sprint 44 día 9, ADR 0093): `0..1`, so a card is born without one
+  // and is drawn byte for byte as before; first, so a card that has one reads picture, then name. A
+  // card without one is not a gap — nothing is drawn and the download does not warn (`cardHole`
+  // answers nothing for an optional slot). Reached by «Poner foto» on the card, or in «Listas».
+  { slot: "photo", role: "image", min: 0, max: 1 },
   { slot: "title", role: "heading", min: 1, max: 1 },
   { slot: "description", role: "body", min: 0, max: 1 },
 ];
