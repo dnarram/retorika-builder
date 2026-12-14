@@ -774,6 +774,7 @@ export function Editor({
   onSetEntryField,
   onRemoveEntry,
   onRemoveEntryPhoto,
+  onSetEntryFocus,
   onMoveEntry,
   onRenamePage,
   onMovePage,
@@ -1008,6 +1009,8 @@ export function Editor({
   onRemoveEntry: (collectionId: string, entryId: string) => void;
   /** «Quitar la foto» of a ficha (ADR 0093): the field goes, one step. */
   onRemoveEntryPhoto: (target: EntryPhotoTarget) => void;
+  /** The point a ficha's photograph keeps (sprint 44 día 8): one step, written on the ficha. */
+  onSetEntryFocus: (target: EntryPhotoTarget, focus: Focus | undefined) => void;
   onMoveEntry: (collectionId: string, entryId: string, toIndex: number) => void;
   onRenamePage: (pageId: string, title: string) => void;
   onMovePage: (pageId: string, toIndex: number) => void;
@@ -1121,6 +1124,8 @@ export function Editor({
   arrivedByScene?: boolean | undefined;
 }) {
   const [state, setState] = useState<DownloadState>("idle");
+  /** The photographs a refused download did not carry, by their «Fotos» words (sprint 44 día 8). */
+  const [missingPhotos, setMissingPhotos] = useState<readonly string[]>([]);
   /** Which real stage of the download the building screen says, and whether it is on its way
    * out toward «Descargar» (sprint 36 día 4). */
   const [buildingStage, setBuildingStage] = useState<BuildingStage | null>(null);
@@ -2995,6 +3000,7 @@ export function Editor({
       announcement,
       download: state,
       photoError,
+      missingPhotos,
       placeholders,
       coloursApplied,
       gesture,
@@ -11271,6 +11277,16 @@ export function Editor({
         // with the one refusal the owner can meet named by the header the route sets.
         setBuildingStage(null);
         const refusal = response.headers.get("X-Retorika-Refusal");
+        if (refusal === "missing-photo") {
+          // Which ones: those the document names whose bytes this browser does not hold — what the
+          // route found missing, named by the words the owner sees in «Fotos».
+          const labels = photoLabels(site);
+          setMissingPhotos(
+            uploadSourcesOf(site)
+              .filter((src) => !photoUrls.has(src))
+              .map((src) => labels.get(src) ?? src),
+          );
+        }
         setState(
           refusal === "dead-destination"
             ? "refusedDead"
@@ -11969,6 +11985,7 @@ export function Editor({
             onReplaceEntryPhoto={replaceEntryPhoto}
             onChangeLogo={replaceLogo}
             onSetImageFocus={onSetImageFocus}
+            onSetEntryFocus={onSetEntryFocus}
             onGoToPhoto={(photo) => {
               // The panel is also a way of finding a photograph: show the page it is on and select
               // its section, which scrolls the canvas to it. The logo's place is «Menú», where its
@@ -12118,6 +12135,7 @@ export function Editor({
             photoUrls={photoUrls}
             onReplaceEntryPhoto={replaceEntryPhoto}
             onRemoveEntryPhoto={onRemoveEntryPhoto}
+            onSetEntryFocus={onSetEntryFocus}
             onClose={() => showRail("sections")}
           />
         ) : effectiveRail === "design" ? (

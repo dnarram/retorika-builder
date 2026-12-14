@@ -580,6 +580,40 @@ export function removeEntryPhoto(
   );
 }
 
+/**
+ * **The point a ficha's photograph keeps when it is cropped** (sprint 44 día 8, ADR 0093 §4, ADR 0084):
+ * on the photograph, as on an element's — the crop itself is the card's. Clamped to whole percent, and
+ * the middle stored as absent, as `setImageFocus` stores it, so «nobody chose» and «somebody chose the
+ * middle» are one state. The identical document when nothing moves; refused by name for a ficha with no
+ * photograph there, which has nothing to keep a point of.
+ */
+export function setEntryPhotoFocus(
+  doc: RetorikaDocument,
+  collectionId: string,
+  entryId: string,
+  field: string,
+  focus: { readonly x: number; readonly y: number } | undefined,
+): RetorikaDocument {
+  const collection = findCollection(doc, collectionId, "setEntryPhotoFocus");
+  const entry = collection.entries.find((candidate) => candidate.id === entryId);
+  if (!entry) throw new Error(`setEntryPhotoFocus: no entry "${entryId}" in "${collectionId}"`);
+  const photo = entry.fields[field];
+  if (!isEntryPhoto(photo)) {
+    throw new Error(`setEntryPhotoFocus: entry "${entryId}" has no photograph in "${field}"`);
+  }
+  const clamp = (value: number) => Math.min(100, Math.max(0, Math.round(value)));
+  const point = focus === undefined ? undefined : { x: clamp(focus.x), y: clamp(focus.y) };
+  const stored = point === undefined || (point.x === 50 && point.y === 50) ? undefined : point;
+  const { focus: _was, ...rest } = photo;
+  return setEntryField(
+    doc,
+    collectionId,
+    entryId,
+    field,
+    stored === undefined ? rest : { ...rest, focus: stored },
+  );
+}
+
 /** One entry gone — refused if it would leave a bound section under its minimum (§8). */
 export function removeEntry(
   doc: RetorikaDocument,

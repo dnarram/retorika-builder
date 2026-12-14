@@ -1,12 +1,13 @@
 "use client";
 
-import { blankItem } from "@retorika/catalog";
+import { blankItem, PLACEHOLDER_SAMPLE_ID } from "@retorika/catalog";
 import {
   type CardinalityBlock,
   type Collection,
   type EntryField,
   type EntryText,
   entryPageOf,
+  entryText,
   isEntryPhoto,
   MAX_PAGES,
   type MarkRun,
@@ -17,11 +18,13 @@ import {
 } from "@retorika/schema";
 import { useEffect, useId, useRef, useState } from "react";
 import { entriesCount, entryPagesSentence } from "../editor/countSentences.ts";
+import type { Focus } from "../editor/focalPoint.ts";
 import { PanelHeader, panelFrame, panelRow, SmallButton } from "../editor/panelKit.tsx";
-import { stateOf } from "../editor/photoInventory.ts";
+import { listCrops, stateOf } from "../editor/photoInventory.ts";
 import type { EntryPhotoTarget } from "../editor/photos.ts";
 import { itemSlotLabel } from "../editor/sectionFields.ts";
 import es from "../locales/es.json" with { type: "json" };
+import { FocusPicker } from "./FocusPicker.tsx";
 
 /**
  * «Listas» — the rail's seventh item, and the fourth pillar of «el modo estudio» (ADR 0033).
@@ -77,6 +80,7 @@ export function CollectionsPanel({
   photoUrls,
   onReplaceEntryPhoto,
   onRemoveEntryPhoto,
+  onSetEntryFocus,
   onClose,
 }: {
   document: RetorikaDocument;
@@ -138,6 +142,8 @@ export function CollectionsPanel({
   onReplaceEntryPhoto: (target: EntryPhotoTarget) => void;
   /** «Quitar la foto»: the field goes; the card shows the hole or nothing, never the template's. */
   onRemoveEntryPhoto: (target: EntryPhotoTarget) => void;
+  /** The point the crop keeps (sprint 44 día 8), written on the ficha. */
+  onSetEntryFocus: (target: EntryPhotoTarget, focus: Focus | undefined) => void;
   onClose: () => void;
 }) {
   const headingId = useId();
@@ -270,6 +276,7 @@ export function CollectionsPanel({
                   photoUrls={photoUrls}
                   onReplaceEntryPhoto={onReplaceEntryPhoto}
                   onRemoveEntryPhoto={onRemoveEntryPhoto}
+                  onSetEntryFocus={onSetEntryFocus}
                 />
               </li>
             ))}
@@ -307,6 +314,7 @@ function CollectionRow({
   photoUrls,
   onReplaceEntryPhoto,
   onRemoveEntryPhoto,
+  onSetEntryFocus,
 }: {
   collection: Collection;
   doc: RetorikaDocument;
@@ -343,8 +351,14 @@ function CollectionRow({
   onReplaceEntryPhoto: (target: EntryPhotoTarget) => void;
   /** «Quitar la foto»: the field goes; the card shows the hole or nothing, never the template's. */
   onRemoveEntryPhoto: (target: EntryPhotoTarget) => void;
+  /** The point the crop keeps (sprint 44 día 8), written on the ficha. */
+  onSetEntryFocus: (target: EntryPhotoTarget, focus: Focus | undefined) => void;
 }) {
   const uses = usesOfCollection(doc, collection.id);
+  /** Whether a section shows this list with its photographs cropped, so a point means something. */
+  const crops = listCrops(doc, collection.id);
+  /** Which ficha's point is open: one at a time, as in «Fotos». */
+  const [pointOpen, setPointOpen] = useState<string | null>(null);
   // The sections that show the cards; a page drawn per entry is a use too (kind `page`), but it is
   // not a section the owner reads as «se muestra en», and it has its own paragraph below.
   const listUses = uses.filter((use) => use.kind === "list");
@@ -525,6 +539,10 @@ function CollectionRow({
                     const value = entry.fields[field];
                     const photo = isEntryPhoto(value) ? value : undefined;
                     const target = { collectionId: collection.id, entryId: entry.id, field };
+                    const pointKey = `${entry.id}:${field}`;
+                    // «Punto» where a section shows the list cropped, and never on the hole.
+                    const offersPoint =
+                      photo !== undefined && photo.sample !== PLACEHOLDER_SAMPLE_ID && crops;
                     return (
                       <div
                         key={`photo:${field}`}
@@ -556,11 +574,32 @@ function CollectionRow({
                           }
                           onClick={() => onReplaceEntryPhoto(target)}
                         />
+                        {offersPoint ? (
+                          <SmallButton
+                            label={es["editor.photos.point"]}
+                            name={es["editor.photos.pointLabel"].replace(
+                              "{where}",
+                              entryText(
+                                Object.values(entry.fields).find((each) => !isEntryPhoto(each)),
+                              ) ?? entry.id,
+                            )}
+                            expanded={pointOpen === pointKey}
+                            onClick={() => setPointOpen(pointOpen === pointKey ? null : pointKey)}
+                          />
+                        ) : null}
                         {photo ? (
                           <SmallButton
                             label={es["editor.collections.photo.remove"]}
                             onClick={() => onRemoveEntryPhoto(target)}
                             danger
+                          />
+                        ) : null}
+                        {offersPoint && pointOpen === pointKey && photo ? (
+                          <FocusPicker
+                            id={`point-${collection.id}-${pointKey}`}
+                            src={photoUrls.get(photo.src) ?? photo.src}
+                            focus={photo.focus}
+                            onCommit={(focus) => onSetEntryFocus(target, focus)}
                           />
                         ) : null}
                       </div>

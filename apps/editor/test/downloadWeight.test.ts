@@ -149,7 +149,11 @@ describe("photoLabels", () => {
 
   it("names a ficha's photograph as its «Fotos» row does, with its page (ADR 0093)", () => {
     const labels = photoLabels(fixture("lista-con-fotos"));
-    expect(labels.get("assets/gallery-square.svg")).toBe("Foto 2 de Galería · Taberna del Puerto");
+    // Its ficha's words, as the row says them — until sprint 44 día 8 the warning said the card's
+    // («Foto 2 de Galería»), which no row in «Fotos» showed.
+    expect(labels.get("assets/gallery-square.svg")).toBe(
+      "El comedor · lista «Galería» · Taberna del Puerto",
+    );
   });
 
   it("calls a background what it is", () => {

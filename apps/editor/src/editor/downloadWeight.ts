@@ -2,7 +2,7 @@ import { presetFor } from "@retorika/catalog";
 import { imageSourcesOf, type RetorikaDocument } from "@retorika/schema";
 import es from "../locales/es.json" with { type: "json" };
 import { MAX_DOWNLOAD_BODY_BYTES } from "./downloadLimits.ts";
-import { listPhotos, sectionNameOf } from "./photoInventory.ts";
+import { listPhotos, photoRowWords, sectionNameOf } from "./photoInventory.ts";
 
 /**
  * **What a download will weigh, judged before it is sent** (sprint 44 día 2). `/api/download` refuses a
@@ -66,16 +66,9 @@ export function photoLabels(doc: RetorikaDocument): Map<string, string> {
   };
   for (const photo of listPhotos(doc)) {
     if (labels.has(photo.src)) continue;
-    if (photo.kind === "logo") {
-      labels.set(photo.src, es["editor.photos.logo"]);
-      continue;
-    }
-    const where = photo.itemNumber
-      ? es["editor.photos.whereInList"]
-          .replace("{n}", String(photo.itemNumber))
-          .replace("{section}", photo.sectionName)
-      : photo.sectionName;
-    labels.set(photo.src, onPage(where, photo.pageId));
+    // The «Fotos» row's own words (sprint 44 día 8): the logo alone, everything else with its page.
+    const words = photoRowWords(photo);
+    labels.set(photo.src, photo.kind === "logo" ? words : onPage(words, photo.pageId));
   }
   for (const source of imageSourcesOf(doc)) {
     if (source.kind !== "background" || labels.has(source.src)) continue;

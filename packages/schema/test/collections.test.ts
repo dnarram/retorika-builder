@@ -15,6 +15,7 @@ import {
   removeEntryPhoto,
   renameCollection,
   setEntryField,
+  setEntryPhotoFocus,
   unbindElement,
   unbindList,
   usesOfCollection,
@@ -1375,5 +1376,30 @@ describe("an entry keeps a photograph", () => {
     // A ficha with no photograph may be given one: no kind to keep.
     const none = removeEntryPhoto(doc, collectionId, "entry-1", "photo");
     expect(() => setEntryField(none, collectionId, "entry-1", "photo", own)).not.toThrow();
+  });
+
+  /** **The point of a ficha's photograph** (sprint 44 día 8). */
+  it("keeps a point on a ficha's photograph, the middle as absent, and refuses a ficha with none", () => {
+    const doc = converted();
+    const collectionId = doc.collections[0]?.id ?? "";
+    const pointed = setEntryPhotoFocus(doc, collectionId, "entry-1", "photo", { x: 20.4, y: 80 });
+    expect(pointed.collections[0]?.entries[0]?.fields["photo"]).toMatchObject({
+      focus: { x: 20, y: 80 },
+    });
+    expect(checkInvariants(pointed)).toEqual([]);
+    // The bank's mark stays: a point is not a new photograph.
+    const bank = setEntryPhotoFocus(doc, collectionId, "entry-2", "photo", { x: 10, y: 10 });
+    expect(bank.collections[0]?.entries[1]?.fields["photo"]).toMatchObject({
+      sample: "restaurante-bar.03",
+      focus: { x: 10, y: 10 },
+    });
+    // The middle is no point at all; and nothing moving is the identical document.
+    const middle = setEntryPhotoFocus(pointed, collectionId, "entry-1", "photo", { x: 50, y: 50 });
+    expect(middle.collections[0]?.entries[0]?.fields["photo"]).not.toHaveProperty("focus");
+    expect(setEntryPhotoFocus(middle, collectionId, "entry-1", "photo", undefined)).toBe(middle);
+    const none = removeEntryPhoto(doc, collectionId, "entry-1", "photo");
+    expect(() =>
+      setEntryPhotoFocus(none, collectionId, "entry-1", "photo", { x: 1, y: 1 }),
+    ).toThrow(/has no photograph in "photo"/);
   });
 });

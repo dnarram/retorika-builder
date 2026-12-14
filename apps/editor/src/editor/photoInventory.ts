@@ -78,6 +78,17 @@ export interface PhotoEntry extends ElementAddress {
  * `.rb-gallery .rb-item img`, `.rb-team .rb-item img`, each `object-fit: cover`). */
 const CROPPING: ReadonlySet<string> = new Set([COVER_ID, GALLERY_ID, TEAM_ID]);
 
+/**
+ * Whether a section shows this list with its cards' photographs cropped (sprint 44 día 8) — a
+ * «Galería»'s 4:3, an «Equipo»'s square — so the point a ficha's photograph keeps means something.
+ * «Fotos» and «Listas» both ask here, so the two doors never disagree about where «Punto» is.
+ */
+export function listCrops(doc: RetorikaDocument, collectionId: string): boolean {
+  return usesOfCollection(doc, collectionId).some(
+    (use) => use.kind === "list" && CROPPING.has(use.catalogId),
+  );
+}
+
 export function stateOf(sample: string | undefined): PhotoState {
   if (sample === undefined) return "own";
   return sample === PLACEHOLDER_SAMPLE_ID ? "empty" : "sample";
@@ -206,7 +217,10 @@ export function listPhotos(doc: RetorikaDocument): PhotoEntry[] {
           src: value.src,
           alt: value.alt,
           state: stateOf(value.sample),
-          crops: false,
+          // Cropped where the list is shown in a section that crops its cards' photographs — a
+          // «Galería»'s 4:3, an «Equipo»'s square — so the point the crop keeps means something
+          // (sprint 44 día 8). Never the hole, which is not a photograph yet.
+          crops: stateOf(value.sample) !== "empty" && listCrops(doc, collection.id),
           ...(value.focus === undefined ? {} : { focus: value.focus }),
         });
       }
@@ -214,6 +228,28 @@ export function listPhotos(doc: RetorikaDocument): PhotoEntry[] {
   }
 
   return photos;
+}
+
+/**
+ * **What a «Fotos» row is called** (sprint 44 día 8): the words the panel shows and the words the
+ * download's weight warning and its refusal use for the same photograph — one function, so the three
+ * cannot name one photograph three ways. A ficha's: its words and its list («La barra · lista
+ * «Galería»»); a card's: its number in its section («Foto 2 de Galería»); anything else, its section.
+ */
+export function photoRowWords(
+  photo: Pick<PhotoEntry, "kind" | "entry" | "entryName" | "itemNumber" | "sectionName">,
+): string {
+  if (photo.kind === "logo") return es["editor.photos.logo"];
+  const inList = (n: number) =>
+    es["editor.photos.whereInList"]
+      .replace("{n}", String(n))
+      .replace("{section}", photo.sectionName);
+  if (photo.entry) {
+    return es["editor.photos.ofEntry"]
+      .replace("{name}", photo.entryName ?? inList(photo.itemNumber ?? 1))
+      .replace("{list}", photo.sectionName);
+  }
+  return photo.itemNumber ? inList(photo.itemNumber) : photo.sectionName;
 }
 
 export interface PhotoCounts {

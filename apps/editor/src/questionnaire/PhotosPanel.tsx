@@ -1,9 +1,8 @@
 "use client";
 
 import type { ElementAddress, RetorikaDocument } from "@retorika/schema";
-import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useState } from "react";
-import { RUN_IDLE_MS } from "../editor/arrowRun.ts";
-import { type Focus, focusAt, focusKey, MIDDLE } from "../editor/focalPoint.ts";
+import { useId, useState } from "react";
+import type { Focus } from "../editor/focalPoint.ts";
 import {
   arriveSharp,
   Note,
@@ -17,9 +16,11 @@ import {
   listPhotos,
   type PhotoEntry,
   type PhotoState,
+  photoRowWords,
 } from "../editor/photoInventory.ts";
 import type { EntryPhotoTarget } from "../editor/photos.ts";
 import es from "../locales/es.json" with { type: "json" };
+import { FocusPicker } from "./FocusPicker.tsx";
 
 /**
  * «Fotos» — the rail's fourth item, and the last one that was still a `FASE 2` badge.
@@ -41,6 +42,7 @@ export function PhotosPanel({
   onGoToPhoto,
   onReplaceEntryPhoto,
   onSetImageFocus,
+  onSetEntryFocus,
   photoUrls,
   photosMissing = null,
   onClose,
@@ -62,6 +64,8 @@ export function PhotosPanel({
   ) => void;
   /** The point a cropped photograph keeps (ADR 0084), written once a gesture or a run of keys ends. */
   onSetImageFocus: (address: ElementAddress, focus: Focus | undefined) => void;
+  /** The same for a ficha's photograph (sprint 44 día 8): written on the ficha, as a card draws it. */
+  onSetEntryFocus: (target: EntryPhotoTarget, focus: Focus | undefined) => void;
   /** Object URLs for photographs already uploaded, keyed by the `src` the document carries —
    * the same map the preview needs, for the same reason: a bundle-relative path resolves against
    * the parent page inside a `srcDoc` iframe and 404s. */
@@ -91,26 +95,8 @@ export function PhotosPanel({
   // single-page site it is the same words under every row, which is noise wearing the costume of
   // information — and the rows are narrow enough that the space is worth more than the repetition.
   const showsPage = doc.pages.length > 1;
-  /** Which row's point is open, and where the point is while the hand or the keys move it. */
+  /** Which row's point is open: one at a time. The point itself is `FocusPicker`'s. */
   const [pointOpen, setPointOpen] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Focus | null>(null);
-  const held = useRef<{ address: ElementAddress; box: HTMLElement } | null>(null);
-  const keysIdle = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (keysIdle.current) clearTimeout(keysIdle.current);
-    },
-    [],
-  );
-
-  /** The point under the hand, held inside the photograph's drawn box. */
-  const pointUnder = (event: ReactPointerEvent<HTMLElement>, box: HTMLElement): Focus => {
-    const rect = box.getBoundingClientRect();
-    return focusAt(
-      { x: event.clientX, y: event.clientY },
-      { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom },
-    );
-  };
 
   return (
     <section aria-labelledby={headingId} className={panelFrame}>
@@ -161,23 +147,8 @@ export function PhotosPanel({
               const rowKey = photo.entry
                 ? `entry:${photo.entry.collectionId}:${photo.entry.entryId}:${photo.entry.field}`
                 : `${photo.sectionId}:${photo.elementId}`;
-              // A ficha's row says the ficha's own words and its list (ADR 0093); a card's, its
-              // number in its section.
-              const where = photo.entry
-                ? es["editor.photos.ofEntry"]
-                    .replace(
-                      "{name}",
-                      photo.entryName ??
-                        es["editor.photos.whereInList"]
-                          .replace("{n}", String(photo.itemNumber ?? 1))
-                          .replace("{section}", photo.sectionName),
-                    )
-                    .replace("{list}", photo.sectionName)
-                : photo.itemNumber
-                  ? es["editor.photos.whereInList"]
-                      .replace("{n}", String(photo.itemNumber))
-                      .replace("{section}", photo.sectionName)
-                  : photo.sectionName;
+              // The same words «Fotos», the weight warning and the refusal use (sprint 44 día 8).
+              const where = photoRowWords(photo);
 
               return (
                 <li key={rowKey} className={`flex flex-wrap items-center gap-2 p-1.5 ${panelRow}`}>
@@ -234,10 +205,7 @@ export function PhotosPanel({
                           label={es["editor.photos.point"]}
                           name={es["editor.photos.pointLabel"].replace("{where}", where)}
                           expanded={pointOpen === rowKey}
-                          onClick={() => {
-                            setDraft(null);
-                            setPointOpen(pointOpen === rowKey ? null : rowKey);
-                          }}
+                          onClick={() => setPointOpen(pointOpen === rowKey ? null : rowKey)}
                         />
                       )}
                     </div>
@@ -248,81 +216,16 @@ export function PhotosPanel({
                       drawn whole, the point over it where its `focus` is: dragged, or moved with the
                       arrows, and written once the hand lets go or the keys stop — one step. */}
                   {photo.crops && pointOpen === rowKey && (
-                    <div className="basis-full px-1 pb-1">
-                      <Note>{es["editor.photos.pointHelp"]}</Note>
-                      <div
-                        data-photo-point={photo.elementId}
-                        className="relative mt-1.5 touch-none select-none"
-                        onPointerDown={(event) => {
-                          if (event.button !== 0) return;
-                          event.currentTarget.setPointerCapture(event.pointerId);
-                          held.current = { address, box: event.currentTarget };
-                          setDraft(pointUnder(event, event.currentTarget));
-                        }}
-                        onPointerMove={(event) => {
-                          if (held.current) setDraft(pointUnder(event, held.current.box));
-                        }}
-                        onPointerUp={(event) => {
-                          const done = held.current;
-                          held.current = null;
-                          if (!done) return;
-                          onSetImageFocus(done.address, pointUnder(event, done.box));
-                        }}
-                        onPointerCancel={() => {
-                          held.current = null;
-                          setDraft(null);
-                        }}
-                      >
-                        <img
-                          src={photoUrls.get(photo.src) ?? photo.src}
-                          alt=""
-                          draggable={false}
-                          className="block h-auto w-full rounded-ui-sm border border-ui-border"
-                        />
-                        {(() => {
-                          const at = draft ?? photo.focus ?? MIDDLE;
-                          return (
-                            <button
-                              type="button"
-                              aria-label={es["editor.photo.focus"]}
-                              aria-describedby={`${headingId}-${photo.elementId}-said`}
-                              className="absolute flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border-2 border-white bg-ui-brand shadow-md"
-                              style={{ left: `${at.x}%`, top: `${at.y}%` }}
-                              onKeyDown={(event) => {
-                                const next = focusKey(at, event);
-                                if (!next) return;
-                                event.preventDefault();
-                                setDraft(next);
-                                if (keysIdle.current) clearTimeout(keysIdle.current);
-                                keysIdle.current = setTimeout(() => {
-                                  keysIdle.current = null;
-                                  onSetImageFocus(address, next);
-                                }, RUN_IDLE_MS);
-                              }}
-                            >
-                              <span className="h-2 w-2 rounded-full bg-white" />
-                            </button>
-                          );
-                        })()}
-                      </div>
-                      <p
-                        id={`${headingId}-${photo.elementId}-said`}
-                        className="mt-1 text-[11px] text-ui-muted"
-                      >
-                        {es["editor.photo.focusSaid"]
-                          .replace("{x}", String((draft ?? photo.focus ?? MIDDLE).x))
-                          .replace("{y}", String((draft ?? photo.focus ?? MIDDLE).y))}
-                      </p>
-                      {photo.focus && (
-                        <SmallButton
-                          label={es["editor.photos.pointCenter"]}
-                          onClick={() => {
-                            setDraft(null);
-                            onSetImageFocus(address, undefined);
-                          }}
-                        />
-                      )}
-                    </div>
+                    <FocusPicker
+                      id={`${headingId}-${rowKey}`}
+                      src={photoUrls.get(photo.src) ?? photo.src}
+                      focus={photo.focus}
+                      onCommit={(focus) =>
+                        photo.entry
+                          ? onSetEntryFocus(photo.entry, focus)
+                          : onSetImageFocus(address, focus)
+                      }
+                    />
                   )}
                 </li>
               );
