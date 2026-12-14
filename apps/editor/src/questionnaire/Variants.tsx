@@ -93,6 +93,8 @@ import { listOwnPhotoSrcs } from "../editor/ownPhotos.ts";
 import { photoSources } from "../editor/photoSources.ts";
 import {
   backgroundRecord,
+  type CardPhotoTarget,
+  cardPhotoSrcFor,
   clearPhotos,
   type EntryPhotoTarget,
   entryPhotoSrcFor,
@@ -1478,13 +1480,57 @@ export function Variants({
     });
 
     const alt = `Foto de ${histories[variant]?.present.document.siteName ?? answers.businessName}`;
+    // `putEntryPhoto` since sprint 44 día 9: a list that had no photograph gains the leaves that draw
+    // the first one, wherever the list is shown in a section whose cards take one.
     dispatch({
-      type: "setEntryField",
+      type: "putEntryPhoto",
       variant,
       collectionId: target.collectionId,
       entryId: target.entryId,
       field: target.field,
       value: { kind: "image", src, alt },
+    });
+
+    if (!(await savePhoto(photoScope(variant), src, result.photo.bytes))) {
+      setSaveStatus("unsaved");
+    }
+  }
+
+  /**
+   * **«Poner foto» on a card of its own** (sprint 44 día 9): a service's or a dish's optional photograph,
+   * by the same sniff, resize, re-encode, map and store as every other photograph, then into the card's
+   * empty slot in one step. Named after the card and its slot, so a card re-photographed overwrites its
+   * own bytes and nobody else's.
+   */
+  async function handlePickCardPhoto(variant: number, target: CardPhotoTarget, file: File) {
+    setPhotoError(null);
+    const result = await preparePhoto(file);
+    if (!result.ok) {
+      setPhotoError(es[`editor.photo.${result.error.reason}` as keyof typeof es]);
+      return;
+    }
+
+    const src = cardPhotoSrcFor(target.sectionId, target.item.id, target.slot);
+    const url = URL.createObjectURL(photoBlob(result.photo.bytes, result.photo.type));
+    setPhotoUrls((current) => {
+      const next = new Map(current);
+      const forVariant = new Map(next.get(variant) ?? []);
+      const previous = forVariant.get(src);
+      if (previous) URL.revokeObjectURL(previous);
+      forVariant.set(src, url);
+      next.set(variant, forVariant);
+      return next;
+    });
+
+    const alt = `Foto de ${histories[variant]?.present.document.siteName ?? answers.businessName}`;
+    dispatch({
+      type: "putCardPhoto",
+      variant,
+      sectionId: target.sectionId,
+      item: target.item,
+      slot: target.slot,
+      value: { kind: "image", src, alt },
+      slotOrder: target.slotOrder,
     });
 
     if (!(await savePhoto(photoScope(variant), src, result.photo.bytes))) {
@@ -1973,6 +2019,10 @@ export function Variants({
           onPickEntryPhoto={(target, file) => {
             dismissToast();
             void handlePickEntryPhoto(openIndex, target, file);
+          }}
+          onPickCardPhoto={(target, file) => {
+            dismissToast();
+            void handlePickCardPhoto(openIndex, target, file);
           }}
           onRemoveEntryPhoto={(target) => {
             dismissToast();

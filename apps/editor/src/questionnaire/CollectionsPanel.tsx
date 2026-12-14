@@ -20,7 +20,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { entriesCount, entryPagesSentence } from "../editor/countSentences.ts";
 import type { Focus } from "../editor/focalPoint.ts";
 import { PanelHeader, panelFrame, panelRow, SmallButton } from "../editor/panelKit.tsx";
-import { listCrops, stateOf } from "../editor/photoInventory.ts";
+import { listCrops, listPhotoSlots, stateOf } from "../editor/photoInventory.ts";
 import type { EntryPhotoTarget } from "../editor/photos.ts";
 import { itemSlotLabel } from "../editor/sectionFields.ts";
 import es from "../locales/es.json" with { type: "json" };
@@ -535,7 +535,7 @@ function CollectionRow({
                       «Sin foto» for the hole — with «Cambiar la foto» and «Quitar la foto»; a ficha
                       that has none shows «Sin foto» and «Poner foto». The same input, the same sniff,
                       cap and store as a card's photograph: one way a photograph comes in. */}
-                  {photoFieldsOf(collection).map((field) => {
+                  {photoRowsOf(doc, collection).map((field) => {
                     const value = entry.fields[field];
                     const photo = isEntryPhoto(value) ? value : undefined;
                     const target = { collectionId: collection.id, entryId: entry.id, field };
@@ -735,6 +735,15 @@ function addableFields(
     if (!photos.includes(field)) fields[field] = { text: bySlot.get(field) ?? "" };
   }
   return fields;
+}
+
+/**
+ * **The photograph rows of a ficha** (sprint 44 día 9): the fields the list carries as photographs, and
+ * the photographs the cards that show it take — so a carta made a list, with no photograph yet, offers
+ * «Poner foto» on each dish. Sorted, so the rows do not move between fichas.
+ */
+function photoRowsOf(doc: RetorikaDocument, collection: Collection): string[] {
+  return [...new Set([...photoFieldsOf(collection), ...listPhotoSlots(doc, collection.id)])].sort();
 }
 
 /** The fields this list carries as photographs, in any ficha — the rows every ficha gets, with or

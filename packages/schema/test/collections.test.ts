@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   addCollection,
@@ -11,6 +13,7 @@ import {
   entryPageOf,
   mintCollectionId,
   moveEntry,
+  putEntryPhoto,
   removeEntry,
   removeEntryPhoto,
   renameCollection,
@@ -1401,5 +1404,86 @@ describe("an entry keeps a photograph", () => {
     expect(() =>
       setEntryPhotoFocus(none, collectionId, "entry-1", "photo", { x: 1, y: 1 }),
     ).toThrow(/has no photograph in "photo"/);
+  });
+});
+
+/**
+ * **A ficha's first photograph, in a list that had none** (sprint 44 día 9): a carta made a list, with a
+ * page per dish. Putting a photograph on one dish draws it on its card and on its page, and nowhere else.
+ */
+describe("putEntryPhoto", () => {
+  const carta = (): RetorikaDocument =>
+    parseDocument(
+      JSON.parse(
+        readFileSync(
+          join(
+            import.meta.dirname,
+            "..",
+            "..",
+            "..",
+            "fixtures",
+            "documents",
+            "una-pagina-por-ficha.json",
+          ),
+          "utf8",
+        ),
+      ),
+    );
+  const PLACE = { sectionId: "sec-prices", slotOrder: ["photo", "name", "description", "price"] };
+  const photo = {
+    kind: "image" as const,
+    src: "foto-ficha-col-carta-entry-2-photo.jpg",
+    alt: "Croquetas",
+  };
+  const template = (doc: RetorikaDocument) =>
+    doc.pages[0]?.sections
+      .find((section) => section.id === "sec-prices")
+      ?.content.find((element) => element.role === "list")?.items?.[0]?.elements ?? [];
+  const fichaImage = (doc: RetorikaDocument) =>
+    doc.pages[1]?.sections[0]?.content.find((element) => element.role === "image");
+
+  it("puts the field, gives the card its leaf first and bound with no value, and binds the ficha's cover", () => {
+    const doc = putEntryPhoto(carta(), "col-carta", "entry-2", "photo", photo, [PLACE]);
+    expect(doc.collections[0]?.entries[1]?.fields["photo"]).toEqual(photo);
+    const [leaf] = template(doc);
+    expect(leaf).toMatchObject({
+      role: "image",
+      slot: "photo",
+      binding: { collectionId: "col-carta", field: "photo" },
+    });
+    expect(leaf).not.toHaveProperty("value");
+    expect(template(doc).map((each) => each.slot)).toEqual([
+      "photo",
+      "name",
+      "description",
+      "price",
+    ]);
+    // The ficha's page reads it, and keeps the cover its owner put there for a dish without one.
+    expect(fichaImage(doc)?.binding).toEqual({ collectionId: "col-carta", field: "photo" });
+    expect(fichaImage(doc)?.value).toEqual(fichaImage(carta())?.value);
+    // No other dish gains a photograph.
+    expect(doc.collections[0]?.entries.filter((entry) => entry.fields["photo"])).toHaveLength(1);
+    expect(checkInvariants(doc)).toEqual([]);
+  });
+
+  it("adds no second leaf and binds nothing twice on the next dish", () => {
+    const once = putEntryPhoto(carta(), "col-carta", "entry-2", "photo", photo, [PLACE]);
+    const twice = putEntryPhoto(once, "col-carta", "entry-5", "photo", { ...photo, src: "b.jpg" }, [
+      PLACE,
+    ]);
+    expect(template(twice)).toEqual(template(once));
+    expect(fichaImage(twice)).toEqual(fichaImage(once));
+    expect(twice.collections[0]?.entries[4]?.fields["photo"]).toMatchObject({ src: "b.jpg" });
+  });
+
+  it("touches no section it is not told takes the photograph", () => {
+    const doc = putEntryPhoto(carta(), "col-carta", "entry-2", "photo", photo, []);
+    expect(template(doc)).toEqual(template(carta()));
+  });
+
+  it("refuses a field that holds words", () => {
+    expect(() =>
+      putEntryPhoto(carta(), "col-carta", "entry-2", "nombre", photo, [PLACE]),
+    ).toThrow();
   });
 });

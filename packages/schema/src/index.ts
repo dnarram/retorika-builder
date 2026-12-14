@@ -23,6 +23,8 @@ export {
   entryPageOf,
   mintCollectionId,
   moveEntry,
+  type PhotoLeafPlace,
+  putEntryPhoto,
   removeEntry,
   removeEntryPhoto,
   renameCollection,
