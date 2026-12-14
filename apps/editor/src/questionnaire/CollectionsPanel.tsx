@@ -18,6 +18,8 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import { entriesCount, entryPagesSentence } from "../editor/countSentences.ts";
 import { PanelHeader, panelFrame, panelRow, SmallButton } from "../editor/panelKit.tsx";
+import { stateOf } from "../editor/photoInventory.ts";
+import type { EntryPhotoTarget } from "../editor/photos.ts";
 import { itemSlotLabel } from "../editor/sectionFields.ts";
 import es from "../locales/es.json" with { type: "json" };
 
@@ -72,6 +74,9 @@ export function CollectionsPanel({
   onSetEntryField,
   onRemoveEntry,
   onMoveEntry,
+  photoUrls,
+  onReplaceEntryPhoto,
+  onRemoveEntryPhoto,
   onClose,
 }: {
   document: RetorikaDocument;
@@ -126,6 +131,13 @@ export function CollectionsPanel({
   ) => void;
   onRemoveEntry: (collectionId: string, entryId: string) => void;
   onMoveEntry: (collectionId: string, entryId: string, toIndex: number) => void;
+  /** Object URLs of the photographs this browser holds, by `src`: a ficha's photograph is drawn from
+   * the same map the canvas reads (ADR 0093, sprint 44 día 7). */
+  photoUrls: ReadonlyMap<string, string>;
+  /** «Cambiar la foto» / «Poner foto»: the editor's one hidden input, aimed at this ficha's field. */
+  onReplaceEntryPhoto: (target: EntryPhotoTarget) => void;
+  /** «Quitar la foto»: the field goes; the card shows the hole or nothing, never the template's. */
+  onRemoveEntryPhoto: (target: EntryPhotoTarget) => void;
   onClose: () => void;
 }) {
   const headingId = useId();
@@ -255,6 +267,9 @@ export function CollectionsPanel({
                   onSetEntryField={onSetEntryField}
                   onRemoveEntry={onRemoveEntry}
                   onMoveEntry={onMoveEntry}
+                  photoUrls={photoUrls}
+                  onReplaceEntryPhoto={onReplaceEntryPhoto}
+                  onRemoveEntryPhoto={onRemoveEntryPhoto}
                 />
               </li>
             ))}
@@ -289,6 +304,9 @@ function CollectionRow({
   onSetEntryField,
   onRemoveEntry,
   onMoveEntry,
+  photoUrls,
+  onReplaceEntryPhoto,
+  onRemoveEntryPhoto,
 }: {
   collection: Collection;
   doc: RetorikaDocument;
@@ -318,6 +336,13 @@ function CollectionRow({
   ) => void;
   onRemoveEntry: (collectionId: string, entryId: string) => void;
   onMoveEntry: (collectionId: string, entryId: string, toIndex: number) => void;
+  /** Object URLs of the photographs this browser holds, by `src`: a ficha's photograph is drawn from
+   * the same map the canvas reads (ADR 0093, sprint 44 día 7). */
+  photoUrls: ReadonlyMap<string, string>;
+  /** «Cambiar la foto» / «Poner foto»: the editor's one hidden input, aimed at this ficha's field. */
+  onReplaceEntryPhoto: (target: EntryPhotoTarget) => void;
+  /** «Quitar la foto»: the field goes; the card shows the hole or nothing, never the template's. */
+  onRemoveEntryPhoto: (target: EntryPhotoTarget) => void;
 }) {
   const uses = usesOfCollection(doc, collection.id);
   // The sections that show the cards; a page drawn per entry is a use too (kind `page`), but it is
@@ -491,6 +516,56 @@ function CollectionRow({
                         }
                       />
                     ))}
+                  {/* **The ficha's photograph** (ADR 0093, sprint 44 día 7), one row per photograph
+                      field the list has: its thumbnail and its state — «Tu foto», «Foto de ejemplo»,
+                      «Sin foto» for the hole — with «Cambiar la foto» and «Quitar la foto»; a ficha
+                      that has none shows «Sin foto» and «Poner foto». The same input, the same sniff,
+                      cap and store as a card's photograph: one way a photograph comes in. */}
+                  {photoFieldsOf(collection).map((field) => {
+                    const value = entry.fields[field];
+                    const photo = isEntryPhoto(value) ? value : undefined;
+                    const target = { collectionId: collection.id, entryId: entry.id, field };
+                    return (
+                      <div
+                        key={`photo:${field}`}
+                        data-testid="entry-photo"
+                        className="flex flex-wrap items-center gap-1.5"
+                      >
+                        <span className="text-[11px] font-medium text-ui-muted">
+                          {es["editor.collections.photo.label"]}
+                        </span>
+                        {photo ? (
+                          // Decorative: the state beside it says what this is.
+                          // biome-ignore lint/performance/noImgElement: an object URL from memory, as «Fotos» draws it
+                          <img
+                            src={photoUrls.get(photo.src) ?? photo.src}
+                            alt=""
+                            className="h-8 w-11 shrink-0 rounded-ui-sm border border-ui-border object-cover"
+                          />
+                        ) : null}
+                        <span className="text-[11px] text-ui-muted">
+                          {photo
+                            ? es[`editor.photos.state.${stateOf(photo.sample)}`]
+                            : es["editor.collections.photo.none"]}
+                        </span>
+                        <SmallButton
+                          label={
+                            photo
+                              ? es["editor.collections.photo.change"]
+                              : es["editor.collections.photo.put"]
+                          }
+                          onClick={() => onReplaceEntryPhoto(target)}
+                        />
+                        {photo ? (
+                          <SmallButton
+                            label={es["editor.collections.photo.remove"]}
+                            onClick={() => onRemoveEntryPhoto(target)}
+                            danger
+                          />
+                        ) : null}
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div className="mt-1 flex flex-wrap items-center gap-1">
@@ -611,9 +686,29 @@ function addableFields(
    * the `catalogId` check above.
    */
   const bySlot = new Map(markers.map((marker) => [marker.slot, marker.text]));
+  const photos = photoFieldsOf(collection);
   const fields: Record<string, EntryField> = {};
-  for (const field of wanted) fields[field] = { text: bySlot.get(field) ?? "" };
+  // **A new ficha has no photograph** (ADR 0093): its card shows the hole where one is required, and
+  // «Poner foto» is the way to give it one. An empty text in a photograph's field would be words
+  // where a photograph goes, which the kinds' agreement refuses.
+  for (const field of wanted) {
+    if (!photos.includes(field)) fields[field] = { text: bySlot.get(field) ?? "" };
+  }
   return fields;
+}
+
+/** The fields this list carries as photographs, in any ficha — the rows every ficha gets, with or
+ * without one of its own (ADR 0093). Sorted, so the rows do not move between fichas. */
+function photoFieldsOf(collection: Collection): string[] {
+  return [
+    ...new Set(
+      collection.entries.flatMap((entry) =>
+        Object.entries(entry.fields)
+          .filter(([, value]) => isEntryPhoto(value))
+          .map(([name]) => name),
+      ),
+    ),
+  ].sort();
 }
 
 /**

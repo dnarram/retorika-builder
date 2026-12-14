@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { blankSection, GALLERY_ID, teaserSection } from "@retorika/catalog";
 import {
   EMPTY_ANSWERS,
@@ -317,5 +319,62 @@ describe("which photographs the page crops, and the point it keeps (sprint 41 cl
         y: 80,
       },
     );
+  });
+});
+
+/**
+ * **The fichas' photographs are rows of «Fotos»** (ADR 0093 §6, sprint 44 día 7): after the pages', one
+ * per photograph a ficha carries, saying which ficha and which list, counted by state like a card's.
+ */
+describe("the fichas' photographs", () => {
+  const listDoc = () =>
+    parseDocument(
+      JSON.parse(
+        readFileSync(
+          join(
+            import.meta.dirname,
+            "..",
+            "..",
+            "..",
+            "fixtures",
+            "documents",
+            "lista-con-fotos.json",
+          ),
+          "utf8",
+        ),
+      ),
+    );
+
+  it("lists one row per ficha with a photograph, after the pages', addressed to the section that shows the list", () => {
+    const rows = listPhotos(listDoc()).filter((photo) => photo.kind === "entry");
+    expect(rows.map((row) => [row.entryName, row.state, row.itemNumber])).toEqual([
+      ["La barra", "own", 1],
+      ["El comedor", "sample", 2],
+      ["La terraza", "empty", 3],
+    ]);
+    // The fourth ficha has no photograph: no row — the hole in its card is the catalog's, not a field.
+    expect(rows.some((row) => row.entryName === "La cocina")).toBe(false);
+    for (const row of rows) {
+      expect(row.entry).toMatchObject({ collectionId: "col-galeria", field: "photo" });
+      expect(row.sectionId).toBe("sec-galeria");
+      expect(row.sectionName).toBe("Galería");
+      expect(row.pageId).toBe("home");
+      expect(row.crops).toBe(false);
+    }
+    const all = listPhotos(listDoc());
+    expect(all.findIndex((photo) => photo.kind === "entry")).toBeGreaterThan(
+      all.findLastIndex((photo) => photo.kind === "element"),
+    );
+  });
+
+  it("counts them with the cards': the bank's and the hole are still not the owner's", () => {
+    const counts = countPhotos(listDoc());
+    // The cover and the ficha page's own cover are the owner's; two fichas' photographs too.
+    expect(counts).toEqual({ own: 3, sample: 1, empty: 1, total: 5 });
+  });
+
+  it("keeps a ficha's point on its row", () => {
+    const second = listPhotos(listDoc()).find((photo) => photo.entryName === "El comedor");
+    expect(second?.focus).toEqual({ x: 30, y: 70 });
   });
 });

@@ -99,6 +99,24 @@ export function photoSrcFor(sectionId: string, elementId: string): string {
   return `foto-${sectionId}-${elementId}.${extensionFor(OUTPUT_TYPE)}`;
 }
 
+/**
+ * The name a ficha's photograph is stored and published under (sprint 44 día 7, ADR 0093): unique per
+ * `(collection, entry, field)` for the reason `photoSrcFor` is unique per `(section, element)` — a ficha
+ * re-photographed overwrites its own bytes and nobody else's — and never colliding with an element's,
+ * which never carries `ficha-` in its name.
+ */
+/** Which ficha's photograph a picked file is for: the «address» a ficha's photograph has, as an
+ * element has its `ElementAddress`. */
+export interface EntryPhotoTarget {
+  collectionId: string;
+  entryId: string;
+  field: string;
+}
+
+export function entryPhotoSrcFor(collectionId: string, entryId: string, field: string): string {
+  return `foto-ficha-${collectionId}-${entryId}-${field}.${extensionFor(OUTPUT_TYPE)}`;
+}
+
 function scaled(width: number, height: number, maxEdge: number): { width: number; height: number } {
   const longest = Math.max(width, height);
   if (longest <= maxEdge) return { width, height };

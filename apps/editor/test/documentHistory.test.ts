@@ -2633,4 +2633,39 @@ describe("unbinding a list whose fichas carry photographs", () => {
     });
     expect(photos?.[3]).toEqual(cardHole("gallery", "photo"));
   });
+
+  it("quits a ficha's photograph in one step, and «Deshacer» brings it back", () => {
+    const doc = parseDocument(
+      JSON.parse(
+        readFileSync(
+          join(
+            import.meta.dirname,
+            "..",
+            "..",
+            "..",
+            "fixtures",
+            "documents",
+            "lista-con-fotos.json",
+          ),
+          "utf8",
+        ),
+      ),
+    );
+    const start = initHistories([doc]);
+    const after = run(start, {
+      type: "removeEntryPhoto",
+      variant: 0,
+      collectionId: "col-galeria",
+      entryId: "entry-2",
+      field: "photo",
+    });
+    expect(after[0]?.present.document.collections[0]?.entries[1]?.fields).toEqual({
+      caption: { text: "El comedor" },
+    });
+    expect(after[0]?.past.length).toBe((start[0]?.past.length ?? 0) + 1);
+    const undone = run(after, { type: "undo", variant: 0 });
+    expect(undone[0]?.present.document.collections[0]?.entries[1]?.fields["photo"]).toMatchObject({
+      src: "assets/gallery-square.svg",
+    });
+  });
 });

@@ -10352,6 +10352,126 @@ describe("volver a lo automático en el móvil", () => {
   }, 180_000);
 });
 
+/**
+ * **«Fotos de trabajos» becomes a list with its photographs** (sprint 44 día 7, ADR 0093): a restaurant's
+ * generated gallery — four bank photographs — turned into a list from «Listas»; «Fotos» lists the four
+ * fichas as «Foto de ejemplo», and the download's warning still counts them; «Deshacer» gives the section
+ * back as it was; a ficha's photograph changed in «Listas» through the editor's one picker becomes the
+ * owner's on the canvas and in «Fotos»; «Quitar la foto» shows the hole, and «Deshacer» brings it back.
+ */
+describe("una galería se convierte en lista con sus fotos", () => {
+  it("convierte, lista en «Fotos», avisa al descargar, deshace, cambia una foto en «Listas» y la quita", async () => {
+    const page = await (
+      await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    ).newPage();
+    try {
+      await page.goto(QUESTIONNAIRE_URL, { waitUntil: "networkidle" });
+      await page.fill("#nombre", "Taberna del Puerto");
+      await page.getByRole("button", { name: "Siguiente" }).click();
+      await page.getByText("Restaurante y bar", { exact: true }).click();
+      await page.getByRole("button", { name: "Siguiente" }).click();
+      await page.getByText("Comidas", { exact: true }).click();
+      await page.getByRole("button", { name: "Siguiente" }).click();
+      await page.fill("#direccion", "Muelle 3, Ronda");
+      await page.getByRole("button", { name: "Siguiente" }).click();
+      await page.getByText("Que reserven", { exact: true }).click();
+      await page.fill("#enlace", "https://reservas.example.com/taberna");
+      await page.getByRole("button", { name: "Crear mi web" }).click();
+      await page.getByText("Ver a tamaño real →").first().click();
+      await sceneOver(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      const gallery = frame.locator('[data-section="sec-gallery"]');
+      await gallery.waitFor();
+      await waitForBankPhoto(frame);
+      const cardSrcs = () =>
+        gallery
+          .locator(".rb-item img")
+          .evaluateAll((images) =>
+            images.map((img) => (img as HTMLImageElement).getAttribute("src") ?? ""),
+          );
+      const before = await cardSrcs();
+      expect(before).toHaveLength(4);
+
+      await afterTheEdit(page, async () => {
+        await page.getByRole("switch", { name: "Herramientas de diseño" }).click();
+        await page.getByRole("button", { name: "Sí, enciéndelas" }).click();
+      });
+      await page.getByRole("button", { name: "Listas", exact: true }).click();
+      await page
+        .getByRole("button", { name: /Hacer una lista con las tarjetas de «Fotos de trabajos»/ })
+        .first()
+        .click();
+      await expect(page.getByText("· 4 fichas")).toBeVisible();
+      // The same four photographs, from the fichas now.
+      await expect.poll(cardSrcs).toEqual(before);
+      // Each ficha shows its photograph as «Foto de ejemplo», with «Cambiar la foto» and «Quitar la foto».
+      const fichaPhotos = page.getByTestId("entry-photo");
+      await expect(fichaPhotos).toHaveCount(4);
+      await expect(fichaPhotos.first()).toContainText("Foto de ejemplo");
+
+      // «Fotos» lists the four fichas, as the four cards were listed before.
+      await page.getByRole("button", { name: "Fotos", exact: true }).click();
+      const rows = page.locator('ul li:has(button:has-text("Cambiar"))');
+      await expect(rows.filter({ hasText: "lista «Fotos de trabajos»" })).toHaveCount(4);
+      const summary = page.getByText(/fotos todavía no son tuyas/);
+      await expect(summary).toBeVisible();
+      // «N de T»: the four fichas' bank photographs and the cover's, counted as before the list.
+      const numbers = ((await summary.textContent()) ?? "").match(/\d+/g)?.map(Number) ?? [];
+      const [missing, total] = numbers;
+      if (missing === undefined || total === undefined)
+        throw new Error("the summary has no numbers");
+      expect(missing).toBe(5);
+      expect(total).toBe(5);
+
+      // The download still warns about them.
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
+      // The photo warning is a `dialog` — the owner decides — where a block is an `alertdialog`.
+      const warning = page.getByRole("dialog");
+      await expect(warning.getByRole("heading", { level: 2 })).toHaveText("Antes de descargar", {
+        timeout: 30_000,
+      });
+      await warning.getByRole("button", { name: "Volver", exact: true }).click();
+      await expect(warning).toHaveCount(0);
+
+      // «Deshacer» gives the section back as it was — then «Rehacer», to go on with the list.
+      await page.getByRole("button", { name: "Deshacer" }).first().click();
+      await expect(gallery.locator(".rb-item[data-item]")).toHaveCount(4);
+      await expect.poll(cardSrcs).toEqual(before);
+      await page.getByRole("button", { name: "Rehacer" }).first().click();
+      await expect(gallery.locator(".rb-item[data-item]")).toHaveCount(0);
+      await expect.poll(cardSrcs).toEqual(before);
+
+      // A ficha's photograph changed in «Listas», through the one picker: the owner's now.
+      await page.getByRole("button", { name: "Listas", exact: true }).click();
+      await fichaPhotos.nth(1).getByRole("button", { name: "Cambiar la foto" }).click();
+      await page
+        .locator(PHOTO_INPUT)
+        .setInputFiles(join(import.meta.dirname, "fixtures/gallery-photo.jpg"));
+      await expect(fichaPhotos.nth(1)).toContainText("Tu foto", { timeout: 15_000 });
+      await expect.poll(cardSrcs).not.toEqual(before);
+      const changed = await cardSrcs();
+      expect(changed[0]).toBe(before[0]);
+      expect(changed[1]).not.toBe(before[1]);
+      expect(changed[1]?.startsWith("blob:")).toBe(true);
+      await page.getByRole("button", { name: "Fotos", exact: true }).click();
+      await expect(
+        page.getByText(`${missing - 1} de ${total} fotos todavía no son tuyas`),
+      ).toBeVisible();
+
+      // «Quitar la foto»: the card shows the hole, and «Deshacer» brings the photograph back.
+      await page.getByRole("button", { name: "Listas", exact: true }).click();
+      await fichaPhotos.nth(1).getByRole("button", { name: "Quitar la foto" }).click();
+      await expect(fichaPhotos.nth(1)).toContainText("Sin foto");
+      await expect(fichaPhotos.nth(1).getByRole("button", { name: "Poner foto" })).toBeVisible();
+      await expect.poll(async () => (await cardSrcs())[1]?.startsWith("data:")).toBe(true);
+      await page.getByRole("button", { name: "Deshacer" }).first().click();
+      await expect.poll(cardSrcs).toEqual(changed);
+    } finally {
+      await page.context().close();
+    }
+  }, 240_000);
+});
+
 describe("abrir un panel no tapa la página ni la convierte en otra", () => {
   /**
    * David reported on 5 October 2026 that the middle of the editor behaved differently depending

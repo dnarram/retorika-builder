@@ -64,6 +64,7 @@ import {
   pageToSection as pageToSectionInDoc,
   parseDocument,
   removeEntry as removeEntryFromDoc,
+  removeEntryPhoto as removeEntryPhotoInDoc,
   removeItem as removeItemFromDoc,
   removeMark as removeMarkInDoc,
   removeOwnFont as removeOwnFontFromDoc,
@@ -512,6 +513,13 @@ export type HistoryAction =
       variant: number;
       collectionId: string;
       fields: Record<string, EntryField>;
+    }
+  | {
+      type: "removeEntryPhoto";
+      variant: number;
+      collectionId: string;
+      entryId: string;
+      field: string;
     }
   | {
       type: "setEntryField";
@@ -1561,6 +1569,19 @@ function setEntryField(
   return step(history, document, { type: "setEntryField", collectionId, entryId });
 }
 
+/** «Quitar la foto» of a ficha (sprint 44 día 7, ADR 0093): the field goes, one step; the card shows
+ * the hole or nothing, never the template's. The cause is the field's, like setting one. */
+function removeEntryPhoto(
+  history: History,
+  collectionId: string,
+  entryId: string,
+  field: string,
+): History {
+  const document = removeEntryPhotoInDoc(history.present.document, collectionId, entryId, field);
+  if (document === history.present.document) return history;
+  return step(history, document, { type: "setEntryField", collectionId, entryId });
+}
+
 function removeEntry(history: History, collectionId: string, entryId: string): History {
   return step(history, removeEntryFromDoc(history.present.document, collectionId, entryId), {
     type: "removeEntry",
@@ -1838,6 +1859,8 @@ function apply(history: History, action: HistoryAction): History {
       return deleteCollection(history, action.collectionId);
     case "addEntry":
       return addEntry(history, action.collectionId, action.fields);
+    case "removeEntryPhoto":
+      return removeEntryPhoto(history, action.collectionId, action.entryId, action.field);
     case "setEntryField":
       return setEntryField(
         history,

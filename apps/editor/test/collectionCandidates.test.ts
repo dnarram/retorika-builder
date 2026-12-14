@@ -36,38 +36,40 @@ function sectionOf(doc: RetorikaDocument, catalogId: string) {
 }
 
 describe("collectionCandidates", () => {
-  it("offers «Qué hago» on a restaurant and not its Galería, whose cards carry a photograph", () => {
+  it("offers «Qué hago» and the Galería on a restaurant: a ficha keeps a photograph since 1.28.0", () => {
     const doc = restaurant();
-    // The precondition the defect rests on: the Galería is there, has cards, and is not bound — so
-    // the old reader offered it. Asserted so the case cannot quietly stop being the case.
     const gallery = sectionOf(doc, "gallery");
     expect(looseListOf(doc, gallery.id)).toBeDefined();
-
+    // Until sprint 44 día 7 the Galería was not here: the verb refused a card with a photograph, and
+    // then the offer was hidden by name while nothing could list a ficha's photograph (ADR 0093 §6).
     expect(collectionCandidates(doc)).toEqual([
-      {
-        sectionId: sectionOf(doc, "services").id,
-        slot: "services",
-        suggestedName: "Qué hago",
-      },
+      { sectionId: sectionOf(doc, "services").id, slot: "services", suggestedName: "Qué hago" },
+      { sectionId: gallery.id, slot: "photos", suggestedName: "Fotos de trabajos" },
     ]);
   });
 
-  it("does not offer an Equipo either: its cards carry a photograph too", () => {
+  it("offers an Equipo too, under the catalog's name", () => {
     const doc = restaurant();
     const page = doc.pages[0];
     if (!page) throw new Error("a generated site has a page");
     const withTeam = insertSection(doc, page.id, 1, blankSection("team", "stacked", "sec-team"));
     expect(looseListOf(withTeam, "sec-team")).toBeDefined();
-    expect(collectionCandidates(withTeam).map((candidate) => candidate.sectionId)).toEqual([
-      sectionOf(doc, "services").id,
-    ]);
+    expect(collectionCandidates(withTeam).map((candidate) => candidate.sectionId)).toContain(
+      "sec-team",
+    );
+    expect(
+      collectionCandidates(withTeam).find((candidate) => candidate.sectionId === "sec-team")
+        ?.suggestedName,
+    ).toBe("Equipo");
   });
 
   it("stops offering a list once it is bound", () => {
     const doc = restaurant();
     const services = sectionOf(doc, "services");
     const bound = collectionFromList(doc, services.id, "services", "Qué hago");
-    expect(collectionCandidates(bound)).toEqual([]);
+    expect(collectionCandidates(bound).map((candidate) => candidate.slot)).toEqual(["photos"]);
+    const both = collectionFromList(bound, sectionOf(doc, "gallery").id, "photos", "Fotos");
+    expect(collectionCandidates(both)).toEqual([]);
   });
 
   it("names the list after the catalog's name for the section", () => {
