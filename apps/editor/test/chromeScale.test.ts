@@ -357,9 +357,10 @@ describe("a line's chrome is a finger's size (sprint 42 día 4)", () => {
     );
     expect(at, "the coarse-pointer block for the line's chrome").toBeGreaterThan(0);
     const block = SOURCE.slice(at, SOURCE.indexOf("} }", at) + 3);
-    expect(block).toContain(".rb-line-remove, .rb-line-move { opacity: 0.6; }");
+    // «Poner foto» (sprint 44 día 9) is the line's chrome too, so a finger sees it as it sees the cross.
+    expect(block).toContain(".rb-line-remove, .rb-line-move, .rb-line-photo { opacity: 0.6; }");
     expect(block).toContain(
-      ".rb-selected .rb-line-remove, .rb-selected .rb-line-move { opacity: 1; }",
+      ".rb-selected .rb-line-remove, .rb-selected .rb-line-move, .rb-selected .rb-line-photo { opacity: 1; }",
     );
   });
 });

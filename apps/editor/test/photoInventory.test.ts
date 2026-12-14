@@ -351,9 +351,12 @@ describe("the fichas' photographs", () => {
       ["La barra", "own", 1],
       ["El comedor", "sample", 2],
       ["La terraza", "empty", 3],
+      // No photograph at all, in a «Galería», which requires one: its card draws the hole, so it is
+      // listed as one (sprint 44 día 9, David's decision of 13 December: «se ve el hueco y la descarga
+      // avisa»). Until today the hole was drawn and neither listed nor warned about.
+      ["La cocina", "empty", 4],
     ]);
-    // The fourth ficha has no photograph: no row — the hole in its card is the catalog's, not a field.
-    expect(rows.some((row) => row.entryName === "La cocina")).toBe(false);
+    expect(rows[3]?.src.startsWith("data:image/svg+xml,")).toBe(true);
     for (const row of rows) {
       expect(row.entry).toMatchObject({ collectionId: "col-galeria", field: "photo" });
       expect(row.sectionId).toBe("sec-galeria");
@@ -390,8 +393,9 @@ describe("the fichas' photographs", () => {
 
   it("counts them with the cards': the bank's and the hole are still not the owner's", () => {
     const counts = countPhotos(listDoc());
-    // The cover and the ficha page's own cover are the owner's; two fichas' photographs too.
-    expect(counts).toEqual({ own: 3, sample: 1, empty: 1, total: 5 });
+    // The cover and the ficha page's own cover are the owner's; two fichas' photographs too. Two holes:
+    // the marker, and the ficha with none, in a «Galería» that requires one (sprint 44 día 9).
+    expect(counts).toEqual({ own: 3, sample: 1, empty: 2, total: 6 });
   });
 
   it("keeps a ficha's point on its row", () => {

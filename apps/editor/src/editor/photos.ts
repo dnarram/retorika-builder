@@ -117,6 +117,22 @@ export function entryPhotoSrcFor(collectionId: string, entryId: string, field: s
   return `foto-ficha-${collectionId}-${entryId}-${field}.${extensionFor(OUTPUT_TYPE)}`;
 }
 
+/** Which card's empty photograph slot a picked file is for (sprint 44 día 9): «Poner foto» on a
+ * «Servicios» card or a «Precios» line of its own, whose photograph does not exist yet. */
+export interface CardPhotoTarget {
+  sectionId: string;
+  item: { list: string; id: string };
+  slot: string;
+  /** The order of a card's slots, so the photograph lands where the catalog puts it: first. */
+  slotOrder: readonly string[];
+}
+
+/** The name a card's photograph is stored under: unique per `(section, card, slot)`, as
+ * `photoSrcFor` is per `(section, element)` — the element does not exist until the photograph does. */
+export function cardPhotoSrcFor(sectionId: string, itemId: string, slot: string): string {
+  return `foto-${sectionId}-${itemId}-${slot}.${extensionFor(OUTPUT_TYPE)}`;
+}
+
 function scaled(width: number, height: number, maxEdge: number): { width: number; height: number } {
   const longest = Math.max(width, height);
   if (longest <= maxEdge) return { width, height };

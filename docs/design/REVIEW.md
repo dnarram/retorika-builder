@@ -13489,3 +13489,61 @@ elemento (la caminata); la cuenta sin las fotos de las fichas (`photoSources` y 
 **Sin saboteo**: que «Punto» no se ofrezca sobre el hueco en «Listas» no tiene prueba propia; la galería
 generada no tiene huecos. En «Fotos» sí está aseverado (`crops` falso para el hueco).
 
+### Día 9 — la carta con fotos (PR de `feat/la-carta-con-fotos`, nota en la ADR 0093)
+
+**Lo que ves.** Una tarjeta de «Qué hago» y una línea de «Precios» pueden llevar foto, y nacen sin ella. En
+el lienzo, al pasar por encima de la tarjeta, abajo a la derecha, «Poner foto en este servicio» (o «… en
+esta línea»): el mismo selector y la misma puerta que cualquier foto (olfateo, tope, reencodado, almacén).
+La foto va primera en la tarjeta: en «Qué hago», encima del nombre, recortada a 4:3; en «Precios», un
+cuadrado a la izquierda de la línea, con el nombre, la descripción y el precio en la columna de al lado.
+Una tarjeta sin foto es la de siempre, byte a byte.
+
+**En una lista.** «Listas» ofrece la fila de foto en cada ficha allí donde una sección que enseña la lista
+la admite, aunque ninguna ficha tenga foto todavía: una carta hecha lista ofrece «Poner foto» en cada
+plato. El verbo nuevo `putEntryPhoto` pone la foto y, en el mismo paso, da a cada plantilla de tarjeta la
+hoja ligada que la dibuja, y liga la portada de la página de ficha si nada allí lee la lista (conserva su
+foto propia, que es lo que enseña un plato sin foto). «Deshacer» lo devuelve entero.
+
+**Qué avisa** (tu ajuste 2 y la decisión *i*). Un hueco es un hueco solo donde la tarjeta lo dibuja:
+- el marcador en el hueco opcional de una tarjeta **no se dibuja** (byte a byte como una tarjeta sin foto,
+  en las dos dianas) y «Fotos» ni lo lista ni lo cuenta;
+- el hueco de una ficha avisa donde una sección visible que enseña la lista exige la foto («Galería»,
+  «Equipo»), y en la página de ficha que lo dibuja; en «Qué hago» o «Precios», nada.
+
+**Encontrado y arreglado: una ficha sin foto en una «Galería» no avisaba.** Desde el día 7 su tarjeta
+dibujaba el hueco y ni «Fotos» ni la descarga lo decían, contra tu decisión del 13 de diciembre («se ve el
+hueco y la descarga avisa»). Ahora se lista como «Sin foto» y cuenta.
+
+**Encontrado por el e2e completo y arreglado: «Poner foto» tapaba el título.** Iba cuarto en el grupo de
+arriba a la derecha (cruz, flechas, asa) y en una tarjeta de 284 px llegaba al centro del título: la
+caminata «la ficha nueva nace con el cursor dentro» pulsaba las palabras y abría el selector. Ahora va en
+la esquina de abajo.
+
+**El recuento.** Corpus: las 33 goldens idénticas, la nueva es `carta-con-fotos`; la prueba del renderer
+asevera que ningún otro documento gana un byte de las reglas nuevas (se publican solo si una tarjeta de
+«Qué hago» o «Precios» lleva foto). Cuentas: la consulta de solo lectura de la PR, probada contra el corpus
+cargado en un Postgres (35 webs: 1 y 2, las dos fixtures que lo llevan a propósito). **La corres tú.**
+
+**Encontrado por el segundo e2e completo y arreglado: Tab no salía de una tarjeta sola.** «sprint 27 día 2»
+y «sprint 17 día 7» se quedaban dando vueltas en «Qué hago»: título → barra de texto → «Poner foto» → barra →
+«Poner foto»… La barra manda Tab a «la siguiente parada después del texto», que en una tarjeta sola es ahora
+«Poner foto»; y como la barra va detrás de la lista en el documento, Tab desde «Poner foto» volvía a entrar
+en ella. Antes nada enfocable quedaba al final de una tarjeta sola, así que el hueco estaba ahí sin que
+nadie lo pisara. Ahora la barra se cierra cuando Tab se lleva el teclado fuera de ella (salvo que la parada
+a la que llega sea otro texto, que abre la suya). Sin el arreglo, la caminata del sprint 27 sale roja 2 de
+3; con él, verde 4 de 4 seguidas.
+
+**El dibujo, medido en Chromium** (`carta-photos.browser.test.ts`, sobre `carta-con-fotos`, a 320, 768 y
+1280): axe sin nada grave, nada pasa del ancho, la foto del servicio encima del nombre a 4:3, la del plato
+cuadrada a la izquierda del nombre y del precio, y una línea sin foto empieza donde empezaba. Lighthouse:
+98–100 en las ocho muestras; ninguna dibuja una carta con fotos, y se dice.
+
+**Saboteos, todos rojos (trece).** El marcador opcional dibujado (renderer y golden); las reglas nuevas en
+todas las webs (34 goldens); el marcador opcional listado; el hueco opcional avisando; la ficha sin foto sin
+contar; la hoja sin añadir (esquema y caminata); el reductor sin lugares; «Listas» sin las fotos de las
+secciones (caminata); sin botón en la tarjeta (caminata); la foto de la tarjeta al final (prueba y
+caminata); la página de ficha sin contar su hueco; las reglas del plato quitadas (navegador, 3 de 3); la
+barra sin cerrarse al salir (caminata, 2 de 3).
+
+**El e2e completo**, tres veces: la primera encontró el título tapado, la segunda la vuelta de Tab, la
+tercera 434 en verde.

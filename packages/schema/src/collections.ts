@@ -17,7 +17,7 @@ import type { ElementAddress } from "./fields.ts";
 // but it already imports `Violation` from `invariants.ts`, so putting it there would make a cycle.
 import { flattenElements, type PresetLookup } from "./invariants.ts";
 import { parseDocument } from "./parse.ts";
-import { mintSectionId } from "./sections.ts";
+import { mintElementId, mintSectionId } from "./sections.ts";
 import { mintSlug } from "./slug.ts";
 
 /**
@@ -538,6 +538,113 @@ export function setEntryField(
       ),
     }),
   );
+}
+
+/**
+ * Where a ficha's photograph is drawn once it has one: each section showing the list whose cards take a
+ * photograph in that slot, with the order of a card's slots — the catalog's facts, which the caller
+ * reads, for the reason `EntryPageSectionFactory` gives: the arrow runs catalog → schema.
+ */
+export interface PhotoLeafPlace {
+  sectionId: string;
+  slotOrder: readonly string[];
+}
+
+/**
+ * **A ficha's photograph put, wherever the list is drawn** (sprint 44 día 9, ADR 0093). The field set as
+ * `setEntryField` sets it, and in the same step the places it is drawn, so a list that had no
+ * photograph — a carta made a list — draws the first one the owner puts:
+ *
+ * - **each card that takes one** (`places`): its template gains the leaf reading the field, bound and
+ *   with no value of its own (`bindLeaf`), by the card's own slot order; a template that already reads
+ *   it is left as it is. Every other ficha's card draws what a card without one draws — nothing where
+ *   the photograph is optional, the hole where it is required — never this one's.
+ * - **the page per ficha**, if the list has one and no photograph on it reads the list yet: its first
+ *   photograph is bound to the field and keeps its own value, which is what a ficha without a
+ *   photograph shows there (David's frontier at the ficha, 13 December 2026) — as `addEntryPage` binds
+ *   it when the photographs are there before the page.
+ *
+ * Refused by name where the field holds words.
+ */
+export function putEntryPhoto(
+  doc: RetorikaDocument,
+  collectionId: string,
+  entryId: string,
+  field: string,
+  value: ImageValue,
+  places: readonly PhotoLeafPlace[],
+): RetorikaDocument {
+  const withField = setEntryField(doc, collectionId, entryId, field, value);
+  const leafFor = (section: Section) => ({
+    id: mintElementId(section, field),
+    role: "image" as const,
+    hidden: false,
+    slot: field,
+    binding: { collectionId, field },
+  });
+  const entryPage = entryPageOf(withField, collectionId);
+  const pageReads =
+    entryPage?.sections.some((section) =>
+      flattenElements(section.content).some(
+        (element) => element.role === "image" && element.binding?.collectionId === collectionId,
+      ),
+    ) ?? true;
+  let pageBound = pageReads;
+
+  const pages = withField.pages.map((page) => ({
+    ...page,
+    sections: page.sections.map((section) => {
+      if (page.id === entryPage?.id && !pageBound) {
+        const first = flattenElements(section.content).find(
+          (element) => element.role === "image" && element.binding === undefined,
+        );
+        if (first) {
+          pageBound = true;
+          const bind = (elements: readonly ContentElement[]): ContentElement[] =>
+            elements.map((element) =>
+              element.id === first.id
+                ? { ...element, binding: { collectionId, field } }
+                : element.items
+                  ? {
+                      ...element,
+                      items: element.items.map((item) => ({
+                        ...item,
+                        elements: bind(item.elements),
+                      })),
+                    }
+                  : element,
+            );
+          return { ...section, content: bind(section.content) };
+        }
+      }
+      const place = places.find((candidate) => candidate.sectionId === section.id);
+      if (!place) return section;
+      return {
+        ...section,
+        content: section.content.map((element) => {
+          const template = element.items?.[0];
+          if (
+            element.role !== "list" ||
+            element.binding?.collectionId !== collectionId ||
+            element.binding.field !== undefined ||
+            !template ||
+            template.elements.some((leaf) => leaf.slot === field)
+          ) {
+            return element;
+          }
+          const rank = (slot: string) => {
+            const index = place.slotOrder.indexOf(slot);
+            return index === -1 ? place.slotOrder.length : index;
+          };
+          const next = [...template.elements];
+          const before = next.findIndex((leaf) => rank(leaf.slot) > rank(field));
+          next.splice(before === -1 ? next.length : before, 0, leafFor(section));
+          return { ...element, items: [{ ...template, elements: next }] };
+        }),
+      };
+    }),
+  }));
+  return parseDocument({ ...withField, pages });
 }
 
 /**

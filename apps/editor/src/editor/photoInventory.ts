@@ -1,11 +1,23 @@
-import { COVER_ID, GALLERY_ID, PLACEHOLDER_SAMPLE_ID, presetFor, TEAM_ID } from "@retorika/catalog";
+import {
+  COVER_ID,
+  cardHole,
+  GALLERY_ID,
+  PLACEHOLDER_SAMPLE_ID,
+  PRICES_ID,
+  presetFor,
+  SERVICES_ID,
+  TEAM_ID,
+} from "@retorika/catalog";
 import catalogEs from "@retorika/catalog/locales/es" with { type: "json" };
 import {
   type ElementAddress,
+  entryPageOf,
   entryText,
   findSection,
   flattenElements,
+  type ImageValue,
   isEntryPhoto,
+  type PhotoLeafPlace,
   type RetorikaDocument,
   usesOfCollection,
 } from "@retorika/schema";
@@ -76,7 +88,14 @@ export interface PhotoEntry extends ElementAddress {
 
 /** The catalog's sections that draw their photographs cropped (`build.ts`: `.rb-cover img`,
  * `.rb-gallery .rb-item img`, `.rb-team .rb-item img`, each `object-fit: cover`). */
-const CROPPING: ReadonlySet<string> = new Set([COVER_ID, GALLERY_ID, TEAM_ID]);
+// «Servicios» and «Precios» since sprint 44 día 9: a service's photograph at 4:3, a dish's square.
+const CROPPING: ReadonlySet<string> = new Set([
+  COVER_ID,
+  GALLERY_ID,
+  TEAM_ID,
+  SERVICES_ID,
+  PRICES_ID,
+]);
 
 /**
  * Whether a section shows this list with its cards' photographs cropped (sprint 44 día 8) — a
@@ -87,6 +106,40 @@ export function listCrops(doc: RetorikaDocument, collectionId: string): boolean 
   return usesOfCollection(doc, collectionId).some(
     (use) => use.kind === "list" && CROPPING.has(use.catalogId),
   );
+}
+
+/**
+ * **The photographs a list's cards take, by the sections that show it** (sprint 44 día 9): the image
+ * slots the catalog declares on those sections' cards — a «Galería»'s and an «Equipo»'s, required; a
+ * «Servicios»'s and a «Precios»'s, optional. What «Listas» offers a ficha even before any ficha has one.
+ */
+export function listPhotoSlots(doc: RetorikaDocument, collectionId: string): string[] {
+  const slots = new Set<string>();
+  for (const use of usesOfCollection(doc, collectionId)) {
+    if (use.kind !== "list") continue;
+    for (const slot of presetFor(use.catalogId).itemSlots ?? []) {
+      if (slot.role === "image") slots.add(slot.slot);
+    }
+  }
+  return [...slots].sort();
+}
+
+/**
+ * Where a ficha's photograph in `field` is drawn once it has one (`putEntryPhoto`): every section
+ * showing the list whose cards take a photograph in that slot, with the card's slot order.
+ */
+export function photoLeafPlaces(
+  doc: RetorikaDocument,
+  collectionId: string,
+  field: string,
+): PhotoLeafPlace[] {
+  return usesOfCollection(doc, collectionId).flatMap((use) => {
+    if (use.kind !== "list") return [];
+    const slots = presetFor(use.catalogId).itemSlots ?? [];
+    return slots.some((slot) => slot.slot === field && slot.role === "image")
+      ? [{ sectionId: use.sectionId, slotOrder: slots.map((slot) => slot.slot) }]
+      : [];
+  });
 }
 
 export function stateOf(sample: string | undefined): PhotoState {
@@ -157,6 +210,15 @@ export function listPhotos(doc: RetorikaDocument): PhotoEntry[] {
         if (element.value?.kind !== "image") continue;
         const itemNumber = itemOf.get(element.id);
         const state = stateOf(element.value.sample);
+        // **The marker in a slot the card takes or leaves is not a gap** (sprint 44 día 9, David's
+        // adjustment 2): the page draws nothing there, so nothing lists it and nothing warns.
+        if (
+          state === "empty" &&
+          itemNumber !== undefined &&
+          cardHole(section.preset.catalogId, element.slot) === undefined
+        ) {
+          continue;
+        }
         const shaped =
           section.layout?.placements.some(
             (placement) => placement.elementId === element.id && placement.ratio !== undefined,
@@ -194,13 +256,54 @@ export function listPhotos(doc: RetorikaDocument): PhotoEntry[] {
           (element) => element.role === "list" && element.binding?.collectionId === collection.id,
         )
       : undefined;
+    /**
+     * **A ficha's hole is a gap where a section showing the list requires the photograph** (sprint 44
+     * día 9, David's decision of 13 December and decision *i*): there the card draws the hole — for the
+     * marker and for a ficha with no photograph at all — so «Fotos» lists it and the download warns.
+     * Where every section showing it takes the photograph or leaves it (a «Servicios», a «Precios»),
+     * nothing is drawn, listed or warned about.
+     */
+    const holes = new Map<string, ImageValue>();
+    for (const use of usesOfCollection(doc, collection.id)) {
+      if (use.kind !== "list") continue;
+      const list = findSection(doc, use.sectionId)?.section.content.find(
+        (element) => element.role === "list" && element.binding?.collectionId === collection.id,
+      );
+      if (!list || list.hidden) continue;
+      for (const leaf of list.items?.[0]?.elements ?? []) {
+        const field = leaf.binding?.field;
+        if (leaf.role !== "image" || leaf.hidden || field === undefined || holes.has(field))
+          continue;
+        const hole = cardHole(use.catalogId, leaf.slot);
+        if (hole) holes.set(field, hole);
+      }
+    }
+    // The page per ficha draws a ficha's marker too, where its photograph reads the field (David's
+    // frontier, 13 December: «con el hueco, enseña el hueco y la descarga avisa»). A ficha with no
+    // photograph shows the cover its owner put there, which is no gap.
+    const pageReads = new Set(
+      (entryPageOf(doc, collection.id)?.sections ?? []).flatMap((section) =>
+        flattenElements(section.content).flatMap((element) =>
+          element.role === "image" &&
+          !element.hidden &&
+          element.binding?.collectionId === collection.id &&
+          element.binding.field !== undefined
+            ? [element.binding.field]
+            : [],
+        ),
+      ),
+    );
     collection.entries.forEach((entry, index) => {
       const entryName = Object.values(entry.fields)
         .map((field) => entryText(field)?.trim() ?? "")
         .find((text) => text !== "");
-      for (const field of Object.keys(entry.fields).sort()) {
-        const value = entry.fields[field];
+      const fields = [...new Set([...Object.keys(entry.fields), ...holes.keys()])].sort();
+      for (const field of fields) {
+        const value = entry.fields[field] ?? holes.get(field);
         if (!isEntryPhoto(value)) continue;
+        if (stateOf(value.sample) === "empty" && !holes.has(field) && !pageReads.has(field)) {
+          continue;
+        }
         const leaf = template?.items?.[0]?.elements.find(
           (element) => element.role === "image" && element.binding?.field === field,
         );

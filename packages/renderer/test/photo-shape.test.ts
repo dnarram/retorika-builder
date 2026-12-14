@@ -77,7 +77,8 @@ describe("a photograph's shape and its point, in the stylesheet (ADR 0084)", () 
 
   it("is in no other document of the corpus, so every other site keeps its bytes", () => {
     for (const entry of corpus) {
-      if (entry.name === "foto-con-forma") continue;
+      // `carta-con-fotos` (sprint 44 día 9) gives a service's own photograph a point, on purpose.
+      if (entry.name === "foto-con-forma" || entry.name === "carta-con-fotos") continue;
       expect(buildCss(entry.document, "html"), entry.name).not.toContain(MARK);
     }
   });

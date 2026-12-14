@@ -7,6 +7,8 @@ import type {
   EntryField,
   Header,
   HeaderAction,
+  ImageValue,
+  ItemAddress,
   ListItem,
   Mark,
   MarkRange,
@@ -63,6 +65,7 @@ import {
   moveUpOnMobile as moveUpOnMobileInDoc,
   pageToSection as pageToSectionInDoc,
   parseDocument,
+  putEntryPhoto as putEntryPhotoInDoc,
   removeEntry as removeEntryFromDoc,
   removeEntryPhoto as removeEntryPhotoInDoc,
   removeItem as removeItemFromDoc,
@@ -93,6 +96,7 @@ import {
   unbindList as unbindListInDoc,
 } from "@retorika/schema";
 import type { FontKey } from "@retorika/tokens";
+import { photoLeafPlaces } from "./photoInventory.ts";
 
 /**
  * Undo and redo, as a stack of whole documents rather than a log of commands with inverses.
@@ -537,6 +541,26 @@ export type HistoryAction =
       entryId: string;
       field: string;
       value: EntryField;
+    }
+  /** A ficha's photograph put (sprint 44 día 9): the field, and the leaves that draw it where the list
+   * had none — read off the document as it is when the photograph lands. One step. */
+  | {
+      type: "putEntryPhoto";
+      variant: number;
+      collectionId: string;
+      entryId: string;
+      field: string;
+      value: ImageValue;
+    }
+  /** «Poner foto» on a card of its own (sprint 44 día 9): the photograph into the card's empty slot. */
+  | {
+      type: "putCardPhoto";
+      variant: number;
+      sectionId: string;
+      item: ItemAddress;
+      slot: string;
+      value: ImageValue;
+      slotOrder: readonly string[];
     }
   | { type: "removeEntry"; variant: number; collectionId: string; entryId: string }
   | { type: "moveEntry"; variant: number; collectionId: string; entryId: string; toIndex: number }
@@ -1894,6 +1918,37 @@ function apply(history: History, action: HistoryAction): History {
         action.field,
         action.value,
       );
+    case "putEntryPhoto": {
+      const document = putEntryPhotoInDoc(
+        history.present.document,
+        action.collectionId,
+        action.entryId,
+        action.field,
+        action.value,
+        photoLeafPlaces(history.present.document, action.collectionId, action.field),
+      );
+      return step(history, document, {
+        type: "setEntryField",
+        collectionId: action.collectionId,
+        entryId: action.entryId,
+      });
+    }
+    case "putCardPhoto": {
+      // Against the document as it is when the photograph lands (it is prepared first, which takes a
+      // moment): a card taken away meanwhile has nowhere to put it, and nothing happens.
+      const found = findSection(history.present.document, action.sectionId);
+      const list = found?.section.content.find((element) => element.slot === action.item.list);
+      if (!list?.items?.some((item) => item.id === action.item.id)) return history;
+      return fillSlot(history, {
+        sectionId: action.sectionId,
+        item: action.item,
+        slot: action.slot,
+        occurrence: 0,
+        role: "image",
+        value: action.value,
+        slotOrder: [...action.slotOrder],
+      });
+    }
     case "removeEntry":
       return removeEntry(history, action.collectionId, action.entryId);
     case "moveEntry":

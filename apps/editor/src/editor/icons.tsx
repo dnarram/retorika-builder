@@ -315,6 +315,8 @@ const SIGN_BODIES = {
   /** What changes an order, as opposed to what moves a bar. */
   order: DOTS,
   plus: `<path d="M12 5v14M5 12h14"/>`,
+  /** «Poner foto» on a card (sprint 44 día 9): a frame, the sun and a hill. */
+  picture: `<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-9 8"/>`,
   /** «Diseñada a mano». */
   pencil: `<path d="M3 21l4-1 11-11-3-3L4 17l-1 4z"/>`,
   /** «Ocultar las herramientas»: the rail's side, an arrow into it. */

@@ -62,8 +62,10 @@ describe("the shape of a price list", () => {
     ]);
   });
 
-  it("gives a line a name, an optional description and a price", () => {
+  it("gives a line an optional photograph, a name, an optional description and a price", () => {
     expect(PRICES_ITEM_SLOTS).toEqual([
+      // Optional since sprint 44 día 9 (ADR 0093): a line is born without it.
+      { slot: "photo", role: "image", min: 0, max: 1 },
       { slot: "name", role: "heading", min: 1, max: 1 },
       { slot: "description", role: "body", min: 0, max: 1 },
       { slot: "price", role: "body", min: 1, max: 1 },

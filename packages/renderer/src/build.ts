@@ -1,4 +1,12 @@
-import { cardHole, FOOTER_ID, presetFor, TEASER_ID } from "@retorika/catalog";
+import {
+  cardHole,
+  FOOTER_ID,
+  PLACEHOLDER_SAMPLE_ID,
+  PRICES_ID,
+  presetFor,
+  SERVICES_ID,
+  TEASER_ID,
+} from "@retorika/catalog";
 import {
   type Background,
   type Collection,
@@ -207,9 +215,12 @@ function listNode(
   }
 
   const items: RenderNode[] = [];
+  // The section's catalog id for a card's own photograph too (sprint 44 día 9): the grey marker in a
+  // slot the card does not require is drawn as nothing, as for an entry with none.
+  const inCard: Bound = catalogId === undefined ? bound : { ...bound, card: { catalogId } };
   for (const item of el.items ?? []) {
     const children = item.elements
-      .map((child) => elementNode(child, options, level + 1, bound, aboveTheFold))
+      .map((child) => elementNode(child, options, level + 1, inCard, aboveTheFold))
       .filter((node) => node !== undefined);
     if (children.length === 0) continue;
     items.push(element("li", { class: "rb-item", "data-item": item.id }, children));
@@ -380,6 +391,20 @@ function elementNode(
       }
 
     case "image":
+      /**
+       * **The marker where a card does not require a photograph is not drawn** (sprint 44 día 9, ADR
+       * 0093, David's adjustment 2): «Tu foto aquí» says a photograph is missing, and in a slot the
+       * card takes or leaves — a carta line, a service — nothing is missing. The same answer
+       * `cardHole` gives an entry with no photograph: the hole where the card requires one, nothing
+       * where it is optional. So such a card is drawn byte for byte as one without a photograph.
+       */
+      if (
+        bound.card &&
+        value.sample === PLACEHOLDER_SAMPLE_ID &&
+        cardHole(bound.card.catalogId, el.slot) === undefined
+      ) {
+        return undefined;
+      }
       /**
        * `loading="lazy"` on every photograph below the first section of the page, and never on
        * the first — sprint 18 day 4, measured rather than assumed. The bank's gallery (ADR 0039)
@@ -1152,6 +1177,46 @@ const PHONE_RATIO_MAX = { width: 3, height: 1 };
  * the nearer limit**, in a query after the rule it patches. A hidden photograph draws nothing and
  * gets no rule; a document with neither fact publishes exactly the bytes it did.
  */
+/**
+ * **A service's photograph and a dish's** (sprint 44 día 9, ADR 0093): the optional `photo` of a
+ * «Servicios» card and of a «Precios» line.
+ *
+ * - **A service**: above its name, at 4:3 cropped — the gallery's ratio and the gallery's reason, a
+ *   row of cards of even height whatever the phone shot.
+ * - **A dish**: to the left of its line, a small square, the name, the description and the price in
+ *   the column beside it — a carta is read down a column of lines (`.rb-prices .rb-list` is one
+ *   across), and a picture above each line would make every line as tall as a card. `:has(> img)`, so
+ *   a line without one keeps the flex column every line has always had.
+ *
+ * **Only for a document whose «Servicios» or «Precios» cards carry a photograph** — loose, or the
+ * bound template's leaf — so every other site publishes exactly the bytes it did: the rules would
+ * match nothing there, and the corpus's 33 stylesheets stay identical.
+ */
+function cardPhotoCss(doc: RetorikaDocument): string[] {
+  const carries = (catalogId: string) =>
+    doc.pages.some((page) =>
+      page.sections.some(
+        (section) =>
+          section.preset.catalogId === catalogId &&
+          section.content.some((el) =>
+            (el.items ?? []).some((item) => item.elements.some((child) => child.role === "image")),
+          ),
+      ),
+    );
+  return [
+    ...(carries(SERVICES_ID)
+      ? [".rb-services .rb-item img { aspect-ratio: 4 / 3; object-fit: cover; }"]
+      : []),
+    ...(carries(PRICES_ID)
+      ? [
+          ".rb-prices .rb-item:has(> img) { display: grid; grid-template-columns: 5rem 1fr;",
+          "  column-gap: var(--space-sm); row-gap: var(--space-xs); align-content: start; }",
+          ".rb-prices .rb-item > img { grid-row: 1 / span 3; aspect-ratio: 1 / 1; object-fit: cover; }",
+        ]
+      : []),
+  ];
+}
+
 function photoShapeCss(doc: RetorikaDocument): string[] {
   const rules: string[] = [];
   const phone: string[] = [];
@@ -1416,6 +1481,8 @@ export function buildCss(doc: RetorikaDocument, target: "html" | "dom"): string 
     // shot and a landscape shot the same, which is the point for a row of headshots in a way it
     // is not for `.rb-gallery` above, where 4/3 was chosen to match what a phone shoots in.
     ".rb-team .rb-item img { aspect-ratio: 1 / 1; object-fit: cover; }",
+    // The carta's photographs, only for a document whose «Servicios» or «Precios» cards carry one.
+    ...cardPhotoCss(doc),
     // The cover photograph, which until 8 October 2026 decided how tall the cover was. `.rb-section
     // img` alone — width 100%, height auto — hands the section whatever shape the photograph has,
     // and the cover is the one section where that is unbounded: its image spans six columns beside

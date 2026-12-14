@@ -255,7 +255,7 @@ import {
   type PhotoEntry,
   type PhotoState,
 } from "../editor/photoInventory.ts";
-import type { EntryPhotoTarget, PreparedBackground } from "../editor/photos.ts";
+import type { CardPhotoTarget, EntryPhotoTarget, PreparedBackground } from "../editor/photos.ts";
 import { canvasHtml, withFontUrls, withPhotoUrls } from "../editor/previewDocument.ts";
 import { record, serialOf } from "../editor/probe.ts";
 import type { RailLayout } from "../editor/railLayout.ts";
@@ -589,6 +589,8 @@ interface ListLines {
   itemIds: string[];
   canAdd: boolean;
   canRemove: boolean;
+  /** The slot of the card's optional photograph, where the catalog declares one (sprint 44 día 9). */
+  photoSlot: string | undefined;
 }
 
 /**
@@ -603,7 +605,7 @@ interface ListLines {
  * and changing words those sessions saw is a product decision rather than a tidy-up.
  */
 function lineLabel(
-  action: "add" | "remove" | "full" | "up" | "down" | "grip",
+  action: "add" | "remove" | "full" | "up" | "down" | "grip" | "photo",
   catalogId: string,
 ): string {
   const table = es as Record<string, string | undefined>;
@@ -630,6 +632,8 @@ function linesFor(doc: RetorikaDocument, sectionId: string): ListLines | undefin
     itemIds,
     canAdd: itemIds.length < range.max,
     canRemove: itemIds.length > range.min,
+    // The card's optional photograph, where the catalog declares one (sprint 44 día 9).
+    photoSlot: preset.itemSlots.find((slot) => slot.role === "image" && slot.min === 0)?.slot,
   };
 }
 
@@ -718,6 +722,7 @@ export function Editor({
   onInsertSection,
   onPickPhoto,
   onPickEntryPhoto,
+  onPickCardPhoto,
   onPickLogo,
   onRemoveLogo,
   onUseBackground,
@@ -836,6 +841,8 @@ export function Editor({
   /** A ficha's photograph, picked (ADR 0093, sprint 44 día 7): the same input and pipeline, aimed at
    * the ficha's field instead of an element. */
   onPickEntryPhoto: (target: EntryPhotoTarget, file: File) => void;
+  /** «Poner foto» on a card of its own (sprint 44 día 9): a file picked for its empty photograph slot. */
+  onPickCardPhoto: (target: CardPhotoTarget, file: File) => void;
   /** The owner chose a file for the header's logo, or took it away (ADR 0059). Preparing, naming
    * and storing it is `Variants`' business, as it is for a photograph. */
   onPickLogo: (file: File) => void;
@@ -1618,7 +1625,7 @@ export function Editor({
   // for it is remembered here until a file comes back.
   const fileInputRef = useRef<HTMLInputElement>(null);
   /** What the next picked file is for: an element's photograph, or a ficha's (ADR 0093). */
-  const pendingImage = useRef<ElementAddress | EntryPhotoTarget | null>(null);
+  const pendingImage = useRef<ElementAddress | EntryPhotoTarget | CardPhotoTarget | null>(null);
   /** A second input for the logo (ADR 0059): a different preparation (`prepareLogo`, PNG) and no
    * element to remember, so it shares nothing with the photographs' but the pattern. */
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -2065,6 +2072,15 @@ export function Editor({
   /** The same picker, aimed at a ficha's photograph (ADR 0093, sprint 44 día 7): «Listas» and the
    * «Fotos» panel's ficha rows open it, so a ficha's photograph comes in the one way a card's does. */
   function replaceEntryPhoto(target: EntryPhotoTarget) {
+    pendingImage.current = target;
+    const input = fileInputRef.current;
+    if (!input) return;
+    input.value = "";
+    input.click();
+  }
+
+  /** The same picker, aimed at a card's empty photograph slot (sprint 44 día 9): «Poner foto». */
+  function replaceCardPhoto(target: CardPhotoTarget) {
     pendingImage.current = target;
     const input = fileInputRef.current;
     if (!input) return;
@@ -5249,7 +5265,7 @@ export function Editor({
   function drawLines(iframeDoc: Document) {
     // Clear-first, so a redraw after a patch draws each line's verbs once and not twice (día 3).
     for (const old of iframeDoc.querySelectorAll(
-      ".rb-line-move, .rb-line-remove, .rb-line-add, .rb-line-full",
+      ".rb-line-move, .rb-line-remove, .rb-line-add, .rb-line-full, .rb-line-photo",
     )) {
       old.remove();
     }
@@ -5327,6 +5343,32 @@ export function Editor({
               onMove: (to) => propsNow.current.onMoveItem(sectionId, lines.slot, itemId, to),
             }),
           );
+        }
+
+        // **«Poner foto»** (sprint 44 día 9): on a card whose photograph is optional and that has none
+        // drawn — a service, a carta line — on the same hover as the line's other verbs; the picker is
+        // the one every photograph comes in by. Absent where the card has one: «Cambiar esta foto» is
+        // the photograph itself. **In the card's bottom corner, not in the cluster at its top**: fourth
+        // there, on a card 284 px wide, it reached the middle of the title and took the press meant for
+        // the words (the full e2e's «la ficha nueva nace con el cursor dentro»).
+        const photoSlot = lines.photoSlot;
+        if (photoSlot && !li.querySelector(`:scope > img[data-slot="${photoSlot}"]`)) {
+          const put = chrome(iframeDoc, "button");
+          put.type = "button";
+          put.className = "rb-line-photo";
+          put.setAttribute("aria-label", lineLabel("photo", lines.catalogId));
+          put.title = lineLabel("photo", lines.catalogId);
+          put.innerHTML = signString("picture", 11, screenIcon(11));
+          put.addEventListener("click", (event) => {
+            event.stopPropagation();
+            replaceCardPhoto({
+              sectionId,
+              item: { list: lines.slot, id: itemId },
+              slot: photoSlot,
+              slotOrder: itemSlotOrderOf(docNow.current, sectionId),
+            });
+          });
+          li.appendChild(put);
         }
 
         if (lines.canRemove) {
@@ -5859,6 +5901,14 @@ export function Editor({
           if (!next) return;
           event.preventDefault();
           next.focus();
+          /**
+           * **And the bar goes with the keyboard** (sprint 44 día 9). Left open, it is still the
+           * branch's next sibling, so Tab from the last stop of the branch — «Poner foto» on a card
+           * that has nothing after its title — came back into it, and Tab from it went back to that
+           * stop: the keyboard never left the section. Measured in «sprint 27 día 2» on a single
+           * «Qué hago» card. Only if the bar is still this text's: a text reached opens its own.
+           */
+          if (toolbarOn.current?.elementId === el.dataset.id) dismiss();
           return;
         }
         event.preventDefault();
@@ -10849,6 +10899,14 @@ export function Editor({
       `.rb-line-down { right: ${screenPx(LINE_STEP)}; }`,
       ".rb-line:hover .rb-line-move, .rb-line-move:focus { opacity: 1; }",
       ".rb-line-move:hover { border-color: #156FE7; background: #F2F7FE; }",
+      // «Poner foto» (sprint 44 día 9): the arrows' chrome and hover, in the card's bottom corner — away
+      // from the title, which the cluster at the top already crowds on a narrow card.
+      `.rb-line-photo { position: absolute; bottom: ${screenPx(2)}; right: 0; width: ${screenPx(LINE_CHROME)}; height: ${screenPx(LINE_CHROME)}; display: flex;`,
+      "  align-items: center; justify-content: center; background: #FFFFFF; color: #0F172A;",
+      `  border: ${screenPx(1)} solid #D5DEE9; border-radius: ${screenPx(999)}; cursor: pointer; opacity: 0;`,
+      `  box-shadow: 0 ${screenPx(2)} ${screenPx(6)} rgba(15,23,42,0.18); }`,
+      ".rb-line:hover .rb-line-photo, .rb-line-photo:focus { opacity: 1; }",
+      ".rb-line-photo:hover { border-color: #156FE7; background: #F2F7FE; }",
       // The card's grip (sprint 41 día 8): left of the two arrows, the same chrome, and the cursor
       // that says it is carried. The card it is held over is outlined; the one carried is lifted.
       `.rb-line-grip { right: ${screenPx(LINE_STEP * 3)}; cursor: grab; touch-action: none; }`,
@@ -10857,14 +10915,14 @@ export function Editor({
       // from a 284 px card's right, so the two overlap — by 14 px here, enough to cover the grip's
       // centre in CI's wider letter, where the press landed on the badge and nothing was carried.
       // The control somebody reaches for wins over the standing label, as the section's verbs do.
-      ".rb-line-remove, .rb-line-move { z-index: 7; }",
+      ".rb-line-remove, .rb-line-move, .rb-line-photo { z-index: 7; }",
       // **A finger has no hover** (sprint 42 día 4, decision g): on a coarse pointer the line's
       // chrome is always drawn — whole over the chosen section's cards, at 60 % over the rest, so
       // the words of a page full of cards are not buried under crosses. Before, the dedo saw
       // nothing until it had already pressed the line, and «Quitar» was a guess.
       "@media (hover: none) and (pointer: coarse) {",
-      "  .rb-line-remove, .rb-line-move { opacity: 0.6; }",
-      "  .rb-selected .rb-line-remove, .rb-selected .rb-line-move { opacity: 1; } }",
+      "  .rb-line-remove, .rb-line-move, .rb-line-photo { opacity: 0.6; }",
+      "  .rb-selected .rb-line-remove, .rb-selected .rb-line-move, .rb-selected .rb-line-photo { opacity: 1; } }",
       `.rb-line-target { outline: ${screenPx(2)} dashed #156FE7; outline-offset: ${screenPx(2)}; }`,
       ".rb-line-lifted { opacity: 0.55; }",
 
@@ -12205,6 +12263,7 @@ export function Editor({
           pendingImage.current = null;
           if (!file || !target) return;
           if ("collectionId" in target) onPickEntryPhoto(target, file);
+          else if ("item" in target) onPickCardPhoto(target, file);
           else onPickPhoto(target, file);
         }}
       />

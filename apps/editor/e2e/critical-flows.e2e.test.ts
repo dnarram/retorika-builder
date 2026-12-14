@@ -10805,6 +10805,153 @@ describe("sprint 44 día 8 — la foto de cada ficha se recorta, se descarga y s
   }, 300_000);
 });
 
+/**
+ * **Sprint 44 día 9 — la carta con fotos** (ADR 0093, David's adjustment 2). A restaurant's «Qué ponemos»:
+ *
+ * 1. **A card of its own.** «Poner foto en este servicio», pressed where it is drawn on the first card's
+ *    chrome: the editor's one picker, and the photograph is the card's first thing, cropped at 4:3; the
+ *    other two draw no photograph and keep their «Poner foto»; the download says nothing of a hole; and
+ *    from disk the card carries it, every byte in the ZIP.
+ * 2. **A list that had none.** The cards made a list first, with no photograph anywhere: «Listas» offers
+ *    «Poner foto» on each ficha even so; on the second, its card draws it and the other two draw nothing —
+ *    never a hole, which is a gap only where the card requires a photograph.
+ */
+describe("sprint 44 día 9 — la carta con fotos", () => {
+  const VIEWPORT = { width: 1280, height: 900 };
+  const services = (frame: FrameLocator) => frame.locator('[data-section="sec-services"]');
+  const cards = (frame: FrameLocator) => services(frame).locator(".rb-list > li.rb-item");
+
+  it("«Poner foto» en una tarjeta suelta: primera en la tarjeta, sin hueco en las otras ni en el aviso, y desde disco", async () => {
+    const context = await browser.newContext({ viewport: VIEWPORT });
+    const page = await context.newPage();
+    try {
+      await page.goto(QUESTIONNAIRE_URL, { waitUntil: "networkidle" });
+      await page.fill("#nombre", "Taberna del Puerto");
+      await page.getByRole("button", { name: "Siguiente" }).click();
+      await page.getByText("Restaurante y bar", { exact: true }).click();
+      await page.getByRole("button", { name: "Siguiente" }).click();
+      for (const service of ["Comidas", "Cenas", "Terraza"]) {
+        await page.getByText(service, { exact: true }).click();
+      }
+      await page.getByRole("button", { name: "Siguiente" }).click();
+      await page.fill("#direccion", "Muelle 3, Ronda");
+      await page.getByRole("button", { name: "Siguiente" }).click();
+      await page.getByText("Que reserven", { exact: true }).click();
+      await page.fill("#enlace", "https://reservas.example.com/taberna");
+      await page.getByRole("button", { name: "Crear mi web" }).click();
+      await page.getByText("Ver a tamaño real →").first().click();
+      await sceneOver(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      await waitForBankPhoto(frame);
+      await expect(cards(frame)).toHaveCount(3);
+      await expect(services(frame).locator("img")).toHaveCount(0);
+
+      // The first card's chrome: hovered as a hand would, then pressed where the button is drawn.
+      const first = cards(frame).first();
+      await first.scrollIntoViewIfNeeded();
+      const over = await pointIn(first.locator("h3"));
+      await page.mouse.move(over.x, over.y);
+      const put = first.getByRole("button", { name: "Poner foto en este servicio" });
+      await expect(put).toHaveCount(1);
+      const at = await pointIn(put);
+      await page.mouse.click(at.x, at.y);
+      await page
+        .locator(PHOTO_INPUT)
+        .setInputFiles(join(import.meta.dirname, "fixtures/gallery-photo.jpg"));
+
+      const photo = first.locator(":scope > img");
+      await expect(photo).toHaveAttribute("src", /^blob:/, { timeout: 15_000 });
+      // First in the card, above its name, at 4:3.
+      expect(await first.evaluate((li) => li.firstElementChild?.tagName.toLowerCase())).toBe("img");
+      const box = await photo.boundingBox();
+      expect(box && Math.abs(box.width / box.height - 4 / 3)).toBeLessThan(0.02);
+      await expect(first.getByRole("button", { name: "Poner foto en este servicio" })).toHaveCount(
+        0,
+      );
+      for (const index of [1, 2]) {
+        await expect(cards(frame).nth(index).locator("img")).toHaveCount(0);
+        await expect(
+          cards(frame).nth(index).getByRole("button", { name: "Poner foto en este servicio" }),
+        ).toHaveCount(1);
+      }
+
+      // The download warns of the bank's photographs and of no hole.
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
+      const warning = page.locator('[role="dialog"]', { hasText: "Antes de descargar" });
+      await expect(warning).toBeVisible({ timeout: 30_000 });
+      await expect(warning).not.toContainText("hueco");
+      const [download, response] = await Promise.all([
+        page.waitForEvent("download"),
+        page.waitForResponse((candidate) => candidate.url().includes("/api/download")),
+        warning.getByRole("button", { name: "Descargar igualmente" }).click(),
+      ]);
+      expect(response.status()).toBe(200);
+      const dir = mkdtempSync(join(tmpdir(), "retorika-s44d9-"));
+      const zipPath = join(dir, download.suggestedFilename());
+      await download.saveAs(zipPath);
+      const entries = extractAll(new Uint8Array(readFileSync(zipPath)), dir);
+      const own = entries.filter((entry) => /^assets\/foto-sec-services-.+\.jpg$/.test(entry));
+      expect(own, entries.join(", ")).toHaveLength(1);
+
+      const offline = await (await browser.newContext({ viewport: VIEWPORT })).newPage();
+      const failed: string[] = [];
+      offline.on("requestfailed", (request) => failed.push(request.url()));
+      try {
+        await offline.goto(`file://${join(dir, "index.html")}`, { waitUntil: "load" });
+        const published = offline.locator('[data-section="sec-services"] .rb-item');
+        await expect(published).toHaveCount(3);
+        const img = published.first().locator("img");
+        await img.scrollIntoViewIfNeeded();
+        await expect(img).toHaveAttribute("src", own[0] ?? "");
+        await expect
+          .poll(() => img.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+          .toBeGreaterThan(0);
+        expect(await published.nth(1).locator("img").count()).toBe(0);
+        expect(failed).toEqual([]);
+      } finally {
+        await offline.context().close();
+      }
+    } finally {
+      await context.close();
+    }
+  }, 240_000);
+
+  it("una lista sin fotos: «Listas» ofrece «Poner foto» en cada ficha, y la segunda la dibuja sola", async () => {
+    const context = await browser.newContext({ viewport: VIEWPORT });
+    const page = await context.newPage();
+    try {
+      const frame = await withToolsAndList(page);
+      await expect(services(frame).locator("img")).toHaveCount(0);
+      const fichaPhotos = page.getByTestId("entry-photo");
+      await expect(fichaPhotos).toHaveCount(3);
+      for (const index of [0, 1, 2]) {
+        await expect(fichaPhotos.nth(index)).toContainText("Sin foto");
+      }
+      await fichaPhotos.nth(1).getByRole("button", { name: "Poner foto" }).click();
+      await page
+        .locator(PHOTO_INPUT)
+        .setInputFiles(join(import.meta.dirname, "fixtures/gallery-photo.jpg"));
+      await expect(fichaPhotos.nth(1)).toContainText("Tu foto", { timeout: 15_000 });
+
+      const drawn = services(frame).locator(".rb-list > li.rb-item");
+      await expect(drawn.nth(1).locator("img")).toHaveAttribute("src", /^blob:/);
+      await expect(drawn.nth(0).locator("img")).toHaveCount(0);
+      await expect(drawn.nth(2).locator("img")).toHaveCount(0);
+
+      // «Fotos» lists the one ficha's photograph and no hole for the other two.
+      await page.getByRole("button", { name: "Fotos", exact: true }).click();
+      await expect(page.locator("ul li", { hasText: "lista «Qué hago»" })).toHaveCount(1);
+      await expect(page.locator("ul li", { hasText: "Sin foto" })).toHaveCount(0);
+
+      // One «Deshacer» takes the photograph and its places back.
+      await page.getByRole("button", { name: "Deshacer" }).first().click();
+      await expect(services(frame).locator("img")).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  }, 240_000);
+});
+
 describe("abrir un panel no tapa la página ni la convierte en otra", () => {
   /**
    * David reported on 5 October 2026 that the middle of the editor behaved differently depending

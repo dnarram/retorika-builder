@@ -415,7 +415,8 @@ describe("the slots of a line", () => {
   const itemRows = (document: RetorikaDocument, sectionId: string) =>
     sectionFields(document, sectionId).filter((row) => row.item !== undefined);
 
-  const SERVICE_LINE_SLOTS = ["title", "description"];
+  // The photograph first since sprint 44 día 9: a card that gets one has it above its name.
+  const SERVICE_LINE_SLOTS = ["photo", "title", "description"];
 
   it("lists the description of a card that does not have one, which is the whole point", () => {
     const first = itemRows(twoCards, servicesId).filter((row) => row.item?.id === "item-1");

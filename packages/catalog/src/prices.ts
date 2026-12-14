@@ -60,6 +60,9 @@ export const PRICES_SLOTS: readonly PresetSlot[] = [
  * that drawing once.
  */
 export const PRICES_ITEM_SLOTS: readonly PresetSlot[] = [
+  // **An optional photograph of the dish** (sprint 44 día 9, ADR 0093), drawn to the left of the line.
+  // `0..1` for the reason `SERVICES_ITEM_SLOTS` gives: a line without one is a line, not a gap.
+  { slot: "photo", role: "image", min: 0, max: 1 },
   { slot: "name", role: "heading", min: 1, max: 1 },
   { slot: "description", role: "body", min: 0, max: 1 },
   { slot: "price", role: "body", min: 1, max: 1 },
