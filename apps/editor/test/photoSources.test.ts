@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { blankSection, GALLERY_ID } from "@retorika/catalog";
 import {
   EMPTY_ANSWERS,
@@ -172,5 +174,45 @@ describe("photoSources", () => {
       .filter((value) => value !== undefined && !value.src.startsWith("data:"))
       .map((value) => value?.src);
     expect(srcs.sort()).toEqual([...new Set(needed)].sort());
+  });
+});
+
+/**
+ * **A ficha's photograph comes back in another browser** (sprint 44 día 8, ADR 0093): opened from the
+ * account, the owner's is fetched from the bucket and the bank's from `/api/muestras` — by the same walk
+ * as a card's, so the walk proves the upload and this proves the way back.
+ */
+describe("a ficha's photograph, opened from the account", () => {
+  const list = parseDocument(
+    JSON.parse(
+      readFileSync(
+        join(
+          import.meta.dirname,
+          "..",
+          "..",
+          "..",
+          "fixtures",
+          "documents",
+          "lista-con-fotos.json",
+        ),
+        "utf8",
+      ),
+    ),
+  );
+
+  it("fetches the owner's from the account and the bank's from the bank, never the hole", () => {
+    const sources = photoSources(list, { fromAccount: true });
+    expect(sources).toContainEqual({ kind: "account", src: "assets/rosario.svg" });
+    expect(sources).toContainEqual({
+      kind: "bank",
+      id: "restaurante-bar.03",
+      src: "assets/gallery-square.svg",
+    });
+    expect(sources.some((source) => source.src.startsWith("data:"))).toBe(false);
+    // In this browser's own session the owner's bytes are already here: only the bank's is fetched.
+    expect(photoSources(list, { fromAccount: false })).not.toContainEqual({
+      kind: "account",
+      src: "assets/rosario.svg",
+    });
   });
 });
