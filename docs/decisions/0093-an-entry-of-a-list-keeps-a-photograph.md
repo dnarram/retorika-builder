@@ -129,6 +129,14 @@ inherits another's photograph, and none the template's** — a card's bound phot
 back on. The photographs themselves are the loss. Default *h* said «each card goes back to the template's
 photograph»; that was the inheritance this decision forbids.
 
+> **Note — sprint 44 día 7 (14 December 2026).** §6's exception expired: «Listas» offers a «Galería» and an
+> «Equipo», `listPhotos` lists each ficha's photograph after the pages' (its words and its list; the first
+> section that shows it as its address, «Listas» when none does), and `photoCountAndList.test.ts` holds
+> «unlisted is exactly the backgrounds» again with nothing named beside it. In «Listas» a ficha's photograph
+> is changed, put or quit through the editor's one picker — same sniff, cap and store as a card's, the bytes
+> under `foto-ficha-<list>-<ficha>-<field>` — and a new ficha is born without one. `setEntryField` keeps a
+> field's kind; `removeEntryPhoto` is the only way a field leaves an entry.
+
 ## What this does not decide
 
 - **How a card's optional photograph is offered** — «Poner foto» on the card, and what «Servicios» and
