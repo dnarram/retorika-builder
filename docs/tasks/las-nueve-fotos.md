@@ -2,7 +2,7 @@
 
 > **Para David, porque generar y mirar las fotos es tuyo.** Las nueve aprobadas el 8 de octubre de
 > 2026 están por debajo del suelo de 1344 × 896 (ADR 0035): ocho a 1024 × 1024 y la `.07` a 866 × 942.
-> Siguen publicadas gracias a una exención por id que **falla desde el 14 de diciembre de 2026** (era el 1;
+> Siguen publicadas gracias a una exención por id que **falla desde el 21 de diciembre de 2026** (era el 1;
 > David la movió ese mismo día al 5, al ponerse roja con las nueve sin regenerar; el 5 al 7, el 7 al 10 y,
 > el día 11, del 10 al 14, por lo mismo): ese día
 > `packages/photobank/test/bank.test.ts` se pone rojo en toda PR abierta. Esta hoja dice, foto por
