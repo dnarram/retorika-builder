@@ -212,3 +212,49 @@ answered the hole for a required slot of words.
   accounts the same way: zero, by construction.
 - **A new fixture, `lista-con-fotos`**, with the owner's photograph, a bank photograph and the marker in one
   list shown in two sections, and its golden.
+
+## Sprint 44 día 9 — the carta's photographs, counted (14 December 2026)
+
+**What it adds.** An optional `photo` (`0..1`) first in a «Servicios» card and a «Precios» line
+(`SERVICES_ITEM_SLOTS`, `PRICES_ITEM_SLOTS`): a card is born without one. Drawn above a service's name at 4:3,
+to the left of a dish's line as a small square; a card without one is the card it always was.
+
+**The doors.**
+- **A card of its own**: «Poner foto en este servicio» / «… en esta línea» in the card's chrome, beside its
+  arrows, by the editor's one picker; the photograph goes into the card's empty slot by `fillSlot`, first by
+  the card's slot order, one step.
+- **A list**: «Listas» offers a photograph row on every ficha wherever a section showing the list takes one —
+  so a carta made a list, with no photograph yet, offers «Poner foto» on each dish. `putEntryPhoto` puts it,
+  and in the same step gives every card template that takes it the bound leaf that draws it (no value of its
+  own, §2), and binds the ficha page's first photograph if nothing there reads the list yet — keeping its own
+  value, which is what a dish without a photograph shows there. «Una lista de palabras ganará fotos de una en
+  una», as David's frontier anticipated.
+
+**What warns** (David's adjustment 2 and decision *i*): a hole is a gap only where the card shows it.
+
+- The marker in a card's optional slot **is drawn as nothing** — byte for byte a card without a photograph, in
+  both targets — and «Fotos» neither lists it nor counts it.
+- A ficha's hole — the marker, **and a ficha with no photograph at all** — is listed and warned about where a
+  visible section showing the list requires the photograph («Galería», «Equipo»), and only there. **The second
+  half is new today**: since día 7 a ficha with no photograph in a «Galería» drew the hole and neither «Fotos»
+  nor the download said so, against «se ve el hueco y la descarga avisa».
+
+### What changes in a saved site, counted
+
+The renderer draws two new things, and a document can hold the first only from today:
+
+1. **A photograph in a «Servicios» card or a «Precios» line**, and the two rules that draw it
+   (`cardPhotoCss`) — **published only for a document whose such cards carry one**, so no other stylesheet
+   gains a byte.
+2. **The marker in a card's optional slot draws nothing.** Before today no card declared an optional
+   photograph, so no saved card can hold one.
+
+- **Corpus: 0 of 33.** The 33 goldens identical, byte for byte; the new golden is `carta-con-fotos`. The
+  renderer's own test asserts that no other document of the corpus gains a byte of the new rules.
+- **Accounts:** the read-only query in the pull request — sites with a photograph in a «Servicios» or
+  «Precios» card (must be 0), and an upper bound of the sites whose «Galería» or «Equipo» list has a ficha with
+  no photograph (they gain a warning in the editor, not a byte on the page). Checked against the corpus loaded
+  into a Postgres: 35 sites, 1 and 2 — the two fixtures that hold each on purpose. **David runs it.**
+
+**David's written decision:** pending. The pull request is a draft until it is here.
+
