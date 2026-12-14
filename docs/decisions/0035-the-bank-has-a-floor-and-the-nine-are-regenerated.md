@@ -235,3 +235,13 @@ regenerate. Recorded by development, which does not sign: the row in the signing
 change: the floor, the ceiling, the nine exempt ids, the circuit of `docs/tasks/las-nueve-fotos.md` and the
 remedy, which is to regenerate. Recorded by development, which does not sign: the row in the signing pack is
 his.
+
+## Amendment — the date moves a sixth time, to 21 December 2026 (14 December 2026, sprint 44 día 7)
+
+**Decided by David on 14 December 2026**, the day the exemption failed again, with `bank.test.ts` red on
+every branch and the nine of `restaurante-bar` still under the floor (eight at 1024×1024, one at 866×942).
+Told that the test would turn the day's pull request red, he wrote: *«Mueve la fecha de las fotos al 21 de
+diciembre»*. `FLOOR_EXEMPTION_FAILS_FROM` reads `"2026-12-21"`, so the ADR and the code still say one date.
+What did not change: the floor, the ceiling, the nine exempt ids, the circuit of
+`docs/tasks/las-nueve-fotos.md` and the remedy, which is to regenerate. Recorded by development, which does
+not sign: the row in the signing pack is his.
