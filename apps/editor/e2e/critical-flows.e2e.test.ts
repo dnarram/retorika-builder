@@ -7512,20 +7512,20 @@ describe("sprint 14 día 7 — la oferta que no se hace", () => {
       await page.getByRole("button", { name: "Sí, enciéndelas" }).click();
 
       await page.getByRole("button", { name: "Listas", exact: true }).click();
-      // **Sprint 40 día 1 — the offer that cannot be kept is not made.** A restaurant is born with a
-      // Galería (ADR 0039) whose cards carry a photograph, which a list entry cannot hold: the verb
-      // refuses it, and until today the panel offered it anyway and the press ended in «Algo ha
-      // fallado». Exactly one offer on this site, and none for the Galería (ADR 0025: absent, not
-      // disabled). The Galería itself is on the page, so the absence is a decision and not a miss.
+      // **Sprint 40 día 1 made the Galería's offer absent** — its cards carry a photograph, which a
+      // list entry could not hold, so the verb refused and the press ended in «Algo ha fallado»; ADR
+      // 0025: absent, not disabled. **Sprint 44 día 7 made it present again** (ADR 0093): an entry
+      // keeps a photograph, so the verb takes a Galería and the panel offers it. Two offers on this
+      // site, and the Galería's is one of them; its own walk is «una galería se convierte en lista».
       await expect(frame.locator('[data-preset="gallery"]')).toHaveCount(1);
       await expect(
         page.getByRole("button", { name: /Hacer una lista con las tarjetas de/ }),
-      ).toHaveCount(1);
+      ).toHaveCount(2);
       await expect(
         page.getByRole("button", {
           name: /Hacer una lista con las tarjetas de «Fotos de trabajos»/,
         }),
-      ).toHaveCount(0);
+      ).toHaveCount(1);
       await page
         .getByRole("button", { name: /Hacer una lista con las tarjetas de «Qué hago»/ })
         .click();
