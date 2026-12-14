@@ -218,6 +218,11 @@ export function PhotosPanel({
                   {photo.crops && pointOpen === rowKey && (
                     <FocusPicker
                       id={`${headingId}-${rowKey}`}
+                      photo={
+                        photo.entry
+                          ? `${photo.entry.entryId}:${photo.entry.field}`
+                          : photo.elementId
+                      }
                       src={photoUrls.get(photo.src) ?? photo.src}
                       focus={photo.focus}
                       onCommit={(focus) =>

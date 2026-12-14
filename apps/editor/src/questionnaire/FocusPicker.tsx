@@ -10,15 +10,19 @@ import es from "../locales/es.json" with { type: "json" };
  * The photograph drawn whole, the point over it where its `focus` is: dragged, or moved with the arrows,
  * and written once the hand lets go or the keys stop — one step. «Al centro» when a point is set.
  *
- * `id` names this control's sentence, so two open at once never share one.
+ * `id` names this control's sentence, so two open at once never share one; `photo` is what
+ * `data-photo-point` says — the element's id in «Fotos», `<entry>:<field>` for a ficha — which the walks
+ * read to find the photograph the point moves.
  */
 export function FocusPicker({
   id,
+  photo,
   src,
   focus,
   onCommit,
 }: {
   id: string;
+  photo: string;
   /** The URL to draw the photograph from: the object URL of the bytes this browser holds. */
   src: string;
   focus: Focus | undefined;
@@ -49,7 +53,7 @@ export function FocusPicker({
     <div className="basis-full px-1 pb-1">
       <Note>{es["editor.photos.pointHelp"]}</Note>
       <div
-        data-photo-point={id}
+        data-photo-point={photo}
         className="relative mt-1.5 touch-none select-none"
         onPointerDown={(event) => {
           if (event.button !== 0) return;

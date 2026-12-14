@@ -36890,7 +36890,8 @@ describe("sprint 42 cierre — una foto que no llega se dice, y dónde arreglarl
       expect(response.status()).toBe(400);
       expect(response.headers()["x-retorika-refusal"]).toBe("missing-photo");
       const live = page.getByTestId("help-line-live");
-      await expect(live).toContainText("Una foto de tu web no ha llegado con la descarga");
+      // Since sprint 44 día 8 it names which, by its «Fotos» words: the cover, and its page.
+      await expect(live).toContainText("Falta «Portada · Taberna del Puerto» en este navegador");
       await expect(live).toContainText("«Fotos»");
       await expect(live).not.toContainText("vuelve a pulsar");
     } finally {

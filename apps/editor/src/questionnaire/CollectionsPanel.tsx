@@ -597,6 +597,7 @@ function CollectionRow({
                         {offersPoint && pointOpen === pointKey && photo ? (
                           <FocusPicker
                             id={`point-${collection.id}-${pointKey}`}
+                            photo={pointKey}
                             src={photoUrls.get(photo.src) ?? photo.src}
                             focus={photo.focus}
                             onCommit={(focus) => onSetEntryFocus(target, focus)}

@@ -13473,6 +13473,13 @@ se llama «Elegir qué se conserva de …» y enseña «Punto». En el otro nave
 banco pedía cuatro en la galería: son tres, porque la cuarta es la del dueño, que ese navegador no tiene, y
 es justo el caso.
 
+**El e2e completo, dos rojos, los dos leídos.** «sprint 41 cierre — el punto que se conserva» busca la foto
+por `data-photo-point`, que llevaba el id del elemento; al sacar el control a `FocusPicker` pasó a llevar el
+de la frase. Un contrato roto por el traslado: vuelve a nombrar la foto (el elemento en «Fotos»,
+`<ficha>:<campo>` en «Listas»). «sprint 42 cierre — una foto que no llega» esperaba la frase genérica, y la
+línea ahora dice «Falta «Portada · Taberna del Puerto» en este navegador…»: es el cambio del día, y la
+caminata pasa a aseverarlo. Las dos, y las del día, en verde después.
+
 **Saboteos, todos rojos (seis)**: el punto sin guardar en la ficha (esquema y las dos caminatas); la foto
 de la ficha con las palabras de la tarjeta (el aviso de peso y la caminata); ninguna lista recortada (el
 inventario y la caminata, que no encuentra «Punto»); el rechazo sin nombrar la foto (la caminata; la
