@@ -504,6 +504,8 @@
   "editor.download.filesMissing.close": "Volver",
   "editor.downloadRefused.missingFile": "Un PDF al que lleva un botón no ha llegado con la descarga y la web no se ha construido. Elígelo otra vez en «Campos» y vuelve a descargar.",
   "editor.downloadRefused.missingPhoto": "Una foto de tu web no ha llegado con la descarga y la web no se ha construido. Cámbiala en «Fotos» y vuelve a descargar.",
+  "editor.downloadRefused.missingPhoto.one": "Falta «{name}» en este navegador y la web no se ha construido. Vuelve a ponerla en «Fotos» y descarga otra vez.",
+  "editor.downloadRefused.missingPhoto.many": "Faltan {n} fotos en este navegador, la primera «{name}», y la web no se ha construido. Vuelve a ponerlas en «Fotos» y descarga otra vez.",
   "editor.downloadRefused.deadDestination": "La web tiene un botón que no lleva a ningún sitio y no se ha construido. Pulsa «Descargar» otra vez para ver cuál.",
   "editor.downloadBusy": "Has descargado muchas veces seguidas. Espera un minuto y vuelve a intentarlo.",
   "editor.download.tooManyPhotos.title": "Demasiadas fotos para descargar",

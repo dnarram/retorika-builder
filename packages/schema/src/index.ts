@@ -27,6 +27,7 @@ export {
   removeEntryPhoto,
   renameCollection,
   setEntryField,
+  setEntryPhotoFocus,
   unbindElement,
   unbindList,
   usesOfCollection,

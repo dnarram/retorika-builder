@@ -1978,6 +1978,10 @@ export function Variants({
             dismissToast();
             dispatch({ type: "removeEntryPhoto", variant: openIndex, ...target });
           }}
+          onSetEntryFocus={(target, focus) => {
+            dismissToast();
+            dispatch({ type: "setEntryPhotoFocus", variant: openIndex, ...target, focus });
+          }}
           onPickLogo={(file) => {
             dismissToast();
             void handlePickLogo(openIndex, file);

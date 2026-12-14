@@ -12,6 +12,15 @@ drift, and the facilitator's script already says findings go to the decision the
 a separate document nobody reads again». So an item with an ADR points at the ADR; an item with
 an issue points at the issue; and only the things with no other home are described here at all.
 
+**Sprint 44 día 8 (14 December 2026) — a generated gallery's ficha pages are named after a sentence.** A
+restaurant's «Fotos de trabajos» made into a list with a page per ficha gives files such as
+`mesa-de-madera-con-mantel-de-lino-junto-a-una-ventana-con-una-copa-de-vino-tinto-y-un-panecillo-en-un-plato-al-fondo-la-barra-de-madera-del-local.html`:
+the caption the generator writes is the bank record's `alt` (`packages/generator/src/sections.ts`, ADR 0039), and
+the page takes its slug from the field that names the ficha. It works and it opens from disk; it is an address
+nobody would write. **0.5 day**: cut the slug at a word boundary under a length (ADR 0040's slugs, with a note),
+or name a gallery's ficha pages from their number — which is David's choice, because the caption is also what
+the card shows. Found by the day's hand check against an in-memory project (REVIEW, sprint 44 día 8).
+
 **Sprint 44 día 1 (12 December 2026) — the arrival's frame on CI, costed, and the frame walk decided.** The
 sprint 39 día 6 walk is judged since today by the median of its five openings (none) and no opening over two
 (`apps/editor/e2e/frames.ts`, David's answer 1a). Read from the logs of its six red runs (#408, #423, #426, #435,

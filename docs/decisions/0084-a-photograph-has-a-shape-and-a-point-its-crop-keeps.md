@@ -172,3 +172,9 @@ emulated iPad. **Sabotaged**: the gallery not counted as cropping (the unit test
 > shares the template's `data-id` — so a bound photograph's point is drawn **inline on its `<img>`**
 > (`object-position`), as a free section's photograph carries its grid placement, and the stylesheet keys no
 > point to the template's id. Choosing it in «Listas» is sprint 44 día 8.
+
+> **Note — the point chosen on an entry (sprint 44 día 8).** The «Fotos» control is lifted into
+> `FocusPicker`, so «Listas» draws the same one for an entry's photograph: dragged or moved with the arrows,
+> written once the hand lets go or the keys stop, one step, «Al centro» back to nothing. An entry's row in
+> «Fotos» is offered it on the same rule as a card's — a section crops it, and it is not the marker — and
+> writes on the entry, never on the template.

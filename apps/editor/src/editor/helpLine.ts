@@ -83,6 +83,12 @@ export interface HelpLineState {
     | "refusedPhoto"
     | "refusedFile";
   photoError: string | null;
+  /**
+   * **Which photographs a refused download did not carry** (sprint 44 día 8), by the words «Fotos» uses
+   * for them: the ones the document names whose bytes this browser does not hold — a ficha's photograph
+   * in a session opened elsewhere, a store emptied. Named, so the owner knows which one to put back.
+   */
+  missingPhotos: readonly string[];
   /** The phone's reorder gesture refusing a drop (`rb-ghost-no`). */
   dragRefused: boolean;
   /** «Estirando» (sprint 41 día 6): the chosen element's arrows change its size, until E or Escape. */
@@ -289,8 +295,21 @@ export function liveSays(state: HelpLineState, now: number): HelpLineSays {
     return { child: "live", text: es["editor.downloadRefused.deadDestination"], tone: "error" };
   // A photograph the browser no longer holds (sprint 42 cierre): named, and where to fix it. The
   // generic sentence promised a dialog «al volver a pulsar» that no refusal of this kind ever opened.
-  if (state.download === "refusedPhoto")
-    return { child: "live", text: es["editor.downloadRefused.missingPhoto"], tone: "error" };
+  if (state.download === "refusedPhoto") {
+    const [first] = state.missingPhotos;
+    return {
+      child: "live",
+      text:
+        first === undefined
+          ? es["editor.downloadRefused.missingPhoto"]
+          : state.missingPhotos.length === 1
+            ? es["editor.downloadRefused.missingPhoto.one"].replace("{name}", first)
+            : es["editor.downloadRefused.missingPhoto.many"]
+                .replace("{n}", String(state.missingPhotos.length))
+                .replace("{name}", first),
+      tone: "error",
+    };
+  }
   // A PDF a button leads to that the browser no longer holds (sprint 43 día 6, ADR 0091): named, and
   // where it is picked again.
   if (state.download === "refusedFile")
@@ -391,6 +410,7 @@ export const HELP_AT_REST: HelpLineState = {
   announcement: null,
   download: "idle",
   photoError: null,
+  missingPhotos: [],
   dragRefused: false,
   stretching: false,
   carrying: null,

@@ -101,6 +101,22 @@ describe("a refusal says what it is and promises nothing it does not do (sprint 
     expect(says.tone).toBe("error");
   });
 
+  it("names the photograph this browser does not hold, by its «Fotos» words (sprint 44 día 8)", () => {
+    const one = liveSays(
+      at({ download: "refusedPhoto", missingPhotos: ["La barra · lista «Galería»"] }),
+      0,
+    );
+    expect(one.text).toBe(
+      "Falta «La barra · lista «Galería»» en este navegador y la web no se ha construido. Vuelve a ponerla en «Fotos» y descarga otra vez.",
+    );
+    const two = liveSays(
+      at({ download: "refusedPhoto", missingPhotos: ["La barra", "Foto 2"] }),
+      0,
+    );
+    expect(two.text).toContain("Faltan 2 fotos");
+    expect(two.text).toContain("«La barra»");
+  });
+
   it("no longer promises a dialog «al volver a pulsar» for a refusal that opens none", () => {
     expect(es["editor.downloadRefused"]).not.toMatch(/vuelve a pulsar/);
     expect(liveSays(at({ download: "refused" }), 0).text).toBe(es["editor.downloadRefused"]);

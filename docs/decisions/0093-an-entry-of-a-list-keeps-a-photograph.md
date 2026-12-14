@@ -91,6 +91,13 @@ the card and is the same for every entry. **Which point the crop keeps belongs t
 on the entry's value (ADR 0084: «on the value and not on the placement, because it is a fact about the
 photograph»).
 
+**Chosen, sprint 44 día 8.** `setEntryPhotoFocus` writes it on the entry, clamped to whole percent and with the
+middle stored as nothing, as `setImageFocus` does for an element; refused by name on an entry with no
+photograph there. Two doors, one control (`FocusPicker`): «Punto» on the entry's photograph row in «Listas»,
+and the same «Punto» on its row in «Fotos». Both ask one function, `listCrops`, whether any section shows the
+list with its cards' photographs cropped — a «Galería», an «Equipo» — so the point is offered nowhere it would
+move nothing, and never on the hole.
+
 ### 5. The page per entry shows the entry's photograph (default *e*, corrected by David)
 
 ADR 0040's page per entry is born with a cover whose photograph was the catalog's marker, «the same on every

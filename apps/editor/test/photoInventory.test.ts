@@ -18,7 +18,7 @@ import {
   setImageFocus,
 } from "@retorika/schema";
 import { describe, expect, it } from "vitest";
-import { countPhotos, listPhotos } from "../src/editor/photoInventory.ts";
+import { countPhotos, listCrops, listPhotos } from "../src/editor/photoInventory.ts";
 
 /**
  * The inventory the «Fotos» panel and the pre-download warning both read.
@@ -359,12 +359,33 @@ describe("the fichas' photographs", () => {
       expect(row.sectionId).toBe("sec-galeria");
       expect(row.sectionName).toBe("Galería");
       expect(row.pageId).toBe("home");
-      expect(row.crops).toBe(false);
+      // A «Galería» crops its cards' photographs, so a point means something (sprint 44 día 8) —
+      // except on the hole, which is not a photograph yet.
+      expect(row.crops).toBe(row.state !== "empty");
     }
     const all = listPhotos(listDoc());
     expect(all.findIndex((photo) => photo.kind === "entry")).toBeGreaterThan(
       all.findLastIndex((photo) => photo.kind === "element"),
     );
+  });
+
+  it("offers no point where no section shows the list cropped (sprint 44 día 8)", () => {
+    const doc = listDoc();
+    expect(listCrops(doc, "col-galeria")).toBe(true);
+    // Both «Galería»s gone: the fichas keep their photographs, and nothing crops them.
+    const unshown = {
+      ...doc,
+      pages: doc.pages.map((page) => ({
+        ...page,
+        sections: page.sections.filter((section) => section.preset.catalogId !== "gallery"),
+      })),
+    };
+    expect(listCrops(unshown, "col-galeria")).toBe(false);
+    expect(
+      listPhotos(unshown)
+        .filter((photo) => photo.kind === "entry")
+        .every((photo) => !photo.crops),
+    ).toBe(true);
   });
 
   it("counts them with the cards': the bank's and the hole are still not the owner's", () => {

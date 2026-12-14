@@ -13410,3 +13410,82 @@ tipo del campo (esquema); «Quitar la foto» sin paso en el historial (editor).
 
 **Sin saboteo**: que una ficha nueva nazca sin foto (`addableFields`) no tiene prueba propia; la caminata
 no añade una ficha a la galería. Queda dicho.
+
+### Día 8 — la foto de cada ficha se recorta, se descarga y se guarda (PR de `feat/la-foto-de-cada-ficha-se-recorta-y-se-descarga`)
+
+**Lo que ves.** En «Listas», la fila de foto de cada ficha gana «Punto» cuando una sección enseña la lista
+recortada («Fotos de trabajos», «Equipo»): la foto entera con el punto encima, que se arrastra o se mueve
+con las flechas (Mayús, de diez en diez), y la frase «Se conserva lo que está a … % desde la izquierda y …
+% desde arriba». Se escribe al soltar o cuando paran las teclas, en un paso; «Al centro» lo quita. Es el
+mismo control que «Fotos» tenía desde el sprint 41, sacado a `FocusPicker`: la fila de la ficha en «Fotos»
+también lo ofrece, y escribe en la ficha. Nunca sobre el hueco. Las dos puertas preguntan a la misma
+función, `listCrops`, dónde se recorta.
+
+**La descarga que no lleva una foto dice cuál.** Si el navegador no tiene los bytes de una foto que la web
+nombra (una sesión abierta en otro sitio, un almacén vaciado), la ruta rechaza, y la línea ya no dice «una
+foto de tu web» sino cuál: «Falta «La barra · lista «Fotos de trabajos»» en este navegador y la web no se
+ha construido. Vuelve a ponerla en «Fotos» y descarga otra vez.» Con varias, cuántas y la primera.
+
+**Una foto, un nombre.** «Fotos», el aviso de peso de la descarga y su rechazo llaman a cada foto con la
+misma función, `photoRowWords`. **Encontrado al hacerlo:** el aviso de peso llamaba a la foto de una ficha
+«Foto 2 de Galería», palabras que ninguna fila de «Fotos» enseñaba; la prueba del día 7 lo afirmaba en su
+título («as its «Fotos» row does») y aseveraba lo contrario. Ahora dice lo de la fila.
+
+**La descarga y la cuenta siguen al recorrido único, aseverado y no reescrito.** La descarga envía la foto
+de la ficha por `uploadSourcesOf`; la cuenta la sube por `listOwnPhotoSrcs`, y otro navegador la pide por
+`photoSources` (prueba nueva: la del dueño de la cuenta, la del banco del banco, nunca el hueco).
+
+**Las caminatas** («sprint 44 día 8», 1280 × 900, sobre un restaurante generado con su galería hecha lista):
+
+1. **El punto, la descarga y un navegador sin los bytes.** La primera ficha recibe una foto propia en
+   «Listas»; «Punto», pulsado donde está dibujado; la foto llevada a la vista, el punto a un quinto de la
+   izquierda y cuatro quintos abajo, y la tarjeta del lienzo dibuja ese `object-position` (las otras tres,
+   ninguno); dos → con las teclas; en «Fotos», la misma fila ofrece «Punto» y una ↓ se escribe en la
+   ficha. «Crear una página por ficha», «Descargar», «Descargar igualmente». **Desde disco**: una sola foto
+   propia en `assets/`, cuatro páginas de ficha; en `index.html` cada tarjeta con su foto distinta y
+   dibujada, la propia con su punto; por el enlace de cada tarjeta, su página enseña la misma foto,
+   dibujada; ninguna petición falla. **El mismo documento en otro navegador**, sin los bytes: llegan la
+   portada y las tres del banco, no la propia; la descarga responde 400 `missing-photo` y la línea nombra
+   la ficha y su lista.
+2. **La cuenta**, con Supabase respondido en el navegador: guardar sube
+   `fotos/<dueño>/<web>/foto-ficha-col-fotos-de-trabajos-entry-1-photo.jpg`, JPEG y con bytes, ninguna del
+   banco; el documento guardado nombra ese `src` en la ficha, con su punto y sin marca de ejemplo.
+
+**Lo que la caminata no puede, dicho.** Abrir desde la cuenta en otro navegador pasa por `/mis-webs/[id]`,
+que comprueba la sesión en el servidor; el simulacro del navegador no llega ahí (lo mismo que en el sprint
+29). Esa mitad la prueba `photoSources` en la unidad, y **la he hecho a mano** contra un proyecto en memoria
+al que llegan el navegador y el servidor (`next dev` apuntado a él): en el primer navegador, la galería hecha
+lista, la foto propia en la primera ficha, el punto con Mayús+flechas a 20 % y 70 %, una página por ficha,
+y «Guardar en mi cuenta» sube un único objeto, `fotos/<dueño>/<web>/foto-ficha-col-fotos-de-trabajos-entry-1-photo.jpg`
+(`image/jpeg`, 2 186 bytes). En un segundo navegador sin nada del primero, entrar y abrir la web desde «Mis
+webs»: pide ese objeto a la cuenta, las cuatro tarjetas son `blob:` y la primera lleva
+`object-position:20% 70%`; «Descargar» desde ahí da 200 y el ZIP lleva la foto propia, las cuatro del banco
+y una página por ficha. El recorrido con un proyecto real sigue siendo el del sprint 16 día 7, que corres tú.
+
+**Encontrado, al backlog.** Las páginas de ficha de una galería generada se llaman como su pie de foto, que
+es la descripción del banco: `mesa-de-madera-con-mantel-de-lino-junto-a-una-ventana-con-una-copa-de-vino-tinto-y-un-panecillo-en-un-plato-al-fondo-la-barra-de-madera-del-local.html`.
+Viene de antes de hoy (el pie es el `alt` del banco desde la ADR 0039, y el nombre de la página sale del
+campo que da nombre a la ficha); funciona, pero es una dirección que nadie escribiría. Costado en el backlog.
+
+**Lo que corregí en la caminata al escribirla.** El punto no se movía: la foto, entera, pasaba del pie de
+la ventana y la mano pulsaba fuera; se lleva a la vista antes, como haría una persona. El botón de «Fotos»
+se llama «Elegir qué se conserva de …» y enseña «Punto». En el otro navegador, la espera de las fotos del
+banco pedía cuatro en la galería: son tres, porque la cuarta es la del dueño, que ese navegador no tiene, y
+es justo el caso.
+
+**El e2e completo, dos rojos, los dos leídos.** «sprint 41 cierre — el punto que se conserva» busca la foto
+por `data-photo-point`, que llevaba el id del elemento; al sacar el control a `FocusPicker` pasó a llevar el
+de la frase. Un contrato roto por el traslado: vuelve a nombrar la foto (el elemento en «Fotos»,
+`<ficha>:<campo>` en «Listas»). «sprint 42 cierre — una foto que no llega» esperaba la frase genérica, y la
+línea ahora dice «Falta «Portada · Taberna del Puerto» en este navegador…»: es el cambio del día, y la
+caminata pasa a aseverarlo. Las dos, y las del día, en verde después.
+
+**Saboteos, todos rojos (seis)**: el punto sin guardar en la ficha (esquema y las dos caminatas); la foto
+de la ficha con las palabras de la tarjeta (el aviso de peso y la caminata); ninguna lista recortada (el
+inventario y la caminata, que no encuentra «Punto»); el rechazo sin nombrar la foto (la caminata; la
+prueba de la línea solo sujeta la frase); «Fotos» escribiendo el punto de una ficha como si fuera un
+elemento (la caminata); la cuenta sin las fotos de las fichas (`photoSources` y la caminata de la cuenta).
+
+**Sin saboteo**: que «Punto» no se ofrezca sobre el hueco en «Listas» no tiene prueba propia; la galería
+generada no tiene huecos. En «Fotos» sí está aseverado (`crops` falso para el hueco).
+

@@ -131,6 +131,7 @@ describe("«Listas» closes with the cross the other seven have", () => {
       photoUrls: new Map(),
       onReplaceEntryPhoto: noop,
       onRemoveEntryPhoto: noop,
+      onSetEntryFocus: noop,
       onClose: noop,
     }),
   );

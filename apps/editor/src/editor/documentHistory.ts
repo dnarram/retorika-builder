@@ -78,6 +78,7 @@ import {
   setElementStyle as setElementStyleInDoc,
   setElementText,
   setEntryField as setEntryFieldInDoc,
+  setEntryPhotoFocus as setEntryPhotoFocusInDoc,
   setHeaderAction as setHeaderActionInDoc,
   setHeader as setHeaderInDoc,
   setImageFocus as setImageFocusInDoc,
@@ -520,6 +521,14 @@ export type HistoryAction =
       collectionId: string;
       entryId: string;
       field: string;
+    }
+  | {
+      type: "setEntryPhotoFocus";
+      variant: number;
+      collectionId: string;
+      entryId: string;
+      field: string;
+      focus: { readonly x: number; readonly y: number } | undefined;
     }
   | {
       type: "setEntryField";
@@ -1861,6 +1870,22 @@ function apply(history: History, action: HistoryAction): History {
       return addEntry(history, action.collectionId, action.fields);
     case "removeEntryPhoto":
       return removeEntryPhoto(history, action.collectionId, action.entryId, action.field);
+    case "setEntryPhotoFocus": {
+      // The point of a ficha's photograph (sprint 44 día 8): one step, like an element's.
+      const document = setEntryPhotoFocusInDoc(
+        history.present.document,
+        action.collectionId,
+        action.entryId,
+        action.field,
+        action.focus,
+      );
+      if (document === history.present.document) return history;
+      return step(history, document, {
+        type: "setEntryField",
+        collectionId: action.collectionId,
+        entryId: action.entryId,
+      });
+    }
     case "setEntryField":
       return setEntryField(
         history,
