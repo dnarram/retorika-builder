@@ -24,6 +24,7 @@ export {
   mintCollectionId,
   moveEntry,
   removeEntry,
+  removeEntryPhoto,
   renameCollection,
   setEntryField,
   unbindElement,

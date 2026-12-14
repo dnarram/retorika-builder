@@ -517,7 +517,16 @@ export function setEntryField(
   const entry = collection.entries.find((candidate) => candidate.id === entryId);
   if (!entry) throw new Error(`setEntryField: no entry "${entryId}" in "${collectionId}"`);
   if (field.trim() === "") throw new Error("setEntryField: a field needs a name");
-  if (JSON.stringify(entry.fields[field]) === JSON.stringify(value)) return doc;
+  const current = entry.fields[field];
+  if (JSON.stringify(current) === JSON.stringify(value)) return doc;
+  // A field keeps its kind (ADR 0093 §2): the leaves that read it draw words or a photograph, and a
+  // field that changed kind under them would be a document `checkInvariants` refuses.
+  if (current !== undefined && isEntryPhoto(current) !== isEntryPhoto(value)) {
+    throw new Error(
+      `setEntryField: "${field}" of "${collectionId}" holds ${isEntryPhoto(current) ? "a photograph" : "words"}, ` +
+        `and a field keeps its kind`,
+    );
+  }
 
   return replaceCollection(doc, collectionId, (found) =>
     collectionSchema.parse({
@@ -526,6 +535,46 @@ export function setEntryField(
         candidate.id === entryId
           ? { ...candidate, fields: { ...candidate.fields, [field]: value } }
           : candidate,
+      ),
+    }),
+  );
+}
+
+/**
+ * **«Quitar» on a ficha's photograph** (sprint 44 día 7, ADR 0093): the field goes, and every card of
+ * the ficha shows what a card without one shows — the hole where the card requires a photograph, nothing
+ * where it is optional — never the template's; its page shows the cover its owner put there. Only a
+ * photograph: words are required of every entry (rule 5), so a field of words is refused by name. The
+ * identical document when the entry carries no such field.
+ */
+export function removeEntryPhoto(
+  doc: RetorikaDocument,
+  collectionId: string,
+  entryId: string,
+  field: string,
+): RetorikaDocument {
+  const collection = findCollection(doc, collectionId, "removeEntryPhoto");
+  const entry = collection.entries.find((candidate) => candidate.id === entryId);
+  if (!entry) throw new Error(`removeEntryPhoto: no entry "${entryId}" in "${collectionId}"`);
+  const value = entry.fields[field];
+  if (value === undefined) return doc;
+  if (!isEntryPhoto(value)) {
+    throw new Error(
+      `removeEntryPhoto: "${field}" of entry "${entryId}" holds words, which every entry must carry`,
+    );
+  }
+  return replaceCollection(doc, collectionId, (found) =>
+    collectionSchema.parse({
+      ...found,
+      entries: found.entries.map((candidate) =>
+        candidate.id !== entryId
+          ? candidate
+          : {
+              ...candidate,
+              fields: Object.fromEntries(
+                Object.entries(candidate.fields).filter(([name]) => name !== field),
+              ),
+            },
       ),
     }),
   );

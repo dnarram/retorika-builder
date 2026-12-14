@@ -94,6 +94,8 @@ import { photoSources } from "../editor/photoSources.ts";
 import {
   backgroundRecord,
   clearPhotos,
+  type EntryPhotoTarget,
+  entryPhotoSrcFor,
   loadPhotos,
   logoSrcFor,
   mintLogoId,
@@ -1449,6 +1451,48 @@ export function Variants({
   }
 
   /**
+   * **A ficha's photograph, picked** (ADR 0093, sprint 44 día 7): the same sniff, resize and re-encode,
+   * the same object URL map and the same store as a card's — one way a photograph comes in — and then
+   * the ficha's field, through `setEntryField`, as the photograph of an element: `sample` and `focus`
+   * gone with the new bytes, so a bank photograph replaced is the owner's from that moment, in every
+   * section that shows the list and on the ficha's page.
+   */
+  async function handlePickEntryPhoto(variant: number, target: EntryPhotoTarget, file: File) {
+    setPhotoError(null);
+    const result = await preparePhoto(file);
+    if (!result.ok) {
+      setPhotoError(es[`editor.photo.${result.error.reason}` as keyof typeof es]);
+      return;
+    }
+
+    const src = entryPhotoSrcFor(target.collectionId, target.entryId, target.field);
+    const url = URL.createObjectURL(photoBlob(result.photo.bytes, result.photo.type));
+    setPhotoUrls((current) => {
+      const next = new Map(current);
+      const forVariant = new Map(next.get(variant) ?? []);
+      const previous = forVariant.get(src);
+      if (previous) URL.revokeObjectURL(previous);
+      forVariant.set(src, url);
+      next.set(variant, forVariant);
+      return next;
+    });
+
+    const alt = `Foto de ${histories[variant]?.present.document.siteName ?? answers.businessName}`;
+    dispatch({
+      type: "setEntryField",
+      variant,
+      collectionId: target.collectionId,
+      entryId: target.entryId,
+      field: target.field,
+      value: { kind: "image", src, alt },
+    });
+
+    if (!(await savePhoto(photoScope(variant), src, result.photo.bytes))) {
+      setSaveStatus("unsaved");
+    }
+  }
+
+  /**
    * **The last thing pressed about the logo is the one that counts** (found closing sprint 36 día 6,
    * when a CI run caught it). A file takes a moment to be prepared, and «Quitar» or another file
    * pressed in that moment came first and was then overwritten by it: the logo was taken away and
@@ -1925,6 +1969,14 @@ export function Variants({
           onPickPhoto={(address, file) => {
             dismissToast();
             void handlePickPhoto(openIndex, address, file);
+          }}
+          onPickEntryPhoto={(target, file) => {
+            dismissToast();
+            void handlePickEntryPhoto(openIndex, target, file);
+          }}
+          onRemoveEntryPhoto={(target) => {
+            dismissToast();
+            dispatch({ type: "removeEntryPhoto", variant: openIndex, ...target });
           }}
           onPickLogo={(file) => {
             dismissToast();

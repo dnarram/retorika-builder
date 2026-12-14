@@ -1,6 +1,14 @@
 import { COVER_ID, GALLERY_ID, PLACEHOLDER_SAMPLE_ID, presetFor, TEAM_ID } from "@retorika/catalog";
 import catalogEs from "@retorika/catalog/locales/es" with { type: "json" };
-import { type ElementAddress, flattenElements, type RetorikaDocument } from "@retorika/schema";
+import {
+  type ElementAddress,
+  entryText,
+  findSection,
+  flattenElements,
+  isEntryPhoto,
+  type RetorikaDocument,
+  usesOfCollection,
+} from "@retorika/schema";
 import es from "../locales/es.json" with { type: "json" };
 
 /**
@@ -35,7 +43,16 @@ export interface PhotoEntry extends ElementAddress {
    * «address» is the header and not an element — `sectionId: "header"`, `elementId: "logo"` —
    * which no verb that takes an `ElementAddress` is ever handed. The panel branches on `kind`.
    */
-  kind: "element" | "logo";
+  kind: "element" | "logo" | "entry";
+  /**
+   * **A ficha's photograph** (ADR 0093, sprint 44 día 7): which list, which ficha and which field. Its
+   * «address» is the first section that shows the list — where the canvas scrolls to — and the
+   * template's photograph leaf; a list no section shows is addressed as `collection:<id>`, and the
+   * panel opens «Listas» for it. The panel branches on `kind`, as it does for the logo.
+   */
+  entry?: { collectionId: string; entryId: string; field: string };
+  /** The ficha's own words, for the row to say which ficha this is: its first field of words. */
+  entryName?: string;
   pageId: string;
   /** The page's own title, which is what the owner sees in the tabs. */
   pageTitle: string;
@@ -61,7 +78,7 @@ export interface PhotoEntry extends ElementAddress {
  * `.rb-gallery .rb-item img`, `.rb-team .rb-item img`, each `object-fit: cover`). */
 const CROPPING: ReadonlySet<string> = new Set([COVER_ID, GALLERY_ID, TEAM_ID]);
 
-function stateOf(sample: string | undefined): PhotoState {
+export function stateOf(sample: string | undefined): PhotoState {
   if (sample === undefined) return "own";
   return sample === PLACEHOLDER_SAMPLE_ID ? "empty" : "sample";
 }
@@ -150,6 +167,50 @@ export function listPhotos(doc: RetorikaDocument): PhotoEntry[] {
         });
       }
     }
+  }
+
+  /**
+   * **The fichas' photographs, after the pages'** (ADR 0093 §6, sprint 44 día 7 — the day the editor
+   * can make one, and the day `photoCountAndList.test.ts` demands these rows): every collection's, in
+   * stored order, each ficha's photograph fields by name. A ficha with no photograph has no row; the
+   * hole is one, counted as «Sin foto», as an element's is. The crop's point is día 8's.
+   */
+  for (const collection of doc.collections) {
+    const shownIn = usesOfCollection(doc, collection.id).find((use) => use.kind === "list");
+    const page = doc.pages.find((candidate) => candidate.id === shownIn?.pageId) ?? doc.pages[0];
+    const template = shownIn
+      ? findSection(doc, shownIn.sectionId)?.section.content.find(
+          (element) => element.role === "list" && element.binding?.collectionId === collection.id,
+        )
+      : undefined;
+    collection.entries.forEach((entry, index) => {
+      const entryName = Object.values(entry.fields)
+        .map((field) => entryText(field)?.trim() ?? "")
+        .find((text) => text !== "");
+      for (const field of Object.keys(entry.fields).sort()) {
+        const value = entry.fields[field];
+        if (!isEntryPhoto(value)) continue;
+        const leaf = template?.items?.[0]?.elements.find(
+          (element) => element.role === "image" && element.binding?.field === field,
+        );
+        photos.push({
+          kind: "entry",
+          entry: { collectionId: collection.id, entryId: entry.id, field },
+          ...(entryName === undefined ? {} : { entryName }),
+          pageId: page?.id ?? "",
+          pageTitle: page?.title ?? "",
+          sectionId: shownIn?.sectionId ?? `collection:${collection.id}`,
+          sectionName: collection.name,
+          elementId: leaf?.id ?? field,
+          itemNumber: index + 1,
+          src: value.src,
+          alt: value.alt,
+          state: stateOf(value.sample),
+          crops: false,
+          ...(value.focus === undefined ? {} : { focus: value.focus }),
+        });
+      }
+    });
   }
 
   return photos;

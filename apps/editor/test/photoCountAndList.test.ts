@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { EMPTY_ANSWERS, generate } from "@retorika/generator";
 import { imageSourcesOf, parseDocument, uploadSourcesOf } from "@retorika/schema";
 import { describe, expect, it } from "vitest";
-import { collectionCandidates, ENTRY_PHOTOS_OFFERED } from "../src/editor/collectionCandidates.ts";
+import { collectionCandidates } from "../src/editor/collectionCandidates.ts";
 import { listPhotos } from "../src/editor/photoInventory.ts";
 
 /**
@@ -16,13 +16,10 @@ import { listPhotos } from "../src/editor/photoInventory.ts";
  * - every file the panel lists is one the download sends (a `data:` marker is no file);
  * - what the download sends and the panel does not list is **the backgrounds**, which are changed in
  *   «Estilo» and «Fondo» and not in «Fotos»;
- * - **and, while the editor cannot make one, the photographs of a list's entries** (sprint 44 día 6,
- *   David's note 2 approving the plan, ADR 0093 §6). They are counted from the day the schema can hold
- *   them, so no saved site ever carries a photograph the download does not know; they are listed from
- *   the day «Listas» can make them. **The exception expires by itself**: it holds only while
- *   `ENTRY_PHOTOS_OFFERED` is false, and the test below asserts that the editor really cannot make one
- *   then — the offer to turn a «Galería» into a list is not there. The day it is (sprint 44 día 7), the
- *   same test demands the rows.
+ * - **a ficha's photograph is listed** (sprint 44 día 7, ADR 0093 §6). On día 6 it was counted and not
+ *   listed, under a named exception that held only while «Listas» could not make one; the day the offer
+ *   opened — a «Galería» offered to a restaurant, asserted below — the exception expired and the rows
+ *   arrived. Nothing a download sends is unlisted but the backgrounds.
  */
 const corpus = join(import.meta.dirname, "..", "..", "..", "fixtures", "documents");
 const documents = readdirSync(corpus)
@@ -39,7 +36,7 @@ describe("the count and the list", () => {
     expect([...kinds].sort()).toEqual(["background", "element", "entry", "logo"]);
   });
 
-  it("names the exception's condition truthfully: the editor cannot make an entry's photograph while it holds", () => {
+  it("offers to make a list of a restaurant's «Galería», so a ficha's photograph can exist — and is listed", () => {
     // A restaurant is born with a «Galería» (ADR 0039): its cards carry photographs.
     const restaurant = generate({
       ...EMPTY_ANSWERS,
@@ -51,7 +48,7 @@ describe("the count and the list", () => {
       .find((section) => section.preset.catalogId === "gallery");
     if (!gallery) throw new Error("a restaurant is born with a gallery");
     const offered = collectionCandidates(restaurant).some((each) => each.sectionId === gallery.id);
-    expect(offered).toBe(ENTRY_PHOTOS_OFFERED);
+    expect(offered).toBe(true);
   });
 
   /**
@@ -90,7 +87,7 @@ describe("the count and the list", () => {
   });
 
   for (const { name, doc } of documents) {
-    it(`${name}: every listed file is sent, and only the backgrounds${ENTRY_PHOTOS_OFFERED ? "" : " and the lists' photographs"} are sent unlisted`, () => {
+    it(`${name}: every listed file is sent, and only the backgrounds are sent unlisted`, () => {
       const sent = new Set(uploadSourcesOf(doc));
       const listed = new Set(
         listPhotos(doc)
@@ -100,10 +97,7 @@ describe("the count and the list", () => {
       for (const src of listed) expect(sent.has(src), src).toBe(true);
       const allowedUnlisted = new Set(
         imageSourcesOf(doc)
-          .filter(
-            (source) =>
-              source.kind === "background" || (!ENTRY_PHOTOS_OFFERED && source.kind === "entry"),
-          )
+          .filter((source) => source.kind === "background")
           .map((source) => source.src),
       );
       const unlisted = [...sent].filter((src) => !listed.has(src));

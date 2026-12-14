@@ -147,9 +147,9 @@ describe("photoLabels", () => {
     }
   });
 
-  it("names a list's photograph by its place in the list (ADR 0093)", () => {
+  it("names a ficha's photograph as its «Fotos» row does, with its page (ADR 0093)", () => {
     const labels = photoLabels(fixture("lista-con-fotos"));
-    expect(labels.get("assets/gallery-square.svg")).toBe("Foto 2 de la lista «Galería»");
+    expect(labels.get("assets/gallery-square.svg")).toBe("Foto 2 de Galería · Taberna del Puerto");
   });
 
   it("calls a background what it is", () => {

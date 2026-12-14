@@ -255,7 +255,7 @@ import {
   type PhotoEntry,
   type PhotoState,
 } from "../editor/photoInventory.ts";
-import type { PreparedBackground } from "../editor/photos.ts";
+import type { EntryPhotoTarget, PreparedBackground } from "../editor/photos.ts";
 import { canvasHtml, withFontUrls, withPhotoUrls } from "../editor/previewDocument.ts";
 import { record, serialOf } from "../editor/probe.ts";
 import type { RailLayout } from "../editor/railLayout.ts";
@@ -717,6 +717,7 @@ export function Editor({
   onMoveSection,
   onInsertSection,
   onPickPhoto,
+  onPickEntryPhoto,
   onPickLogo,
   onRemoveLogo,
   onUseBackground,
@@ -772,6 +773,7 @@ export function Editor({
   onUnbindList,
   onSetEntryField,
   onRemoveEntry,
+  onRemoveEntryPhoto,
   onMoveEntry,
   onRenamePage,
   onMovePage,
@@ -830,6 +832,9 @@ export function Editor({
   /** The owner chose a file for this image element. Preparing and storing it is `Variants`'
    * business; this component only reports which element was clicked. */
   onPickPhoto: (address: ElementAddress, file: File) => void;
+  /** A ficha's photograph, picked (ADR 0093, sprint 44 día 7): the same input and pipeline, aimed at
+   * the ficha's field instead of an element. */
+  onPickEntryPhoto: (target: EntryPhotoTarget, file: File) => void;
   /** The owner chose a file for the header's logo, or took it away (ADR 0059). Preparing, naming
    * and storing it is `Variants`' business, as it is for a photograph. */
   onPickLogo: (file: File) => void;
@@ -1001,6 +1006,8 @@ export function Editor({
     value: EntryField,
   ) => void;
   onRemoveEntry: (collectionId: string, entryId: string) => void;
+  /** «Quitar la foto» of a ficha (ADR 0093): the field goes, one step. */
+  onRemoveEntryPhoto: (target: EntryPhotoTarget) => void;
   onMoveEntry: (collectionId: string, entryId: string, toIndex: number) => void;
   onRenamePage: (pageId: string, title: string) => void;
   onMovePage: (pageId: string, toIndex: number) => void;
@@ -1605,7 +1612,8 @@ export function Editor({
   // One input, reused: the picker is opened from inside the frame, and the element that asked
   // for it is remembered here until a file comes back.
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const pendingImage = useRef<ElementAddress | null>(null);
+  /** What the next picked file is for: an element's photograph, or a ficha's (ADR 0093). */
+  const pendingImage = useRef<ElementAddress | EntryPhotoTarget | null>(null);
   /** A second input for the logo (ADR 0059): a different preparation (`prepareLogo`, PNG) and no
    * element to remember, so it shares nothing with the photographs' but the pattern. */
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -2045,6 +2053,16 @@ export function Editor({
     const input = fileInputRef.current;
     if (!input) return;
     // Cleared first, so picking the same file twice in a row still fires a change.
+    input.value = "";
+    input.click();
+  }
+
+  /** The same picker, aimed at a ficha's photograph (ADR 0093, sprint 44 día 7): «Listas» and the
+   * «Fotos» panel's ficha rows open it, so a ficha's photograph comes in the one way a card's does. */
+  function replaceEntryPhoto(target: EntryPhotoTarget) {
+    pendingImage.current = target;
+    const input = fileInputRef.current;
+    if (!input) return;
     input.value = "";
     input.click();
   }
@@ -11948,14 +11966,20 @@ export function Editor({
             photoUrls={photoUrls}
             photosMissing={photosMissing}
             onReplacePhoto={replacePhoto}
+            onReplaceEntryPhoto={replaceEntryPhoto}
             onChangeLogo={replaceLogo}
             onSetImageFocus={onSetImageFocus}
             onGoToPhoto={(photo) => {
               // The panel is also a way of finding a photograph: show the page it is on and select
               // its section, which scrolls the canvas to it. The logo's place is «Menú», where its
-              // block is (ADR 0059).
+              // block is (ADR 0059). A ficha's photograph in a list no section shows has no place on
+              // the canvas: its place is «Listas» (ADR 0093).
               if (photo.kind === "logo") {
                 showRail("menu");
+                return;
+              }
+              if (photo.kind === "entry" && photo.sectionId.startsWith("collection:")) {
+                showRail("collections");
                 return;
               }
               goToPhoto(photo);
@@ -12091,6 +12115,9 @@ export function Editor({
             onSetEntryField={onSetEntryField}
             onRemoveEntry={onRemoveEntry}
             onMoveEntry={onMoveEntry}
+            photoUrls={photoUrls}
+            onReplaceEntryPhoto={replaceEntryPhoto}
+            onRemoveEntryPhoto={onRemoveEntryPhoto}
             onClose={() => showRail("sections")}
           />
         ) : effectiveRail === "design" ? (
@@ -12156,9 +12183,11 @@ export function Editor({
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
-          const address = pendingImage.current;
+          const target = pendingImage.current;
           pendingImage.current = null;
-          if (file && address) onPickPhoto(address, file);
+          if (!file || !target) return;
+          if ("collectionId" in target) onPickEntryPhoto(target, file);
+          else onPickPhoto(target, file);
         }}
       />
       <input

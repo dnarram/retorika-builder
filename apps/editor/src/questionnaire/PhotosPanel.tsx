@@ -18,6 +18,7 @@ import {
   type PhotoEntry,
   type PhotoState,
 } from "../editor/photoInventory.ts";
+import type { EntryPhotoTarget } from "../editor/photos.ts";
 import es from "../locales/es.json" with { type: "json" };
 
 /**
@@ -38,6 +39,7 @@ export function PhotosPanel({
   onReplacePhoto,
   onChangeLogo,
   onGoToPhoto,
+  onReplaceEntryPhoto,
   onSetImageFocus,
   photoUrls,
   photosMissing = null,
@@ -50,6 +52,9 @@ export function PhotosPanel({
   /** Open the picker for the header's logo (ADR 0059), which this panel lists as «Logo»: the same
    * input «Menú» opens, so there is one way a logo comes in. */
   onChangeLogo: () => void;
+  /** Open the picker for a ficha's photograph (ADR 0093, sprint 44 día 7): the same input, so there is
+   * one way a photograph comes in; the editor keeps which ficha it is for. */
+  onReplaceEntryPhoto: (target: EntryPhotoTarget) => void;
   /** Show the page this photograph is on and scroll it into view, so the panel is also a way of
    * finding one — or, for the logo, open «Menú», where its block is. */
   onGoToPhoto: (
@@ -153,18 +158,29 @@ export function PhotosPanel({
           <ul className="flex flex-col gap-1.5">
             {photos.map((photo) => {
               const address = { sectionId: photo.sectionId, elementId: photo.elementId };
-              const rowKey = `${photo.sectionId}:${photo.elementId}`;
-              const where = photo.itemNumber
-                ? es["editor.photos.whereInList"]
-                    .replace("{n}", String(photo.itemNumber))
-                    .replace("{section}", photo.sectionName)
-                : photo.sectionName;
+              const rowKey = photo.entry
+                ? `entry:${photo.entry.collectionId}:${photo.entry.entryId}:${photo.entry.field}`
+                : `${photo.sectionId}:${photo.elementId}`;
+              // A ficha's row says the ficha's own words and its list (ADR 0093); a card's, its
+              // number in its section.
+              const where = photo.entry
+                ? es["editor.photos.ofEntry"]
+                    .replace(
+                      "{name}",
+                      photo.entryName ??
+                        es["editor.photos.whereInList"]
+                          .replace("{n}", String(photo.itemNumber ?? 1))
+                          .replace("{section}", photo.sectionName),
+                    )
+                    .replace("{list}", photo.sectionName)
+                : photo.itemNumber
+                  ? es["editor.photos.whereInList"]
+                      .replace("{n}", String(photo.itemNumber))
+                      .replace("{section}", photo.sectionName)
+                  : photo.sectionName;
 
               return (
-                <li
-                  key={`${photo.sectionId}:${photo.elementId}`}
-                  className={`flex flex-wrap items-center gap-2 p-1.5 ${panelRow}`}
-                >
+                <li key={rowKey} className={`flex flex-wrap items-center gap-2 p-1.5 ${panelRow}`}>
                   <button
                     type="button"
                     onClick={() => onGoToPhoto(photo)}
@@ -203,7 +219,11 @@ export function PhotosPanel({
                       <button
                         type="button"
                         onClick={() =>
-                          photo.kind === "logo" ? onChangeLogo() : onReplacePhoto(address)
+                          photo.kind === "logo"
+                            ? onChangeLogo()
+                            : photo.entry
+                              ? onReplaceEntryPhoto(photo.entry)
+                              : onReplacePhoto(address)
                         }
                         className="ui-interactive shrink-0 cursor-pointer rounded-ui-sm px-2 py-1 text-[12px] font-semibold text-ui-brand-deep hover:bg-ui-brand-surface"
                       >

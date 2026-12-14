@@ -13360,3 +13360,53 @@ nada; la portada de su página de ficha es la del dueño.
 obligatoria en toda ficha (esquema, cinco); la bajada que oculta donde debe haber hueco (migración); el
 hueco para un hueco de palabras (catálogo); «Deshacer la lista» sin el hueco (editor); una ficha nueva que
 pide foto (esquema).
+
+### Día 7 — «Fotos de trabajos» y «Equipo» son listas, y «Fotos» las lista (PR de `feat/equipo-y-galeria-son-listas`)
+
+**Lo que ves.** En «Listas», la oferta «Hacer una lista con las tarjetas de «Fotos de trabajos»» (y la de
+«Equipo») ya está: hasta hoy se escondía porque el verbo no admitía fotos, y desde el día 6 con nombre
+propio. Al convertir, cada ficha lleva su foto tal como estaba: la del banco sigue marcada como de ejemplo,
+la del dueño sigue siendo suya con el mismo nombre de fichero, el hueco sigue siendo un hueco. En «Listas»,
+cada ficha tiene su fila de foto: miniatura, estado («Tu foto», «Foto de ejemplo», «Sin foto»), «Cambiar la
+foto» y «Quitar la foto»; una ficha sin foto dice «Sin foto» y ofrece «Poner foto». **«Fotos» lista la foto
+de cada ficha**, después de las de las páginas, con las palabras de la ficha y su lista («La barra · lista
+«Galería»»), y las cuenta en el resumen y en el aviso de la descarga como antes de convertir.
+
+**La misma puerta que una foto suelta.** El editor tiene un solo campo de fichero oculto; ahora recuerda si
+lo que viene es para un elemento o para una ficha. El olfateo, el tope de 2 MiB, el reencodado y el almacén
+son los mismos; los bytes se guardan bajo `foto-ficha-<lista>-<ficha>-<campo>`, único por ficha y sin
+chocar con el nombre de un elemento. Cambiar la foto de una ficha de ejemplo le quita la marca, como en un
+elemento, y cambia en cada sección que enseña la lista, porque la foto vive en la ficha.
+
+**Una ficha nueva nace sin foto.** `addableFields` ya no rellena un campo de foto con un texto vacío, que
+sería palabras donde va una foto. Su tarjeta enseña el hueco en «Galería» y «Equipo», y «Poner foto» es el
+camino. `setEntryField` conserva el tipo de un campo, y `removeEntryPhoto` es la única manera de que un
+campo salga de una ficha: solo una foto, nunca palabras.
+
+**La conversión, aseverada caso por caso** (tu ajuste 3) sobre la galería de un restaurante generado, con
+una tarjeta hecha del dueño y otra hecha hueco: las fichas llevan exactamente los valores de las tarjetas;
+la del dueño conserva el `src` y el renderer lo dibuja sin volver a subirlo; la plantilla no guarda ninguna
+foto; «Fotos» cuenta igual que antes de convertir y la descarga avisa igual (tres del banco: las dos de la
+galería y la portada, y un hueco); cambiar una de ejemplo la vuelve del dueño en el inventario y en el HTML;
+«Deshacer» devuelve el documento idéntico.
+
+**La caminata**, a 1280 sobre un restaurante generado: convierte la galería y las cuatro tarjetas enseñan
+las mismas fotos desde las fichas; «Listas» enseña cuatro filas «Foto de ejemplo»; «Fotos» lista las cuatro
+con «lista «Fotos de trabajos»» y el resumen dice «5 de 5»; «Descargar» abre «Antes de descargar»;
+«Deshacer» devuelve las cuatro tarjetas con sus `data-item`, y «Rehacer» la lista; «Cambiar la foto» en la
+segunda ficha con un fichero sube la foto por el mismo campo, la ficha dice «Tu foto», la tarjeta dibuja el
+`blob:` y el resumen baja a «4 de 5»; «Quitar la foto» dibuja el hueco y «Deshacer» la trae.
+
+**Lo que corregí en la caminata al escribirla.** El aviso de fotos es un `dialog`, no un `alertdialog`
+(el dueño decide), y su «Volver» hay que nombrarlo exacto porque la cruz del panel también empieza por
+«Cerrar». Y mi primera cuenta del resumen («3 de») era mía: la galería generada tiene cuatro fotos del
+banco y la portada es otra.
+
+**Saboteos, todos rojos (seis)**: la oferta escondida otra vez para una tarjeta con foto (cuatro pruebas:
+la oferta y la que ata contar y listar); «Fotos» sin las filas de las fichas (siete pruebas: el
+inventario, la de contar y listar sobre `lista-con-fotos`, y la conversión; y la caminata, que cuenta las
+cuatro filas); `removeEntryPhoto` que quita también palabras (esquema); `setEntryField` sin conservar el
+tipo del campo (esquema); «Quitar la foto» sin paso en el historial (editor).
+
+**Sin saboteo**: que una ficha nueva nazca sin foto (`addableFields`) no tiene prueba propia; la caminata
+no añade una ficha a la galería. Queda dicho.

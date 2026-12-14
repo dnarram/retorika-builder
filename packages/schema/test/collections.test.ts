@@ -12,6 +12,7 @@ import {
   mintCollectionId,
   moveEntry,
   removeEntry,
+  removeEntryPhoto,
   renameCollection,
   setEntryField,
   unbindElement,
@@ -1336,5 +1337,43 @@ describe("an entry keeps a photograph", () => {
     expect(checkInvariants(added)).toEqual([]);
     const onlyPhoto = { photo: { kind: "image" as const, src: "assets/x.svg", alt: "Una foto" } };
     expect(() => addEntry(doc, collectionId, onlyPhoto)).toThrow(/has no "caption"/);
+  });
+
+  /** **«Quitar la foto» and a field that keeps its kind** (sprint 44 día 7). */
+  it("removes a ficha's photograph, and only a photograph", () => {
+    const doc = converted();
+    const collectionId = doc.collections[0]?.id ?? "";
+    const without = removeEntryPhoto(doc, collectionId, "entry-1", "photo");
+    expect(without.collections[0]?.entries[0]?.fields).toEqual({ caption: { text: "Foto 1" } });
+    expect(checkInvariants(without)).toEqual([]);
+    // Identical when there is nothing to remove, and refused for words.
+    expect(removeEntryPhoto(without, collectionId, "entry-1", "photo")).toBe(without);
+    expect(() => removeEntryPhoto(doc, collectionId, "entry-1", "caption")).toThrow(
+      /holds words, which every entry must carry/,
+    );
+    expect(() => removeEntryPhoto(doc, collectionId, "entry-9", "photo")).toThrow(/no entry/);
+  });
+
+  it("sets a ficha's photograph through setEntryField, dropping the bank's mark, and keeps a field's kind", () => {
+    const doc = converted();
+    const collectionId = doc.collections[0]?.id ?? "";
+    const own = {
+      kind: "image" as const,
+      src: "foto-ficha-col-galeria-entry-2-photo.jpg",
+      alt: "Mía",
+    };
+    const replaced = setEntryField(doc, collectionId, "entry-2", "photo", own);
+    expect(replaced.collections[0]?.entries[1]?.fields["photo"]).toEqual(own);
+    expect(checkInvariants(replaced)).toEqual([]);
+    // A photograph where words are, or words where a photograph is: refused by name.
+    expect(() => setEntryField(doc, collectionId, "entry-1", "caption", own)).toThrow(
+      /keeps its kind/,
+    );
+    expect(() =>
+      setEntryField(doc, collectionId, "entry-1", "photo", { text: "no es una foto" }),
+    ).toThrow(/keeps its kind/);
+    // A ficha with no photograph may be given one: no kind to keep.
+    const none = removeEntryPhoto(doc, collectionId, "entry-1", "photo");
+    expect(() => setEntryField(none, collectionId, "entry-1", "photo", own)).not.toThrow();
   });
 });
