@@ -5901,6 +5901,14 @@ export function Editor({
           if (!next) return;
           event.preventDefault();
           next.focus();
+          /**
+           * **And the bar goes with the keyboard** (sprint 44 día 9). Left open, it is still the
+           * branch's next sibling, so Tab from the last stop of the branch — «Poner foto» on a card
+           * that has nothing after its title — came back into it, and Tab from it went back to that
+           * stop: the keyboard never left the section. Measured in «sprint 27 día 2» on a single
+           * «Qué hago» card. Only if the bar is still this text's: a text reached opens its own.
+           */
+          if (toolbarOn.current?.elementId === el.dataset.id) dismiss();
           return;
         }
         event.preventDefault();
