@@ -11,6 +11,7 @@ import {
 import catalogEs from "@retorika/catalog/locales/es" with { type: "json" };
 import {
   type ElementAddress,
+  entryPageOf,
   entryText,
   findSection,
   flattenElements,
@@ -277,6 +278,21 @@ export function listPhotos(doc: RetorikaDocument): PhotoEntry[] {
         if (hole) holes.set(field, hole);
       }
     }
+    // The page per ficha draws a ficha's marker too, where its photograph reads the field (David's
+    // frontier, 13 December: «con el hueco, enseña el hueco y la descarga avisa»). A ficha with no
+    // photograph shows the cover its owner put there, which is no gap.
+    const pageReads = new Set(
+      (entryPageOf(doc, collection.id)?.sections ?? []).flatMap((section) =>
+        flattenElements(section.content).flatMap((element) =>
+          element.role === "image" &&
+          !element.hidden &&
+          element.binding?.collectionId === collection.id &&
+          element.binding.field !== undefined
+            ? [element.binding.field]
+            : [],
+        ),
+      ),
+    );
     collection.entries.forEach((entry, index) => {
       const entryName = Object.values(entry.fields)
         .map((field) => entryText(field)?.trim() ?? "")
@@ -285,7 +301,9 @@ export function listPhotos(doc: RetorikaDocument): PhotoEntry[] {
       for (const field of fields) {
         const value = entry.fields[field] ?? holes.get(field);
         if (!isEntryPhoto(value)) continue;
-        if (stateOf(value.sample) === "empty" && !holes.has(field)) continue;
+        if (stateOf(value.sample) === "empty" && !holes.has(field) && !pageReads.has(field)) {
+          continue;
+        }
         const leaf = template?.items?.[0]?.elements.find(
           (element) => element.role === "image" && element.binding?.field === field,
         );

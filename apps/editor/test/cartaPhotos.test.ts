@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseDocument, type RetorikaDocument } from "@retorika/schema";
+import { entryPageSection } from "@retorika/catalog";
+import { addEntryPage, parseDocument, type RetorikaDocument } from "@retorika/schema";
 import { describe, expect, it } from "vitest";
 import { historiesReducer, initHistories } from "../src/editor/documentHistory.ts";
 import {
@@ -53,6 +54,20 @@ describe("what a carta's photographs count", () => {
     expect(countPhotos(doc).empty).toBe(0);
     // Lola's photograph is still hers and still listed.
     expect(listPhotos(doc).filter((photo) => photo.kind === "entry")).toHaveLength(1);
+  });
+
+  it("decision i, with a page per ficha: the page draws Andrés's hole, so that one warns", () => {
+    const shownInServices = without(fixture("carta-con-fotos"), ["sec-equipo"]);
+    const withPage = addEntryPage(shownInServices, "col-equipo", "name", "Ficha", entryPageSection);
+    const empty = listPhotos(withPage).filter((photo) => photo.state === "empty");
+    // Andrés's marker, which his page draws; and the page's own cover, which the catalog's page is born
+    // with as the marker — what Marta's page shows, having no photograph — counted once, as itself.
+    expect(empty.filter((photo) => photo.kind === "entry").map((photo) => photo.entryName)).toEqual(
+      ["Andrés"],
+    );
+    expect(empty.filter((photo) => photo.kind === "element").map((photo) => photo.pageId)).toEqual([
+      withPage.pages[1]?.id,
+    ]);
   });
 
   it("a carta without a single photograph warns of nothing", () => {

@@ -5346,15 +5346,16 @@ export function Editor({
         }
 
         // **«Poner foto»** (sprint 44 día 9): on a card whose photograph is optional and that has none
-        // drawn — a service, a carta line. Left of the line's other verbs, on the same hover; the
-        // picker is the one every photograph comes in by. Absent where the card has one: «Cambiar esta
-        // foto» is the photograph itself.
+        // drawn — a service, a carta line — on the same hover as the line's other verbs; the picker is
+        // the one every photograph comes in by. Absent where the card has one: «Cambiar esta foto» is
+        // the photograph itself. **In the card's bottom corner, not in the cluster at its top**: fourth
+        // there, on a card 284 px wide, it reached the middle of the title and took the press meant for
+        // the words (the full e2e's «la ficha nueva nace con el cursor dentro»).
         const photoSlot = lines.photoSlot;
         if (photoSlot && !li.querySelector(`:scope > img[data-slot="${photoSlot}"]`)) {
           const put = chrome(iframeDoc, "button");
           put.type = "button";
           put.className = "rb-line-photo";
-          put.style.right = screenPx(LINE_STEP * (items.length > 1 ? 4 : lines.canRemove ? 1 : 0));
           put.setAttribute("aria-label", lineLabel("photo", lines.catalogId));
           put.title = lineLabel("photo", lines.catalogId);
           put.innerHTML = signString("picture", 11, screenIcon(11));
@@ -10890,9 +10891,9 @@ export function Editor({
       `.rb-line-down { right: ${screenPx(LINE_STEP)}; }`,
       ".rb-line:hover .rb-line-move, .rb-line-move:focus { opacity: 1; }",
       ".rb-line-move:hover { border-color: #156FE7; background: #F2F7FE; }",
-      // «Poner foto» (sprint 44 día 9): the arrows' chrome and hover, its place set on the button —
-      // left of the grip where the line has one, else beside the cross.
-      `.rb-line-photo { position: absolute; top: ${screenPx(2)}; width: ${screenPx(LINE_CHROME)}; height: ${screenPx(LINE_CHROME)}; display: flex;`,
+      // «Poner foto» (sprint 44 día 9): the arrows' chrome and hover, in the card's bottom corner — away
+      // from the title, which the cluster at the top already crowds on a narrow card.
+      `.rb-line-photo { position: absolute; bottom: ${screenPx(2)}; right: 0; width: ${screenPx(LINE_CHROME)}; height: ${screenPx(LINE_CHROME)}; display: flex;`,
       "  align-items: center; justify-content: center; background: #FFFFFF; color: #0F172A;",
       `  border: ${screenPx(1)} solid #D5DEE9; border-radius: ${screenPx(999)}; cursor: pointer; opacity: 0;`,
       `  box-shadow: 0 ${screenPx(2)} ${screenPx(6)} rgba(15,23,42,0.18); }`,

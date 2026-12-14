@@ -2943,8 +2943,13 @@ describe("1.23.0 — a photograph has a shape and a point", () => {
         true,
       );
     }
-    // `foto-con-forma` (sprint 41 día 4) and `lista-con-fotos` (sprint 44 día 6) are the ones that do.
-    expect(found.sort()).toEqual(["foto-con-forma.json", "lista-con-fotos.json"]);
+    // `foto-con-forma` (sprint 41 día 4), `lista-con-fotos` (sprint 44 día 6) and `carta-con-fotos`
+    // (sprint 44 día 9, at 1.28.0) are the ones that do.
+    expect(found.sort()).toEqual([
+      "carta-con-fotos.json",
+      "foto-con-forma.json",
+      "lista-con-fotos.json",
+    ]);
   });
 });
 
