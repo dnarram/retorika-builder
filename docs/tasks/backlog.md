@@ -12,6 +12,16 @@ drift, and the facilitator's script already says findings go to the decision the
 a separate document nobody reads again». So an item with an ADR points at the ADR; an item with
 an issue points at the issue; and only the things with no other home are described here at all.
 
+**Sprint 44 close (15 December 2026) — a ficha page whose one stop is the link back.** The close's audit of the
+published corpus from `file://` (REVIEW, sprint 44 close) found, on the ficha pages of `lista-con-fotos` as on
+those of `una-pagina-por-ficha`, two classes it said were «en el backlog»: the 21 px brand links (item 5 of the
+sprint 42 block below) and **a page whose only Tab stop is that link** — a ficha of a site with no header, whose
+minimal bar (ADR 0088) is the one thing to press. Only the first was here; this is the second, added on sprint 45
+día 3. Read on the page, it is not a failure of WCAG — the link back is reachable and named — and the script that
+classified it lived in that day's job folder and is gone, so what the class asserts is not re-derivable from the
+repository. It stays a question for David, with N8 (a link per card, sprint 46) as the thing that would give a
+ficha a second stop.
+
 **Sprint 44 día 8 (14 December 2026) — a generated gallery's ficha pages are named after a sentence.** A
 restaurant's «Fotos de trabajos» made into a list with a page per ficha gives files such as
 `mesa-de-madera-con-mantel-de-lino-junto-a-una-ventana-con-una-copa-de-vino-tinto-y-un-panecillo-en-un-plato-al-fondo-la-barra-de-madera-del-local.html`:
@@ -39,6 +49,15 @@ shows again (the panel is hidden, not unmounted, so `load` does not fire twice).
 - **The sabotage it never had, now kept in the record**: a 60 ms task on the arrival's `animationstart` drops one
   frame in each opening and is red five runs of five under the new rule; a 30 ms one drops in one to four of five
   and is red under the old rule only — what the new rule tolerates on purpose.
+
+Last reviewed: 15 December 2026, **sprint 45 día 3**, after the closes of sprint 43 — «Lo que se ve, y lo que se
+adjunta», 8 December — and sprint 44 — «La lista lleva fotos, y el móvil se mira antes de descargar», 15
+December. Their records are REVIEW's sections of those sprints, each ending with what it leaves to David; the
+costed list sprint 44 left is the table at the end of its close, and sprint 45's plan (15 December) took its first
+five days from it: Safari's Tab (día 2, done), the CI's two thin walks (día 3), the ficha pages' names and
+«Quitar esos enlaces» (día 4), a card's chrome over its title (día 5), the walks file in two (día 6). **N8, a
+link per card, moves to sprint 46 as its first day**, in writing on día 5. The rows above this paragraph are what
+the days since found; the sprint 42 block below is kept as it was written.
 
 Last reviewed: 2 December 2026, **closing sprint 42 — «Todo lo que se pulsa lleva a algún sitio».** David
 asked for an inventory first — every link and button of the editor and of the published site, in a real browser
@@ -2197,23 +2216,6 @@ open survives.
 | **The price — still two answers, and still a coincidence.** Two sessions answered it and they overlap at 50 €. **The third session was the one that could have made that a price rather than a coincidence, and the answer was not recorded.** The question was the fifth of the five and it is blank. | [`docs/design/HANDOFF.md`](../design/HANDOFF.md), the open-questions table, and [the session](../sessions/2026-09-30-taller.md) |
 
 ## No home but this one
-
-- **A list entry that carries a photograph — the decision ADR 0033 did not take, named for sprint 41**
-  (20 November 2026, sprint 40 día 1). «Listas» offered «Hacer una lista» for a Galería and an Equipo and
-  the press ended in «Algo ha fallado», because `collectionFromList` refuses a card with a photograph and
-  nothing caught it (`packages/schema/src/collections.ts:715`). Día 1 retired the offer where it cannot be
-  kept (ADR 0025: absent, not disabled). What David chose for later, costed: an image field per entry in
-  the schema (migration), the renderer drawing it in the card and on the page per entry, the field in
-  «Listas» and in the ficha, the photo pipe for one more `src` per entry — **two days and an ADR**. Until
-  then a Galería and an Equipo stay cards, which is what they were.
-
-- **Three sentences of `es.json` that nobody reads, found by the guard sprint 39 día 1 wrote and left
-  as they were** (18 November 2026; `apps/editor/test/localeKeys.test.ts`, `KNOWN_ORPHANS`). David's
-  adjustment 1 approving the sprint: a new guard lists what it finds from before and does not clean it —
-  «el día 1 es solo el interruptor». `auth.error.emailRequired` and `auth.error.passwordRequired` (the
-  sign-in form validates with the browser's own messages since sprint 15) and `auth.newPassword.noSession`
-  (the new-password screen never drew its «no session» sentence). Each is a decision of its own: keep
-  the sentence for a screen that may draw it, or remove it. The list may shrink and may not grow.
 
 - **Three things sprint 26's patch route found in the editor, which belong to the editor and not
   to the route** (22 October 2026, días 5 and 6; the record is ADR 0051's día 5 amendment).
