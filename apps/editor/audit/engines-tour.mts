@@ -477,6 +477,36 @@ const GESTURES: Gesture[] = [
     },
   },
   {
+    name: "Teclado: Mayús+Tab (sin ⌥) desde el título de una sección elegida vuelve por los verbos a ella",
+    run: async (page) => {
+      // The way back (sprint 45 día 2): before the verbs' `tabindex` was written, Safari's Shift+Tab
+      // went from the title straight to the section, over every verb.
+      await press(page, frameOf(page).locator('[data-section="sec-services"] h2').first());
+      await settle(page, 400);
+      const trail: string[] = [];
+      for (let press = 1; press <= 16; press += 1) {
+        await page.keyboard.press("Shift+Tab");
+        await settle(page, 150);
+        const at = await page.evaluate(() => {
+          const inner = document.querySelector("iframe")?.contentDocument?.activeElement;
+          const active = (
+            document.activeElement?.tagName === "IFRAME" ? inner : document.activeElement
+          ) as HTMLElement | null | undefined;
+          if (active?.dataset["section"] !== undefined) return "la sección";
+          return (active?.getAttribute("aria-label") ?? active?.textContent ?? "")
+            .trim()
+            .slice(0, 24);
+        });
+        trail.push(at);
+        if (at === "la sección") {
+          expectThat(trail.includes("Subir esta sección"), `Shift+Tab went ${trail.join(" → ")}`);
+          return `${press} pulsaciones`;
+        }
+      }
+      throw new Refused(`Shift+Tab went ${trail.join(" → ")}`);
+    },
+  },
+  {
     name: "Teclado: las flechas en el asa de una foto de la galería",
     run: async (page) => {
       const list = frameOf(page).locator('[data-section="sec-gallery"] .rb-list');

@@ -12,18 +12,6 @@ drift, and the facilitator's script already says findings go to the decision the
 a separate document nobody reads again». So an item with an ADR points at the ADR; an item with
 an issue points at the issue; and only the things with no other home are described here at all.
 
-**Sprint 44 día 10 (15 December 2026) — in Safari, Tab skips the section's verbs, and the help line says
-«Tab».** Safari's Tab stops on form fields only unless «Pulsar Tab para resaltar cada elemento» is on; ⌥Tab goes
-through every control. Measured in WebKit 26.6 (`apps/editor/audit/engines-tour.mts`): with ⌥Tab the editor is
-Chromium's to the press — «Descargar» in 7, the section's verbs in order — and with plain Tab the editor's own
-handling still carries the keyboard through a section's texts, the text bar and a line's buttons, but never to
-the section's verbs («Subir», «Bajar», «Cambiar cómo se ve», «Duplicar», «Hacer página», «Campos»). The help line
-says «Tab: lo de esta sección» (`editor.help.keys.section`). **David's choice, costed**: (a) the line and the
-keyboard legend name ⌥Tab where the engine is Safari on a Mac — 0.5 day, a sentence per platform as the shortcut
-legend already does; or (b) the section's verbs become stops the editor moves to itself, as it does for the text
-bar — 1 day, and Safari's Tab then reaches them without the setting. Real Safari is not measured: Playwright's
-WebKit is its engine, not the browser.
-
 **Sprint 44 día 8 (14 December 2026) — a generated gallery's ficha pages are named after a sentence.** A
 restaurant's «Fotos de trabajos» made into a list with a page per ficha gives files such as
 `mesa-de-madera-con-mantel-de-lino-junto-a-una-ventana-con-una-copa-de-vino-tinto-y-un-panecillo-en-un-plato-al-fondo-la-barra-de-madera-del-local.html`:

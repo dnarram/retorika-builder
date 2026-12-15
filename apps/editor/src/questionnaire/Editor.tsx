@@ -2713,6 +2713,10 @@ export function Editor({
       section.setAttribute("tabindex", String(indexes[index] ?? -1));
       for (const el of section.querySelectorAll<HTMLElement>(CANVAS_STOP)) {
         if (el.closest(".rb-toolbar") && !el.classList.contains("rb-toolbar-grip")) continue;
+        // **Never a stop that assistive technology cannot see** (sprint 45 día 2): the section
+        // carrier's grip is `aria-hidden` at `-1` on purpose, and keeps the `tabindex` its drawer
+        // gave it. It escaped this pass until the pass ran after the verbs were drawn.
+        if (el.closest('[aria-hidden="true"]')) continue;
         const placed = el.dataset["id"] !== undefined && !EDITABLE_TAGS.has(el.tagName);
         if (placed && designToolsNow.current !== true) {
           el.removeAttribute("tabindex");
@@ -4478,6 +4482,15 @@ export function Editor({
       target.prepend(actions);
       // After the prepend, because a bar that is not in a document has no width to place.
       placeActions(actions, target, sectionId);
+      /*
+       * **And the stops again, now that the verbs exist** (sprint 45 día 2, ADR 0052's note). The pass
+       * above ran before the cluster was drawn, so the verbs were the one stop of the holder with no
+       * `tabindex` of their own — focusable by default in Chromium and Firefox, and **skipped by
+       * Safari's Tab**, which by default walks a button only when its `tabindex` is written: measured
+       * with WebKit 26.6, Tab from a chosen section went to its headline and never to «Subir», and
+       * with the attribute written WebKit's own Tab walked the verbs in Chromium's order, both ways.
+       */
+      applyRovingTabIndex();
     }
 
     // Delegated (ADR 0051 §5, día 3): one click and one focusin on the document, dispatched to the
