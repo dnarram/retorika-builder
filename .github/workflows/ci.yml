@@ -159,7 +159,25 @@ jobs:
 
       # Protocol Part 8.5: performance and accessibility at 95 or more over a sample site, the
       # three compositions, mobile preset. The four scores per composition are in the log.
+      #
+      # **Three audits per subject, judged by the median, since sprint 45 día 3** (`lighthouseVerdict.ts`):
+      # `main` went red once in 150 runs on one audit at 89 with 391 ms of blocking time on a page with
+      # one 829-byte script — the runner. Measured before on `main`: the step 51–63 s and the job 86–110 s
+      # over ten green runs, for eight audits; three times the audits stays far under the 15 minutes.
+      #
+      # **And the result is kept**: every subject's three runs and medians, the date, the commit and the
+      # run, uploaded as `lighthouse-ci` whether the suite is green or not. The «Informe de la web»
+      # reads the copy committed as `docs/design/lighthouse-ci.json`, taken from a green run on `main`.
       - run: pnpm lighthouse
+        env:
+          RETORIKA_LIGHTHOUSE_OUT: ${{ runner.temp }}/lighthouse-ci.json
+          RETORIKA_LIGHTHOUSE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: lighthouse-ci
+          path: ${{ runner.temp }}/lighthouse-ci.json
+          if-no-files-found: warn
 
   e2e:
     name: e2e ${{ matrix.shard }}/2

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
@@ -19,6 +19,7 @@ import { type LaunchedChrome, launch } from "chrome-launcher";
 import lighthouse from "lighthouse";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildSite, readFontBundle, type SiteBundle } from "../src/index.ts";
+import { CATEGORIES, type Category, FLOOR, lighthouseVerdict, RUNS } from "./lighthouseVerdict.ts";
 
 /**
  * Protocol Part 8.5: «Lighthouse de 95 o más en rendimiento y accesibilidad sobre un sitio de
@@ -53,13 +54,10 @@ import { buildSite, readFontBundle, type SiteBundle } from "../src/index.ts";
  */
 
 const SECTOR = "restaurante-bar";
-const FLOOR = 0.95;
-/** Best practices, whole (ADR 0054). */
-const BEST_PRACTICES = 1;
 
 type Measured = {
   label: string;
-  scores: Record<string, number>;
+  scores: Record<Category, number>;
   lcpMs: number;
   cls: number;
   tbtMs: number;
@@ -309,11 +307,16 @@ async function measure(label: string, bundle: SiteBundle, path = "/"): Promise<M
     });
     if (!result) throw new Error(`lighthouse returned nothing for ${label}`);
     const { lhr } = result;
-    const scores: Record<string, number> = {};
-    for (const [id, category] of Object.entries(lhr.categories)) {
-      if (category.score === null) throw new Error(`lighthouse: no ${id} score for ${label}`);
-      scores[id] = category.score;
-    }
+    const scores = Object.fromEntries(
+      CATEGORIES.map((id) => {
+        const score = lhr.categories[id]?.score;
+        if (score === null || score === undefined) {
+          throw new Error(`lighthouse: no ${id} score for ${label}`);
+        }
+        return [id, score];
+      }),
+    ) as Record<Category, number>;
+    engine = { lighthouse: lhr.lighthouseVersion, userAgent: lhr.environment.hostUserAgent };
     const numeric = (id: string): number => {
       const value = lhr.audits[id]?.numericValue;
       if (value === undefined) throw new Error(`lighthouse: no numeric "${id}" for ${label}`);
@@ -358,6 +361,77 @@ function report(m: Measured): string {
   );
 }
 
+/** The Lighthouse and the Chrome that measured, read off the last report. */
+let engine: { lighthouse: string; userAgent: string } | undefined;
+
+/** Every subject judged in this run, in order, for the saved result. */
+const judged: {
+  label: string;
+  path: string;
+  ok: boolean;
+  median: Record<Category, number>;
+  runs: { scores: Record<Category, number>; lcpMs: number; cls: number; tbtMs: number }[];
+}[] = [];
+
+/**
+ * **Three audits and the median of each category** (sprint 45 día 3, `lighthouseVerdict.ts` says why):
+ * every run printed, the median after them, and the floors asserted on the median alone.
+ */
+async function judge(label: string, bundle: SiteBundle, path = "/"): Promise<void> {
+  const runs: Measured[] = [];
+  for (let index = 0; index < RUNS; index += 1) runs.push(await measure(label, bundle, path));
+  const verdict = lighthouseVerdict(runs.map((run) => run.scores));
+  const pct = (score: number) => Math.round(score * 100);
+  const printed = [
+    ...runs.map((run, index) => `run ${index + 1}/${RUNS}  ${report(run)}`),
+    `median     ${label.padEnd(24)} ${CATEGORIES.map((c) => `${c} ${pct(verdict.median[c])}`).join("   ")}`,
+  ].join("\n");
+  console.log(printed);
+  judged.push({
+    label,
+    path,
+    ok: verdict.ok,
+    median: verdict.median,
+    runs: runs.map(({ scores, lcpMs, cls, tbtMs }) => ({ scores, lcpMs, cls, tbtMs })),
+  });
+  expect(verdict.failures, `${label}\n${printed}`).toEqual([]);
+}
+
+/**
+ * **The result, saved for the «Informe de la web»** (sprint 45 día 3, the plan's note 5 of día 12):
+ * when `RETORIKA_LIGHTHOUSE_OUT` names a file — the CI job does, and uploads it — the scores of every
+ * subject, the medians, the date, the commit and the run are written there. Never into the repository
+ * from here: the copy the report reads, `docs/design/lighthouse-ci.json`, is taken from a green run on
+ * `main` at each close, so its date says when the motor was last measured.
+ */
+afterAll(() => {
+  const out = process.env["RETORIKA_LIGHTHOUSE_OUT"];
+  if (!out || judged.length === 0) return;
+  const server = process.env["GITHUB_SERVER_URL"];
+  const repository = process.env["GITHUB_REPOSITORY"];
+  const runId = process.env["GITHUB_RUN_ID"];
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(
+    out,
+    `${JSON.stringify(
+      {
+        measuredAt: new Date().toISOString(),
+        commit: process.env["RETORIKA_LIGHTHOUSE_COMMIT"] ?? process.env["GITHUB_SHA"] ?? null,
+        run: server && repository && runId ? `${server}/${repository}/actions/runs/${runId}` : null,
+        preset: "mobile",
+        runsPerSubject: RUNS,
+        floor: FLOOR,
+        lighthouse: engine?.lighthouse ?? null,
+        userAgent: engine?.userAgent ?? null,
+        passed: judged.every((subject) => subject.ok),
+        subjects: judged,
+      },
+      null,
+      2,
+    )}\n`,
+  );
+});
+
 describe("Part 8.5 — Lighthouse over a sample site, the three compositions", () => {
   it("measures a sector whose bank is filled, or says it cannot", () => {
     expect(hasSamplePhotos(SECTOR)).toBe(true);
@@ -365,24 +439,8 @@ describe("Part 8.5 — Lighthouse over a sample site, the three compositions", (
 
   for (const variant of VARIANTS) {
     it(`${variant.id} ${variant.cover}: performance and accessibility at ${FLOOR * 100} or more`, async () => {
-      const measured = await measure(
-        `${SECTOR} · ${variant.id} ${variant.cover}`,
-        sampleSite(variant),
-      );
-      console.log(report(measured));
-      expect(
-        measured.scores["performance"],
-        `${measured.label}: performance below ${FLOOR * 100} — ${report(measured)}`,
-      ).toBeGreaterThanOrEqual(FLOOR);
-      expect(
-        measured.scores["accessibility"],
-        `${measured.label}: accessibility below ${FLOOR * 100} — ${report(measured)}`,
-      ).toBeGreaterThanOrEqual(FLOOR);
-      expect(
-        measured.scores["best-practices"],
-        `${measured.label}: best practices short of full marks — ${report(measured)}`,
-      ).toBe(BEST_PRACTICES);
-    }, 120_000);
+      await judge(`${SECTOR} · ${variant.id} ${variant.cover}`, sampleSite(variant));
+    }, 180_000);
   }
 
   it(`v1 in an owner's own .ttf: performance and accessibility at ${FLOOR * 100} or more`, async () => {
@@ -397,21 +455,8 @@ describe("Part 8.5 — Lighthouse over a sample site, the three compositions", (
     }
     expect(bundle.files.filter((file) => file.path.endsWith(".woff2"))).toEqual([]);
     const kb = faces.reduce((sum, file) => sum + file.contents.byteLength, 0) / 1024;
-    const measured = await measure(`own .ttf · ${kb.toFixed(1)} KB of faces`, bundle);
-    console.log(report(measured));
-    expect(
-      measured.scores["performance"],
-      `${measured.label}: performance below ${FLOOR * 100} — ${report(measured)}`,
-    ).toBeGreaterThanOrEqual(FLOOR);
-    expect(
-      measured.scores["accessibility"],
-      `${measured.label}: accessibility below ${FLOOR * 100} — ${report(measured)}`,
-    ).toBeGreaterThanOrEqual(FLOOR);
-    expect(
-      measured.scores["best-practices"],
-      `${measured.label}: best practices short of full marks — ${report(measured)}`,
-    ).toBe(BEST_PRACTICES);
-  }, 120_000);
+    await judge(`own .ttf · ${kb.toFixed(1)} KB of faces`, bundle);
+  }, 180_000);
 
   it(`a fixed header with a logo: performance and accessibility at ${FLOOR * 100} or more`, async () => {
     // And since sprint 34 día 6 with the line of how much has been read on (ADR 0068): a transform
@@ -426,21 +471,8 @@ describe("Part 8.5 — Lighthouse over a sample site, the three compositions", (
     expect(index).toContain('data-progress=""');
     expect(index).toMatch(/<img [^>]*class="rb-logo"[^>]*src="assets\/logo\.png"/);
     expect(index).toContain("<script>");
-    const measured = await measure("cabecera-con-marca · fija, con logo", bundle);
-    console.log(report(measured));
-    expect(
-      measured.scores["performance"],
-      `${measured.label}: performance below ${FLOOR * 100} — ${report(measured)}`,
-    ).toBeGreaterThanOrEqual(FLOOR);
-    expect(
-      measured.scores["accessibility"],
-      `${measured.label}: accessibility below ${FLOOR * 100} — ${report(measured)}`,
-    ).toBeGreaterThanOrEqual(FLOOR);
-    expect(
-      measured.scores["best-practices"],
-      `${measured.label}: best practices short of full marks — ${report(measured)}`,
-    ).toBe(BEST_PRACTICES);
-  }, 120_000);
+    await judge("cabecera-con-marca · fija, con logo", bundle);
+  }, 180_000);
 
   /**
    * **The same fixed bar with its logo large and its name at the heading's size, in the middle**
@@ -470,21 +502,8 @@ describe("Part 8.5 — Lighthouse over a sample site, the three compositions", (
     expect(index).toMatch(
       /<nav aria-label="Páginas"[^>]*>[\s\S]*?<\/nav>\s*<span class="rb-brand"/,
     );
-    const measured = await measure("marca-grande · fija, logo grande, nombre en título", bundle);
-    console.log(report(measured));
-    expect(
-      measured.scores["performance"],
-      `${measured.label}: performance below ${FLOOR * 100} — ${report(measured)}`,
-    ).toBeGreaterThanOrEqual(FLOOR);
-    expect(
-      measured.scores["accessibility"],
-      `${measured.label}: accessibility below ${FLOOR * 100} — ${report(measured)}`,
-    ).toBeGreaterThanOrEqual(FLOOR);
-    expect(
-      measured.scores["best-practices"],
-      `${measured.label}: best practices short of full marks — ${report(measured)}`,
-    ).toBe(BEST_PRACTICES);
-  }, 120_000);
+    await judge("marca-grande · fija, logo grande, nombre en título", bundle);
+  }, 180_000);
 
   /**
    * **The same site with each menu in a column** (ADR 0060, sprint 31 día 6): the pages, the brand
@@ -505,37 +524,11 @@ describe("Part 8.5 — Lighthouse over a sample site, the three compositions", (
     // The subject is what it says: two rails, and the phone's «Ir a…».
     expect(index).toContain('data-rails="left right"');
     expect(index).toContain('<details class="rb-nav-fold" data-mobile="fold">');
-    const measured = await measure("cabecera-con-marca · en columnas", bundle);
-    console.log(report(measured));
-    expect(
-      measured.scores["performance"],
-      `${measured.label}: performance below ${FLOOR * 100} — ${report(measured)}`,
-    ).toBeGreaterThanOrEqual(FLOOR);
-    expect(
-      measured.scores["accessibility"],
-      `${measured.label}: accessibility below ${FLOOR * 100} — ${report(measured)}`,
-    ).toBeGreaterThanOrEqual(FLOOR);
-    expect(
-      measured.scores["best-practices"],
-      `${measured.label}: best practices short of full marks — ${report(measured)}`,
-    ).toBe(BEST_PRACTICES);
-  }, 120_000);
+    await judge("cabecera-con-marca · en columnas", bundle);
+  }, 180_000);
 
   it(`a page drawn per entry: performance and accessibility at ${FLOOR * 100} or more`, async () => {
     const { bundle, path } = fichaSite();
-    const measured = await measure(`una-pagina-por-ficha · ${path}`, bundle, path);
-    console.log(report(measured));
-    expect(
-      measured.scores["performance"],
-      `${measured.label}: performance below ${FLOOR * 100} — ${report(measured)}`,
-    ).toBeGreaterThanOrEqual(FLOOR);
-    expect(
-      measured.scores["accessibility"],
-      `${measured.label}: accessibility below ${FLOOR * 100} — ${report(measured)}`,
-    ).toBeGreaterThanOrEqual(FLOOR);
-    expect(
-      measured.scores["best-practices"],
-      `${measured.label}: best practices short of full marks — ${report(measured)}`,
-    ).toBe(BEST_PRACTICES);
-  }, 120_000);
+    await judge(`una-pagina-por-ficha · ${path}`, bundle, path);
+  }, 180_000);
 });
