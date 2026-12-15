@@ -13739,3 +13739,31 @@ logo son b3), y una cuarta a la vista de las capturas, **b3 con letra**, al cost
 (las versalitas y la flor de la Clásica, las mayúsculas de la Moderna); fuera lo que cuesta (bandas en diagonal,
 texturas, movimientos propios: +1,25 y una enmienda a la 0062 si las quieres). **La elección es de David y por
 escrito antes del día 7**; hasta entonces la PR es un borrador.
+
+### Día 2 — Safari: Tab llega a los verbos de la sección (PR de `fix/safari-tab-llega-a-los-verbos`, nota en la ADR 0052)
+
+**Lo que ves.** En Safari, con Tab a secas, el teclado pasa por «Subir», «Bajar», «Cambiar cómo se ve»,
+«Duplicar», «Hacer página», «Campos»… de la sección elegida, y Mayús+Tab vuelve por ellos hasta la sección. En
+Chrome y Firefox, nada cambia: el mismo orden, pulsación a pulsación.
+
+**La causa, medida antes de arreglar.** La gira de motores en rojo, con su rastro (WebKit 26.6): Tab desde «Qué
+ponemos» elegida iba al título, a la barra de texto, a las líneas, y nunca a un verbo; Mayús+Tab desde el título
+saltaba a la sección por encima de todos. La ADR 0052 §2 dice que los verbos llevan `tabindex="0"` mientras su
+sección tiene el teclado, y el código no lo cumplía: `select()` pasaba las paradas **antes** de dibujar el grupo
+de verbos, y los verbos se quedaban sin el atributo escrito. Chrome y Firefox recorren un botón sin él; **Safari
+solo recorre un botón si su `tabindex` está escrito**. Medido con el atributo puesto a mano y nada más: el Tab
+propio de WebKit recorrió la portada y «Qué ponemos» exactamente como Chromium, «Reservar mesa» incluido.
+
+**El arreglo.** La pasada de paradas corre otra vez al final de `select()`, con el grupo ya dibujado. Y no hace
+parada de nada que esté dentro de un `aria-hidden`: al correr después, había dado `0` al asa de arrastre de la
+sección, que está fuera del orden a propósito; la caminata lo cazó en su propio rastro («carry» entre los verbos).
+
+**Lo que el plan decía y no se hizo, por lo medido** (decisión de desarrollo, para tu veto). El plan ponía al
+editor a mover el foco él mismo en cada Tab, «tras el último texto». Se construyó primero y funcionaba en los
+tres motores, pero le quitaba el Tab al navegador en todos: un cambio del modelo de interacción para una causa
+que era un atributo escrito a destiempo. Y el orden medido de hoy pone los verbos **primero** (el grupo es el
+primer hijo de la sección, como dice la §2); se conserva, en vez de inventar un segundo orden para Safari.
+
+**Pruebas.** «sprint 45 día 2»: cada parada de la sección elegida tiene su `tabindex` escrito y ninguna está
+oculta; Tab recorre los verbos en orden y luego los textos; Mayús+Tab desde el título vuelve por los verbos a la
+sección. La gira gana una fila: «Mayús+Tab desde el título de una sección elegida vuelve por los verbos a ella».

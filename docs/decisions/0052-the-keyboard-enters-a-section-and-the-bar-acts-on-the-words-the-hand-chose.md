@@ -434,3 +434,48 @@ A section chosen from the radial rail's second ring ([ADR 0073](0073-the-hub-is-
 is chosen as a click chooses it and **the keyboard is left on the section itself**, the canvas's one Tab
 stop moved to it (§1–§2), so the next ↑ or ↓ moves from there. A pill pointed at by the keyboard outlines
 its section dashed in the canvas, as the pointer does; that is chrome, and moves no stop.
+
+## Note — the verbs carry their `tabindex`, and Safari's Tab reaches them (15 December 2026, sprint 45 día 2)
+
+**§2 said the verbs carry `tabindex="0"` while their section holds the keyboard, and the code did not.**
+`select()` ran the stop pass (`applyCanvasStops`) and then drew the cluster, so the verbs were the one
+stop of the holder with no `tabindex` written. Chromium and Firefox walk a button by default, so nothing
+showed. **Safari's Tab walks a button only when its `tabindex` is written** — unless «Pulsar Tab para
+resaltar cada elemento» is on, which it is not by default. The engines tour found it on sprint 44 día 10
+and the backlog carried it as two options for David: name ⌥Tab in the help line, or make the verbs stops
+the editor reaches itself. He chose the second (sprint 45, answer 3).
+
+Measured on 15 December 2026, from «Qué ponemos» chosen, before and after:
+
+| | Before | After |
+|---|---|---|
+| WebKit 26.6, Tab | the title, the bar's grip, the texts and a line's buttons — never a verb | the eight verbs and the cluster's grip, in order, then the same texts |
+| WebKit 26.6, Shift+Tab from the title | the section, over every verb | the verbs in reverse, then the section |
+| Chromium 153, both ways | the verbs first | the same sequence, press for press |
+| Firefox 155 | Tab: «Subir» in one press (the tour of sprint 44 día 10) | Chromium's sequence, both ways |
+
+The engines tour after the change: its eighteen gestures in the three engines, all green — the row «Tab (sin
+⌥) desde una sección elegida» in one press in WebKit, and a new row, Shift+Tab from the title back through
+the verbs to the section, in ten presses in each.
+
+**The fix is the attribute, and the browser keeps Tab.** The pass runs again at the end of `select()`, once
+the cluster exists, so the verbs get the `0` every other stop of the holder has — or the `-1` when an
+arrow has moved the keyboard to another section, as §2's consequences say. With only that, WebKit's own
+Tab walked the cover and «Qué ponemos» exactly as Chromium does, «Reservar mesa» included.
+
+**What the plan described was built first, measured, and replaced** (development's call, written here for
+David to veto). The plan had the editor move the focus itself for every Tab inside the holder, «after the
+last text». Two things measured against it. The order: the cluster is the section's first child, so the
+verbs come *first*, in Chromium today and in §2's own words; the editor kept that order rather than
+inventing a second one for Safari. And the mechanism: it worked in the three engines, but it took Tab
+from the browser in every engine — a change of interaction model, for a cause that was one attribute
+written too early. A change of model goes first and alone; this one was not needed.
+
+**What the second pass found, and the walk now holds.** Running the pass after the cluster gave
+`tabindex="0"` to the section carrier's grip, which is `aria-hidden` at `-1` on purpose (a pointer's
+convenience, ADR 0087's note): a hidden control in the Tab order. The pass never makes a stop of anything
+inside an `aria-hidden` subtree; the grip keeps its `-1`. «sprint 45 día 2» asserts both: every stop of
+the chosen section has its `tabindex` written, and none of them is hidden.
+
+**What does not change.** The help line, word for word («Tab: lo de esta sección»). ⌥Tab, which walks the
+same stops. The text bar's own Tab (§3). The published page: not a byte.
