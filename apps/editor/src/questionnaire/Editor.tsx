@@ -211,7 +211,6 @@ import {
   helpLineFor,
   type KeyboardPlace,
 } from "../editor/helpLine.ts";
-import { holderStops, holderTabTarget, isCanvasTab } from "../editor/holderTab.ts";
 import { iconString, signString } from "../editor/icons.tsx";
 import { ACCEPTED_IMAGE_ACCEPT } from "../editor/imageBytes.ts";
 import { leave } from "../editor/leaving.ts";
@@ -2714,6 +2713,10 @@ export function Editor({
       section.setAttribute("tabindex", String(indexes[index] ?? -1));
       for (const el of section.querySelectorAll<HTMLElement>(CANVAS_STOP)) {
         if (el.closest(".rb-toolbar") && !el.classList.contains("rb-toolbar-grip")) continue;
+        // **Never a stop that assistive technology cannot see** (sprint 45 día 2): the section
+        // carrier's grip is `aria-hidden` at `-1` on purpose, and keeps the `tabindex` its drawer
+        // gave it. It escaped this pass until the pass ran after the verbs were drawn.
+        if (el.closest('[aria-hidden="true"]')) continue;
         const placed = el.dataset["id"] !== undefined && !EDITABLE_TAGS.has(el.tagName);
         if (placed && designToolsNow.current !== true) {
           el.removeAttribute("tabindex");
@@ -4479,6 +4482,15 @@ export function Editor({
       target.prepend(actions);
       // After the prepend, because a bar that is not in a document has no width to place.
       placeActions(actions, target, sectionId);
+      /*
+       * **And the stops again, now that the verbs exist** (sprint 45 día 2, ADR 0052's note). The pass
+       * above ran before the cluster was drawn, so the verbs were the one stop of the holder with no
+       * `tabindex` of their own — focusable by default in Chromium and Firefox, and **skipped by
+       * Safari's Tab**, which by default walks a button only when its `tabindex` is written: measured
+       * with WebKit 26.6, Tab from a chosen section went to its headline and never to «Subir», and
+       * with the attribute written WebKit's own Tab walked the verbs in Chromium's order, both ways.
+       */
+      applyRovingTabIndex();
     }
 
     // Delegated (ADR 0051 §5, día 3): one click and one focusin on the document, dispatched to the
@@ -4636,27 +4648,6 @@ export function Editor({
       },
       true,
     );
-
-    /**
-     * **Tab inside the section that holds the keyboard is the editor's, in every engine** (ADR 0052,
-     * note of sprint 45 día 2; `holderTab.ts` says why): Safari's own Tab skips buttons, so a walk left
-     * to it never reached the verbs. The order is the document's, which is the order Chromium's Tab
-     * already gave. On the frame's **window**, bubbling, so it runs after every other keydown of the
-     * frame: the text's Tab to its bar's grip and the bar's own Tab out have spoken first, and a press
-     * either of them took is left alone, as is anything inside the bar. A press with nowhere to go in
-     * the section — forward from its last stop, backward from the section itself — is the browser's.
-     */
-    iframeDoc.defaultView?.addEventListener("keydown", (event) => {
-      if (event.defaultPrevented || !isCanvasTab(event)) return;
-      const active = iframeDoc.activeElement as HTMLElement | null;
-      if (!active || active.closest(".rb-toolbar")) return;
-      const holder = active.closest<HTMLElement>("[data-section]");
-      if (holder?.getAttribute("tabindex") !== "0") return;
-      const next = holderTabTarget(holderStops(holder, CANVAS_STOP), active, event.shiftKey);
-      if (!next) return;
-      event.preventDefault();
-      next.focus();
-    });
 
     describeForKeyboard();
 
