@@ -41,18 +41,51 @@ export function slugFrom(title: string): string | undefined {
 }
 
 /**
- * A slug no page in this list is using, from a title.
+ * **The longest slug this product mints** (sprint 45 día 4, note in ADR 0040). A page per entry takes
+ * its file name from the field that names the entry, and a generated gallery's entries are named by
+ * their caption — the bank record's `alt`, a whole sentence: «Mesa de madera con mantel de lino junto a
+ * una ventana, con una copa de vino tinto…» made a 145-character file name. Cut **at a word**, so the
+ * name still reads: that caption mints `mesa-de-madera-con-mantel-de-lino-junto-a-una`, 45.
+ *
+ * **Only when minting.** A slug already in a document is its file's name and a link may point at it, so
+ * nothing re-mints it: the cap is not in `SLUG_PATTERN`, and a longer slug saved before stays valid.
+ */
+export const SLUG_MAX = 48;
+
+/** A slug cut to `max` at a word — the hyphen before the first word that does not fit — or, for a single
+ * word longer than `max`, at `max` itself, which is the one case with no word to cut at. */
+function cutAtWord(slug: string, max: number): string {
+  if (slug.length <= max) return slug;
+  const words = slug.split("-");
+  let out = "";
+  for (const word of words) {
+    const next = out === "" ? word : `${out}-${word}`;
+    if (next.length > max) break;
+    out = next;
+  }
+  return out === "" ? slug.slice(0, max).replace(/-+$/, "") : out;
+}
+
+/**
+ * A slug no page in this list is using, from a title, at most `SLUG_MAX` long.
  *
  * `index` is reserved whatever the title: the first page is always the entry
  * (`packages/publisher/src/site.ts`), so a second page claiming it would make one of the two
  * unreachable. `mintSectionId`'s counter, applied to slugs.
+ *
+ * **Two titles that cut to the same slug** take the counter a taken slug always took — `-2`, `-3`… —
+ * **inside the 48**: the title is cut again to leave room for the suffix, a word shorter when the
+ * suffix does not fit beside the first cut.
  */
 export function mintSlug(title: string, taken: Iterable<string>): string {
   const used = new Set(taken);
   used.add("index");
-  const root = slugFrom(title) ?? "pagina";
+  const full = slugFrom(title) ?? "pagina";
+  const root = cutAtWord(full, SLUG_MAX);
   if (!used.has(root)) return root;
-  let suffix = 2;
-  while (used.has(`${root}-${suffix}`)) suffix += 1;
-  return `${root}-${suffix}`;
+  for (let suffix = 2; ; suffix += 1) {
+    const tail = `-${suffix}`;
+    const candidate = `${cutAtWord(full, SLUG_MAX - tail.length)}${tail}`;
+    if (!used.has(candidate)) return candidate;
+  }
 }
