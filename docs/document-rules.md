@@ -511,7 +511,7 @@ document carry from day one — «**referencias a colecciones** … aunque la in
 exponga ninguna de esas cuatro cosas. **Decidirlo después obliga a reescribir el editor.**»
 
 A **collection** is a named list of entries; an entry has fields; a field is a text and the marks over
-it. A section that holds a `list` can be **bound** to one, and then its cards come from the entries.
+it — or, since 1.28.0, a photograph (below). A section that holds a `list` can be **bound** to one, and then its cards come from the entries.
 Editing an entry changes every card that shows it, on every page. That is the function, not a side
 effect of it.
 
@@ -557,6 +557,28 @@ Both are refusals and neither is a repair. **This is the first thing in the repo
 and that gate cannot reach this case, because entries are added in a panel that does not know which
 sections are bound. It runs in `checkInvariants` when a caller hands the presets in — `packages/schema`
 may not import `packages/catalog` — and `checkAgainstPreset` says why the rule is not there instead.
+
+### A field is words or a photograph (14 December 2026, sprint 44, schema 1.28.0, ADR 0093)
+
+Since 1.28.0 an entry's field is **a text and the marks over it, or a photograph** — the same value an
+element's photograph is (`src`, `alt`, `sample`, `focus`). The rules above hold, read as follows:
+
+- **Rule 5, for words only.** Every entry carries every field of words a leaf reads, as before. **A
+  photograph may be absent**: «una ficha sin foto» is a state, not a hole in the document. Where an entry
+  carries the field, the kinds agree — words where a leaf draws words, a photograph where it draws one.
+- **Rule 1, in the template.** A card's bound photograph **keeps no value of its own**: the template is a
+  reference to the entry's field and nothing else, and `checkInvariants` refuses a card's bound photograph
+  that keeps one. What is never drawn is not stored, counted, uploaded or carried in the ZIP.
+- **An entry without a photograph never shows another's.** A card shows the catalog's answer for its slot
+  — the hole where the card requires a photograph («Galería», «Equipo»), nothing where it takes it or
+  leaves it («Servicios», «Precios») — and a ficha's page shows the cover its owner put there. The
+  frontier is the ficha: putting a photograph on one changes the page of no other.
+- **The places a photograph is drawn come with it.** `putEntryPhoto` sets the field and, in the same step,
+  gives every card that takes a photograph in that slot the bound leaf that draws it — so a list of words
+  gains photographs one ficha at a time — and binds the ficha page's photograph if nothing there reads the
+  list yet.
+- **The point is the photograph's, the shape is the card's** (ADR 0084): a card drawn from an entry has no
+  identity a stylesheet can reach, so the point is drawn inline on its `<img>`.
 
 ### What a published page knows about it: nothing
 

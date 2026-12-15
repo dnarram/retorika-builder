@@ -11,6 +11,7 @@ import {
 import catalogEs from "@retorika/catalog/locales/es" with { type: "json" };
 import {
   type ElementAddress,
+  type EntryField,
   entryPageOf,
   entryText,
   findSection,
@@ -140,6 +141,15 @@ export function photoLeafPlaces(
       ? [{ sectionId: use.sectionId, slotOrder: slots.map((slot) => slot.slot) }]
       : [];
   });
+}
+
+/**
+ * **Whether a ficha's photograph is offered «Punto»** — one rule for «Listas» and «Fotos» (sprint 44
+ * día 8, moved here on the close so both doors read it): a photograph that is there, that is not the
+ * hole, in a list some section shows cropped.
+ */
+export function pointOffered(value: EntryField | undefined, crops: boolean): boolean {
+  return isEntryPhoto(value) && stateOf(value.sample) !== "empty" && crops;
 }
 
 export function stateOf(sample: string | undefined): PhotoState {
@@ -323,7 +333,7 @@ export function listPhotos(doc: RetorikaDocument): PhotoEntry[] {
           // Cropped where the list is shown in a section that crops its cards' photographs — a
           // «Galería»'s 4:3, an «Equipo»'s square — so the point the crop keeps means something
           // (sprint 44 día 8). Never the hole, which is not a photograph yet.
-          crops: stateOf(value.sample) !== "empty" && listCrops(doc, collection.id),
+          crops: pointOffered(value, listCrops(doc, collection.id)),
           ...(value.focus === undefined ? {} : { focus: value.focus }),
         });
       }

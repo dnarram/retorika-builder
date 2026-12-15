@@ -13601,3 +13601,88 @@ negrita sin aplicar y la ruta de descarga respondiendo 500 — rojos los seis.
   Firefox el teléfono se mide con toques, no con arrastres.
 - El selector de ficheros nativo, un teclado español con AltGr y el iPad real quedan fuera.
 
+### Cierre del sprint 44 — «La lista lleva fotos, y el móvil se mira antes de descargar» (PR de `test/el-cierre-del-sprint-44`, 15 de diciembre de 2026)
+
+**Los días**: 1 #444, 2 #445, 3 #446, 4 #447, 5 #448, 6 #449 y su corrección #450, 7 #452 (con #451, la fecha de las
+fotos), 8 #453, 9 #454 y 10 #455.
+
+**Lo que quedó corto, primero.**
+
+1. **Las dos reglas de «Listas» que se quedaron sin prueba propia** (día 7: una ficha nueva nace sin foto; día 8:
+   «Punto» nunca sobre el hueco). Hechas hoy: salen del panel a funciones puras (`editor/fichaFields.ts` y
+   `pointOffered` en `photoInventory.ts`, que ahora leen las dos puertas, «Listas» y «Fotos»), cada una con su
+   prueba, y saboteadas las dos (rojas).
+2. **La decisión escrita del día 9 no está en la ADR 0093.** La #454 se fusionó el 14 de diciembre sin tu texto y sin
+   los tres números de la consulta de las cuentas (`carta_con_foto` tiene que dar 0). La nota del día 9 sigue diciendo
+   «pending»; cuando me los mandes, van en una PR de documentación aparte, con sus fechas, como la #450 hizo con la
+   #449. **Es tuyo.**
+3. **La memoria de la descarga en Render** sigue sin medir (los pasos están en la #445), y **la consulta de las
+   cuentas que pasan de 12 MiB** (en la #445) sigue sin números.
+4. **Safari y Tab** (día 10): no se arregló, por la regla del día; está costado abajo con dos opciones que eliges tú.
+
+**El ZIP del corpus contra `808ffd9`, el principio del sprint: las 33 webs, cero bytes.** Construidas con el
+publicador de cada versión (un worktree de `808ffd9` con su propia instalación sin red), **los 33 ZIP dan el mismo
+SHA-256** y cada fichero es el mismo byte a byte. Solo se añaden `lista-con-fotos` (día 6) y `carta-con-fotos`
+(día 9). Ningún cambio del sprint cambió una web guardada; los dos que cambian lo que se dibuja (días 6 y 9) solo
+alcanzan a lo que antes no podía existir.
+
+**La auditoría de lo publicado desde `file://`**, repetida sobre las 35 (1 389 filas a 1280, 1024 y 390): las filas de
+las 33 de antes, **idénticas a las del cierre del 43** una por una; lo muerto, 78, solo en las webs que lo llevan a
+propósito; lo nuevo es todo de las páginas de ficha de `lista-con-fotos` y es de las mismas dos clases que ya lleva
+`una-pagina-por-ficha` (el enlace de marca de 21 px y una página cuya única parada es ese enlace), ambas en el backlog.
+`carta-con-fotos`, limpia. **`audit:menus` no se repite**: la cabecera no ha cambiado una línea en el sprint.
+
+**La gira en navegador real** (Chromium, el servidor del editor), **29 comprobaciones en verde**. A 1024, 1280 y 1440,
+por el teclado: Intro sobre «Poner foto en este servicio» pone la foto primera en la tarjeta, a 4:3; la galería se
+hace lista desde «Listas» con sus cuatro fotos de ejemplo; «Fotos» lista las cuatro fichas; «Punto» → → → Mayús+↑
+sobre la foto de una ficha y su tarjeta guarda `53% 40%`; «Antes de descargar» nombra las fotos de ejemplo y ningún
+hueco; el ZIP se descarga; nada se sale de ancho. En un iPad, con el dedo: «Poner foto» se ve sobre la tarjeta elegida
+y un toque pone la foto. En un teléfono: «Fotos» es una hoja con sus filas. Y **en tres motores** (día 10): 50 de 51,
+el único «no» el de Safari y Tab.
+
+**`test:db`** contra un Postgres propio con scram en el 54344, parado después: **106 en verde**.
+
+**Las firmas: cincuenta y una** (lote I: 0093), con las notas del sprint en 0084 (días 6 y 8) y 0091 (día 2). En la
+fila de la 0093, abierto para ti: la nota del día 9 sin tu decisión. **En las reglas del documento**, una sección bajo
+«Reusable content»: un campo es palabras o una foto (1.28.0) — la regla 5 para las palabras, la regla 1 en la
+plantilla, ninguna ficha hereda la foto de otra, y los sitios donde se dibuja llegan con la foto.
+
+**Lo que te espera.**
+
+1. **La decisión escrita del día 9 y los tres números de su consulta** (arriba, punto 2).
+2. **Las nueve fotos de restaurante**: la exención falla desde el **21 de diciembre**.
+3. **Render**: la memoria de la descarga, y la consulta de las webs de más de 12 MiB (#445).
+4. **Safari y Tab**: (a) o (b), abajo.
+5. **Cómo se llaman las páginas de ficha de una galería generada** (día 8): hoy, como su pie de foto, una frase larga.
+6. **Cincuenta y una firmas**, y el atajo en Windows.
+
+**El backlog del 45, costado.**
+
+| Partida | Coste | Nota |
+|---|---|---|
+| N8, el enlace por tarjeta, como dato de la ficha | 2 + notas | El primero del 45 (tu respuesta 5a) |
+| Partir el fichero de caminatas | 1 | **Urgente**: 1 937 447 bytes, a 62 KB de la guarda de 2 000 000; el sprint 44 añadió 52 KB |
+| Safari y Tab | 0,5 (a) o 1 (b) | (a) la línea dice ⌥Tab en Safari; (b) el editor lleva el teclado a los verbos de la sección |
+| Los nombres de las páginas de ficha de una galería | 0,5 | Cortar en una palabra o numerarlas: decides tú, el pie también es lo que enseña la tarjeta |
+| «Quitar esos enlaces» al borrar una página | 0,5 | Del cierre del 42 |
+| La causa del fotograma que pierde la llegada con la CPU ×4 | 0,5 (+0,5 y tu decisión si es el desenfoque) | |
+| Leer el cuerpo de la descarga por partes | 1,5 | Solo si Render pasa de 350 MB |
+| Los enlaces de marca de 21 px | 0,5 | Ahora también en las páginas de ficha de `lista-con-fotos` |
+| Los fondos en el panel «Fotos» | 0,5 | Si los quieres |
+| Una muestra de Lighthouse con la carta con fotos | 0,25 | Hoy ninguna de las ocho la dibuja |
+| N9, cambiar de capa con una tecla | 0,75 + enmienda 0085 | |
+| Las asas de dedo y laterales del 41 | 0,5 | Opus |
+| N7, velo degradado | 1 + nota 0081 | |
+| N5, mover un elemento a otra sección | 2 + ADR | Opus mínimo |
+| N4, el mapa como imagen | 3 + ADR | |
+| N6, el interior de la tarjeta como plantilla | 4 + ADR | |
+| N11, instantáneas con techo | 1,5 + ADR | |
+| F19, el cubo de tableta | 2 + ADR | |
+| `accent` | 0 o 1 + ADR | |
+
+**Lo que corrió al cerrar**, en serie y con nada en paralelo: `pnpm typecheck` limpio; `lint` 84 avisos;
+`test` **5 152** en 242 ficheros; `test:invariants` 27; `test:golden` **39** (35 goldens: las 33 de antes idénticas y
+las dos nuevas, y 4 pruebas del mecanismo); `size`; `schema:guard 808ffd9..HEAD` (1.28.0, con su migración y su
+prueba); `renderer:deps`; `secrets:scope` sin cruces; `test:a11y` **2 418**; `lighthouse` 98–100 en las ocho muestras;
+`test:db` 106; y **el e2e completo, solo y con `caffeinate -i` (2 097 s): 434 en verde y la de cuentas saltada.**
+
