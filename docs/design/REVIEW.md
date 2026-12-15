@@ -13686,3 +13686,56 @@ las dos nuevas, y 4 pruebas del mecanismo); `size`; `schema:guard 808ffd9..HEAD`
 prueba); `renderer:deps`; `secrets:scope` sin cruces; `test:a11y` **2 418**; `lighthouse` 98–100 en las ocho muestras;
 `test:db` 106; y **el e2e completo, solo y con `caffeinate -i` (2 097 s): 434 en verde y la de cuentas saltada.**
 
+
+## Sprint 45 — «Ningún bug conocido, y la web cambia de época» (desde el 15 de diciembre de 2026)
+
+Quince días, aprobados el 15 de diciembre con cinco notas. El plan entero está en la memoria del proyecto; lo que
+decide cada día se dice aquí.
+
+### Día 1 — las tres épocas, prudente y atrevida, dibujadas sobre dos webs reales y medidas (PR en borrador de `docs/tres-epocas-sobre-una-web-real`; nada de `apps/` ni de `packages/` cambia)
+
+**Lo que hay.** `docs/design/review/2026-12-las-epocas/index.html`, estática y sin dependencias, con cuarenta
+capturas en WebP (4,1 MB): la columna **«Hoy»** primero y las tres épocas —moderna, clásica y retro— cada una en
+versión prudente y atrevida, sobre **dos webs reales pintadas por el renderer y el publicador de verdad**
+(`buildSite`): el restaurante generado de las demos (las cinco respuestas de la caminata del e2e, las cuatro
+sugerencias del banco, las fotos del banco y el logo del e2e, `#2563EB`) y la clínica del corpus (`equipo`,
+«Fisio Ribera»; el plan decía «clinica», que no existe como fixture, y la página lo dice). A 1280 y a 390 × 844,
+bajo `prefers-reduced-motion: reduce` como abre las páginas el arnés. **Cada época dos veces** (tu nota 1): con su
+paleta y con la paleta del logo de la taberna. Cada época es un tema del sistema (paleta, par o familias de la
+galería, medida) más una hoja provisional de ornamentos añadida al `<style>` solo para la captura.
+
+**Las tres.** **Moderna**: «Moderna y neutra» (Inter), «Compacta y nítida», **«Grafito»** —la única oscura; su
+hermana clara es «Azul confianza» y cambiarla es una id—, esquinas de 2 px en el botón, las fotos y el panel, una
+regla de acento de 48 × 2 bajo cada titular, **el movimiento de hoy entero** (tu nota 2); atrevida: mayúsculas con
+tracking, bandas pares cortadas en diagonal (`clip-path`), la regla que se dibuja al entrar. **Clásica**: «Clásica y
+seria» (EB Garamond), «Equilibrada y suave», **«Vino tinto»**, radio pequeño, doble línea fina entre secciones y
+filete bajo el titular de portada, la línea de portada en cursiva; atrevida: textura de papel generada con el fondo
+con motivos, una flor de cuatro puntas en `mask-image` entre secciones, versalitas. **Retro**: **Rokkitt y Karla**
+de la galería, «Amplia y redondeada», **«Terracota cálida»** (Mostaza perdió: su acento da 2,85:1 sobre su
+superficie; terracota 4,96), banda de 12 px bajo la portada y separadores de puntos; atrevida: trama de puntos con
+el fondo con motivos, sombra plana en los titulares, llegada con una curva que rebasa y la banda que se despliega.
+Las paletas se eligieron midiendo el acento sobre la superficie de las trece: seis claras y las cuatro oscuras lo
+pasan a 3:1; Océano, Mostaza y Coral no. Sin morado en ninguna (Lavanda se queda en el panel).
+
+**Medido.** Los ocho pares de `CONTRAST_PAIRS` por aritmética sobre cada tema (el más bajo, 6,91 en Grafito; 4,95
+con la paleta del logo); **los ornamentos sobre el píxel pintado** en Chromium (la franja de cada uno, el tono a
+±10 del acento, el fondo real como el color más frecuente del resto): todos entre 4,17 y 8,25 sobre su fondo, también
+sobre las texturas; las bandas en diagonal, 1,12–1,17 (dos fondos, decorativo); la sombra plana toca la letra del
+titular a 1,41:1 en terracota y **a 1,00:1 con la paleta del logo** (azul y ámbar tienen la misma luminancia).
+Las hojas pesan de 251 a 628 B gzip. **El velo de las texturas es por paleta, no por época**: el papel sale a 0 %
+en Vino tinto y a **78 %** con la paleta del logo (su azul lee a 4,95 sobre su superficie y no le queda margen sobre
+ninguna fibra); la trama, 35 % y 85 %.
+
+**Lo que se cambió antes de enseñarlo.** La Clásica atrevida llevaba capitular: los párrafos de una web generada son
+de una línea y el pie de página salía con una «C» de tres líneas en «© Taberna»; fuera, y versalitas en su lugar.
+La banda de la Retro se medía contra sí misma; ahora contra la sección que sigue.
+
+**La decisión *b*, costada en la página** con una paleta propia y una fuente propia en cada forma: b1 (la época trae
+colores y letra; «Sin época» quita los adornos y **los colores y la letra se quedan**, dicho bajo la tarjeta), b2
+(guarda lo que había y lo devuelve, +0,5), b3 (solo forma, ornamento y movimiento; las capturas con la paleta del
+logo son b3), y una cuarta a la vista de las capturas, **b3 con letra**, al coste de b3.
+
+**Mi recomendación: b1 con la frase; las tres prudentes para los días 7–10 más dos piezas gratis de las atrevidas**
+(las versalitas y la flor de la Clásica, las mayúsculas de la Moderna); fuera lo que cuesta (bandas en diagonal,
+texturas, movimientos propios: +1,25 y una enmienda a la 0062 si las quieres). **La elección es de David y por
+escrito antes del día 7**; hasta entonces la PR es un borrador.
