@@ -1,0 +1,381 @@
+{
+  "measuredAt": "2026-12-15T15:36:49.329Z",
+  "commit": "eef13bd75033f4dad0537be7fb773d97c21d7bf3",
+  "run": "https://github.com/dnarram/retorika-builder/actions/runs/49577472269",
+  "preset": "mobile",
+  "runsPerSubject": 3,
+  "floor": 0.95,
+  "lighthouse": "13.5.0",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+  "passed": true,
+  "subjects": [
+    {
+      "label": "restaurante-bar · v1 image-right",
+      "path": "/",
+      "ok": true,
+      "median": {
+        "performance": 0.99,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "runs": [
+        {
+          "scores": {
+            "performance": 0.99,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1801.531,
+          "cls": 0.001009715384294968,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 0.99,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1803.9479999999999,
+          "cls": 0,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1506.3582,
+          "cls": 0.001009715384294968,
+          "tbtMs": 0
+        }
+      ]
+    },
+    {
+      "label": "restaurante-bar · v2 image-background",
+      "path": "/",
+      "ok": true,
+      "median": {
+        "performance": 0.98,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "runs": [
+        {
+          "scores": {
+            "performance": 0.98,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 2325.8158,
+          "cls": 0.002112194347852953,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 0.98,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 2401.6305999999995,
+          "cls": 0.002112194347852953,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1549.6285,
+          "cls": 0.002112194347852953,
+          "tbtMs": 0
+        }
+      ]
+    },
+    {
+      "label": "restaurante-bar · v3 image-left",
+      "path": "/",
+      "ok": true,
+      "median": {
+        "performance": 0.98,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "runs": [
+        {
+          "scores": {
+            "performance": 0.98,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 2326.4709000000003,
+          "cls": 0.001009715384294968,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 0.98,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 2251.4499,
+          "cls": 0.001009715384294968,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 0.98,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 2251.1578,
+          "cls": 0.001009715384294968,
+          "tbtMs": 0
+        }
+      ]
+    },
+    {
+      "label": "own .ttf · 53.4 KB of faces",
+      "path": "/",
+      "ok": true,
+      "median": {
+        "performance": 0.99,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "runs": [
+        {
+          "scores": {
+            "performance": 0.99,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1801.8255,
+          "cls": 0.03202997376029577,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 0.99,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1803.0508,
+          "cls": 0.03202997376029577,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 0.99,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1802.5159000000003,
+          "cls": 0.03202997376029577,
+          "tbtMs": 0
+        }
+      ]
+    },
+    {
+      "label": "cabecera-con-marca · fija, con logo",
+      "path": "/",
+      "ok": true,
+      "median": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "runs": [
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1350.8223,
+          "cls": 0.000664374329166476,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1350.8309,
+          "cls": 0.000664374329166476,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1350.9792,
+          "cls": 0.000664374329166476,
+          "tbtMs": 0
+        }
+      ]
+    },
+    {
+      "label": "marca-grande · fija, logo grande, nombre en título",
+      "path": "/",
+      "ok": true,
+      "median": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "runs": [
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1350.7253,
+          "cls": 0.0005979368962498283,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1351.2122,
+          "cls": 0.0005979368962498283,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1350.6399,
+          "cls": 0.0005979368962498283,
+          "tbtMs": 0
+        }
+      ]
+    },
+    {
+      "label": "cabecera-con-marca · en columnas",
+      "path": "/",
+      "ok": true,
+      "median": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "runs": [
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1351.5277,
+          "cls": 0.002058068803293554,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1350.9021,
+          "cls": 0.002058068803293554,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 1350.4826,
+          "cls": 0.002058068803293554,
+          "tbtMs": 0
+        }
+      ]
+    },
+    {
+      "label": "una-pagina-por-ficha · /ensaladilla-rusa.html",
+      "path": "/ensaladilla-rusa.html",
+      "ok": true,
+      "median": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "runs": [
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 901.0205000000001,
+          "cls": 0,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 900.7330999999999,
+          "cls": 0,
+          "tbtMs": 0
+        },
+        {
+          "scores": {
+            "performance": 1,
+            "accessibility": 1,
+            "best-practices": 1,
+            "seo": 1
+          },
+          "lcpMs": 900.6732999999999,
+          "cls": 0,
+          "tbtMs": 0
+        }
+      ]
+    }
+  ]
+}

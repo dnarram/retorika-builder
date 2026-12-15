@@ -13767,3 +13767,59 @@ primer hijo de la sección, como dice la §2); se conserva, en vez de inventar u
 **Pruebas.** «sprint 45 día 2»: cada parada de la sección elegida tiene su `tabindex` escrito y ninguna está
 oculta; Tab recorre los verbos en orden y luego los textos; Mayús+Tab desde el título vuelve por los verbos a la
 sección. La gira gana una fila: «Mayús+Tab desde el título de una sección elegida vuelve por los verbos a ella».
+
+### Día 3 — la CI no miente (PR de `fix/la-ci-no-miente`)
+
+**Lo que ves.** `main` deja de ponerse rojo por un runner lento en Lighthouse, la CI guarda lo que el motor
+puntuó para el «Informe de la web» del día 12, y la causa del fotograma que pierde la llegada tiene nombre.
+
+**Lighthouse por la mediana de tres.** El único rojo de `main` en 150 runs fue el de tras la #446 (run
+49041058709): «cabecera-con-marca · fija, con logo» a **89**, con 391 ms de tiempo de bloqueo en una página cuyo
+único script son 829 bytes; ese mismo sujeto sacó 100 con 0 ms en los diez últimos runs verdes de `main`, leídos
+uno a uno, y los otros siete del mismo run sacaron de 98 a 100. Ahora cada sujeto se audita tres veces y se juzga
+por la mediana de cada categoría, con las tres carreras impresas; los suelos no se mueven (95 en rendimiento y
+accesibilidad, 100 en buenas prácticas). El veredicto es una función pura con su prueba (`lighthouseVerdict.ts`),
+como el de los fotogramas: una carrera a 89 entre dos a 99 pasa; dos de tres bajo el suelo no.
+
+| El trabajo `lighthouse` | Antes (diez runs verdes de `main`) | Después (run 49577472269 de la PR) |
+|---|---|---|
+| El paso | 51–63 s, ocho auditorías | 152 s, veinticuatro |
+| El trabajo entero | 86–110 s | 198 s |
+
+Muy por debajo de su tope de 15 minutos, que no cambia.
+
+**El resultado, guardado.** El trabajo escribe las tres carreras y las medianas de cada sujeto, la fecha, el
+commit y la dirección del run, y lo sube como `lighthouse-ci` aunque salga rojo. La PR trae la primera copia,
+`docs/design/lighthouse-ci.json`, sacada de su propio run: las ocho muestras con medianas de 98 a 100, Lighthouse
+13.5.0. Es la que leerá el informe del día 12, con su fecha; se renueva desde un run verde de `main` en cada
+cierre. **La prueba nunca escribe en el repositorio**: solo donde le dice `RETORIKA_LIGHTHOUSE_OUT`.
+
+**La causa del fotograma: la composición, no el desenfoque.** Un workflow nuevo, «Traza de fotogramas», corre la
+caminata del sprint 39 día 6 una vez en el runner de la CI con una traza de Chromium y la lee
+(`apps/editor/audit/frame-trace.mts`); se lanza a mano o con la etiqueta «traza-de-fotogramas» en una PR, no en
+cada push. Medido en el runner, por apertura, lo que la llegada añade:
+
+| Dónde | Con la llegada | Quieta | Lo que añade |
+|---|---|---|---|
+| El compositor dibujando por software (`SoftwareRenderer::DoDrawQuad`) | 53,0 ms | 16,2 ms | **36,8 ms** |
+| Capas en el hilo principal (`Layerize`) | 33,0 ms | 15,1 ms | 17,9 ms |
+| Estilos (`UpdateLayoutTree`) | 27,4 ms | 17,6 ms | 9,8 ms |
+| La GPU soltando las imágenes de las capas | 14,7 ms | 2,5 ms | 12,2 ms |
+| Decodificar las trece miniaturas | 0,3 ms | 0,1 ms | 0,2 ms |
+
+Y en este Mac, la misma llegada **sin el desenfoque** (los fotogramas clave en opacidad sola) añadió los mismos
+13,8 ms de composición que con él. Lo que cuesta es componer trece capas animadas a la vez sin GPU, no el
+desenfoque ni la decodificación: **la parada del plan («si es el desenfoque, para») no se cumple y no cambia nada**.
+La regla de la mediana del sprint 44 ya sostiene lo que hace el runner; en la ejecución trazada, ninguna apertura
+caliente perdió un fotograma. Si algún día quieres menos capas a la vez, la palanca es escalonar las trece
+llegadas; no se propone.
+
+**Documentación.** La cabecera del backlog, al día tras los cierres del 43 y el 44; sus dos filas muertas fuera
+(la foto por ficha, que resolvió la ADR 0093, y las frases huérfanas de `KNOWN_ORPHANS`, hoy una lista vacía); el
+hallazgo que el cierre del 44 decía «en el backlog» y no estaba (la página de ficha cuya única parada es el
+enlace de vuelta), escrito con lo que se puede leer y sin inventar el criterio del guion que lo encontró, que ya no
+existe; y el paquete de firmas dice «Fifty-one» en su primera línea.
+
+**Pruebas.** `lighthouseVerdict.test.ts`, seis; saboteado juzgando por la peor carrera, como hacía la auditoría
+única: tres rojos, el caso del 89 entre ellos. `pnpm lighthouse` en este Mac: los nueve en verde en 127 s. La CI
+de la PR, entera en verde.

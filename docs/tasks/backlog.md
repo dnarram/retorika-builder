@@ -40,12 +40,15 @@ then on CI's runner with the CPU four times slower**, in 6 of 60 pull-request ru
 December 2026, and never on the development Mac. The walk measures the CSS animation that replays when «Fotos»
 shows again (the panel is hidden, not unmounted, so `load` does not fire twice).
 
-- **The cause, not found — 0.5 day to find it.** A performance trace of the walk on CI's runner (Ubuntu, no GPU,
-  software raster): is the 33 ms frame the decode of thirteen thumbnails, the raster of `filter: blur()` on them,
-  or the composite? The trace is a CI step that uploads it as an artefact, once.
-- **If it is the blur, 0.5 day more and David's decision**, since «la llegada enfocándose» was his (sprint 39, P5):
-  stagger the thirteen arrivals by a few milliseconds, or let thumbnails arrive by opacity alone and keep the blur
-  for the popups, where there is one element and not thirteen.
+- **The cause, found on sprint 45 día 3: compositing thirteen animated layers at once, not the decode and not the
+  blur.** A Chromium trace of the walk's ten warm openings on CI's runner (the workflow «Traza de fotogramas», run
+  49577492512; read by `apps/editor/audit/frame-trace.mts`): per opening, the arrival adds 36.8 ms of the display
+  compositor drawing in software (53.0 against 16.2), 17.9 ms of layerisation and 9.8 ms of style on the main thread,
+  and 12.2 ms on the GPU process releasing the layers' images; decoding the thumbnails costs 0.3 ms. On this Mac the
+  same arrival **without its blur** (the keyframes at opacity alone) added the same 13.8 ms of compositing as with it.
+  So the plan's stop — «if it is the blur, David decides» — does not apply, and nothing changes: the walk's median
+  rule already holds what the runner does. **The lever, if David ever wants fewer layers at once**, is to stagger the
+  thirteen arrivals (his «llegada enfocándose», sprint 39 P5); not proposed.
 - **The sabotage it never had, now kept in the record**: a 60 ms task on the arrival's `animationstart` drops one
   frame in each opening and is red five runs of five under the new rule; a 30 ms one drops in one to four of five
   and is red under the old rule only — what the new rule tolerates on purpose.
