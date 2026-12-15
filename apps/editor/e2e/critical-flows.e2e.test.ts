@@ -10962,6 +10962,91 @@ describe("sprint 44 día 9 — la carta con fotos", () => {
   }, 240_000);
 });
 
+/**
+ * **Sprint 45 día 2 — Tab llega a los verbos de la sección** (note in ADR 0052). Safari's Tab skips
+ * buttons, so a walk left to the browser never reached «Subir» there (the engines tour, WebKit 26.6).
+ * The editor now carries Tab through the section that holds the keyboard itself, in the order
+ * Chromium's own Tab gave. This engine cannot skip a button, so what is asserted is the editor's
+ * hand: **every Tab and Shift+Tab that lands inside the section is one the editor prevented and
+ * moved**, the verbs first and in order, and back to the section itself. The WebKit row of the tour
+ * is the other half, run by hand.
+ */
+describe("sprint 45 día 2 — Tab llega a los verbos de la sección", () => {
+  it("Tab recorre los verbos y lo demás de la sección elegida, y Mayús+Tab vuelve a ella, siempre de mano del editor", async () => {
+    const page = await (
+      await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    ).newPage();
+    try {
+      await intoTheCanvas(page);
+      await keyboardTo(page, "sec-services");
+      await page.keyboard.press("Enter");
+      const frame = page.frameLocator(PREVIEW).first();
+      await expect(frame.locator('[data-section="sec-services"] .rb-actions')).toHaveCount(1);
+      // The cluster's stops: the carrier's grip is in it at -1 on purpose (a pointer's convenience).
+      const verbs = await frame
+        .locator('[data-section="sec-services"] .rb-actions [data-action]')
+        .evaluateAll((buttons) =>
+          buttons
+            .filter((b) => (b as HTMLElement).tabIndex >= 0 && !(b as HTMLButtonElement).disabled)
+            .map((b) => b.getAttribute("data-action") ?? ""),
+        );
+      expect(verbs.length, "the chosen section drew no verb").toBeGreaterThan(3);
+      // Registered after the editor's own listener on the frame's window, so it reads whether the
+      // editor took the press.
+      await page.evaluate(() => {
+        const w = document.querySelector("iframe")?.contentWindow as
+          | (Window & { rbTabs?: boolean[] })
+          | null;
+        if (!w) throw new Error("no frame");
+        w.rbTabs = [];
+        w.addEventListener("keydown", (event) => {
+          if (event.key === "Tab") w.rbTabs?.push(event.defaultPrevented);
+        });
+      });
+      const carried = () =>
+        page.evaluate(() => {
+          const w = document.querySelector("iframe")?.contentWindow as
+            | (Window & { rbTabs?: boolean[] })
+            | null;
+          return w?.rbTabs?.at(-1) ?? null;
+        });
+      const label = (at: Awaited<ReturnType<typeof focus>>) =>
+        at.onSection ? "section" : (at.action ?? at.tag);
+
+      /** Press `key` until focus leaves «Qué ponemos» or stands on it, the bound being the
+       * assertion's; every press that lands inside it must have been the editor's. */
+      async function walk(key: "Tab" | "Shift+Tab", until: (at: string) => boolean) {
+        const trail: string[] = [];
+        for (let press = 0; press < 40; press += 1) {
+          await page.keyboard.press(key);
+          // A person's pace: the text's deferred blur check runs between two presses.
+          await page.waitForTimeout(120);
+          const at = await focus(page);
+          if (at.section !== "sec-services") return trail;
+          trail.push(label(at));
+          expect(await carried(), `${key} to ${trail.join(" → ")} was the browser's`).toBe(true);
+          if (until(label(at))) return trail;
+        }
+        throw new Error(`${key} never left the section: ${trail.join(" → ")}`);
+      }
+
+      const forward = await walk("Tab", () => false);
+      expect(forward.slice(0, verbs.length), "the verbs come first, in order").toEqual(verbs);
+      expect(forward.slice(verbs.length), "Tab entered none of the section's texts").toContain(
+        "H2",
+      );
+
+      // From the first text back: the verbs in reverse, and then the section itself.
+      await frame.locator('[data-section="sec-services"] h2[data-id]').first().focus();
+      const back = await walk("Shift+Tab", (at) => at === "section");
+      expect(back).toEqual([...verbs].reverse().concat("section"));
+      console.log(`[s45 día 2] Tab: ${forward.join(" → ")}`);
+    } finally {
+      await page.context().close();
+    }
+  }, 120_000);
+});
+
 describe("abrir un panel no tapa la página ni la convierte en otra", () => {
   /**
    * David reported on 5 October 2026 that the middle of the editor behaved differently depending

@@ -211,6 +211,7 @@ import {
   helpLineFor,
   type KeyboardPlace,
 } from "../editor/helpLine.ts";
+import { holderStops, holderTabTarget, isCanvasTab } from "../editor/holderTab.ts";
 import { iconString, signString } from "../editor/icons.tsx";
 import { ACCEPTED_IMAGE_ACCEPT } from "../editor/imageBytes.ts";
 import { leave } from "../editor/leaving.ts";
@@ -4635,6 +4636,27 @@ export function Editor({
       },
       true,
     );
+
+    /**
+     * **Tab inside the section that holds the keyboard is the editor's, in every engine** (ADR 0052,
+     * note of sprint 45 día 2; `holderTab.ts` says why): Safari's own Tab skips buttons, so a walk left
+     * to it never reached the verbs. The order is the document's, which is the order Chromium's Tab
+     * already gave. On the frame's **window**, bubbling, so it runs after every other keydown of the
+     * frame: the text's Tab to its bar's grip and the bar's own Tab out have spoken first, and a press
+     * either of them took is left alone, as is anything inside the bar. A press with nowhere to go in
+     * the section — forward from its last stop, backward from the section itself — is the browser's.
+     */
+    iframeDoc.defaultView?.addEventListener("keydown", (event) => {
+      if (event.defaultPrevented || !isCanvasTab(event)) return;
+      const active = iframeDoc.activeElement as HTMLElement | null;
+      if (!active || active.closest(".rb-toolbar")) return;
+      const holder = active.closest<HTMLElement>("[data-section]");
+      if (holder?.getAttribute("tabindex") !== "0") return;
+      const next = holderTabTarget(holderStops(holder, CANVAS_STOP), active, event.shiftKey);
+      if (!next) return;
+      event.preventDefault();
+      next.focus();
+    });
 
     describeForKeyboard();
 
