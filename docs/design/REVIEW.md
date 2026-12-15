@@ -13823,3 +13823,32 @@ existe; y el paquete de firmas dice «Fifty-one» en su primera línea.
 **Pruebas.** `lighthouseVerdict.test.ts`, seis; saboteado juzgando por la peor carrera, como hacía la auditoría
 única: tres rojos, el caso del 89 entre ellos. `pnpm lighthouse` en este Mac: los nueve en verde en 127 s. La CI
 de la PR, entera en verde.
+
+### Día 4 — nombres cortos y «Quitar esos enlaces» (PR de `fix/nombres-cortos-y-quitar-esos-enlaces`, nota en la ADR 0040)
+
+**Lo que ves.** La página de la primera foto de la galería de un restaurante generado, hecha lista con una
+página por ficha, se publica como `mesa-de-madera-con-mantel-de-lino-junto-a-una.html` (45 caracteres) y no como
+la frase entera del pie (145). Y al borrar una página en «Páginas», el diálogo que ya nombraba los enlaces que se
+quedarían sin destino ofrece **«Bórrala y quita esos enlaces»**: la página y esos enlaces en un solo paso.
+
+**Los nombres.** `mintSlug` corta en una palabra a 48 como mucho (`SLUG_MAX`); una palabra sola más larga se
+corta a 48, el único caso sin palabra donde cortar. Dos nombres que quedan iguales al cortar reciben el
+contador de siempre, `-2`, `-3`…, **dentro de los 48**: se corta otra vez para dejarle sitio, una palabra menos si
+no cabe. Solo al acuñar: un slug guardado es el nombre de su fichero y puede haber enlaces a él, así que nada lo
+vuelve a acuñar, y el patrón no tiene tope, así que uno más largo de antes sigue valiendo. Ningún slug del
+corpus pasa de 30: las goldens no se mueven.
+
+**«Bórrala y quita esos enlaces».** Cortado del día 5 del sprint 42, donde el borrado de una sección lo ganó
+como un segundo paso tras el aviso. Aquí va en el propio diálogo, porque es donde se decide: el borrado de la
+página lleva la lista de enlaces a ocultar y el historial hace las dos cosas en **un** paso (se ocultan, no se
+borran: regla 3). Un «Deshacer» devuelve la página y los enlaces juntos. El botón de la cabecera que llevaba allí
+se va con la página igual que antes, así que la tercera opción solo aparece cuando hay algún enlace que ocultar.
+El verbo es `hideLinks`, el del sprint 42; el plan decía `fixDestinations`, que es «Arreglarlos» en la descarga.
+
+**Pruebas.** En el esquema, seis de `mintSlug` (el pie del banco a 45, el 48 justo, la palabra sola, el
+desempate dentro de los 48 y la palabra de menos cuando el contador no cabe) y una de `una-pagina-por-ficha` en
+la que un slug guardado de 60 caracteres y los otros once siguen igual al llegar una ficha nueva, que se corta.
+En el historial, el borrado con enlaces en un paso y un «Deshacer», y sin ellos como antes. La caminata «sprint
+45 día 4»: «Hacer página» con «Qué ponemos», «Páginas», «Borrar», el aviso del enlace, «Bórrala y quita esos
+enlaces», el enlace del «Avance» fuera y una pestaña; un «Deshacer», las dos pestañas y el enlace. **Saboteos**:
+sin el corte, las siete del esquema en rojo; el historial sin ocultar, la del historial y la caminata en rojo.

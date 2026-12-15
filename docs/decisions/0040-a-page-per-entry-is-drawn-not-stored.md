@@ -196,3 +196,21 @@ about the collection.
 > §6's cover was born with the catalog's marker, «the same on every drawn page». When the entries carry a
 > photograph, the cover's photograph is born bound to the first one, so each entry's page shows its own; a
 > list of words alone keeps the marker as before, and no page created before 1.28.0 changes.
+
+## Note — a minted file name is cut at a word, at 48 (15 December 2026, sprint 45 día 4)
+
+An entry's file is named from the field that names it, and a generated gallery's entries are named by
+their caption — the photo bank's `alt`, a sentence. The first entry of a generated restaurant's gallery
+was published as a 145-character file, `mesa-de-madera-con-mantel-de-lino-junto-a-una-ventana-con-una-copa-de-…`
+(found on sprint 44 día 8). David's answer 10 for sprint 45: cut it at a word, 48 at most.
+
+- **`mintSlug` cuts at a word, at `SLUG_MAX` = 48** — the hyphen before the first word that does not fit;
+  a single word longer than 48 is cut at 48, the one case with no word to cut at. That caption mints
+  `mesa-de-madera-con-mantel-de-lino-junto-a-una`, 45. It is the same function for a page's own slug and
+  for an entry's, so a long page title is cut the same way.
+- **Two that cut alike take the counter a taken slug always took**, `-2`, `-3`…, **inside the 48**: the
+  name is cut again to leave room for the suffix, a word shorter when the suffix does not fit beside the
+  first cut.
+- **Only when minting.** A slug already in a document is its file's name, and a link may point at it:
+  nothing re-mints it, and the 48 is not in `SLUG_PATTERN`, so a longer one saved before stays valid. No
+  slug in the corpus is longer than 30, and the goldens do not move.

@@ -22,15 +22,6 @@ classified it lived in that day's job folder and is gone, so what the class asse
 repository. It stays a question for David, with N8 (a link per card, sprint 46) as the thing that would give a
 ficha a second stop.
 
-**Sprint 44 día 8 (14 December 2026) — a generated gallery's ficha pages are named after a sentence.** A
-restaurant's «Fotos de trabajos» made into a list with a page per ficha gives files such as
-`mesa-de-madera-con-mantel-de-lino-junto-a-una-ventana-con-una-copa-de-vino-tinto-y-un-panecillo-en-un-plato-al-fondo-la-barra-de-madera-del-local.html`:
-the caption the generator writes is the bank record's `alt` (`packages/generator/src/sections.ts`, ADR 0039), and
-the page takes its slug from the field that names the ficha. It works and it opens from disk; it is an address
-nobody would write. **0.5 day**: cut the slug at a word boundary under a length (ADR 0040's slugs, with a note),
-or name a gallery's ficha pages from their number — which is David's choice, because the caption is also what
-the card shows. Found by the day's hand check against an in-memory project (REVIEW, sprint 44 día 8).
-
 **Sprint 44 día 1 (12 December 2026) — the arrival's frame on CI, costed, and the frame walk decided.** The
 sprint 39 día 6 walk is judged since today by the median of its five openings (none) and no opening over two
 (`apps/editor/e2e/frames.ts`, David's answer 1a). Read from the logs of its six red runs (#408, #423, #426, #435,
@@ -57,8 +48,8 @@ Last reviewed: 15 December 2026, **sprint 45 día 3**, after the closes of sprin
 adjunta», 8 December — and sprint 44 — «La lista lleva fotos, y el móvil se mira antes de descargar», 15
 December. Their records are REVIEW's sections of those sprints, each ending with what it leaves to David; the
 costed list sprint 44 left is the table at the end of its close, and sprint 45's plan (15 December) took its first
-five days from it: Safari's Tab (día 2, done), the CI's two thin walks (día 3), the ficha pages' names and
-«Quitar esos enlaces» (día 4), a card's chrome over its title (día 5), the walks file in two (día 6). **N8, a
+five days from it: Safari's Tab (día 2, done), the CI's two thin walks (día 3, done), the ficha pages' names and
+«Quitar esos enlaces» (día 4, done), a card's chrome over its title (día 5), the walks file in two (día 6). **N8, a
 link per card, moves to sprint 46 as its first day**, in writing on día 5. The rows above this paragraph are what
 the days since found; the sprint 42 block below is kept as it was written.
 
