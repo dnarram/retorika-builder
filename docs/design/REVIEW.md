@@ -13547,3 +13547,57 @@ barra sin cerrarse al salir (caminata, 2 de 3).
 
 **El e2e completo**, tres veces: la primera encontró el título tapado, la segunda la vuelta de Tab, la
 tercera 434 en verde.
+
+### Día 10 — el editor en Safari y Firefox, medido (PR de `test/el-editor-en-safari-y-firefox`)
+
+**Lo que hay.** Hasta hoy el editor solo se había abierto en Chromium: todas las caminatas y todas las giras.
+`apps/editor/audit/engines-tour.mts` lleva diecisiete gestos a los tres motores de Playwright, con Chromium de
+control, cada gesto en una página nueva para que uno que falle no arrastre al siguiente, e imprime la tabla. Se
+corre a mano (`node apps/editor/audit/engines-tour.mts [carpeta] [motor…]`); la CI no cambia.
+
+| Gesto | chromium 153.0.8010.12 | webkit 26.6 | firefox 155.0 |
+|---|---|---|---|
+| Abrir el editor desde las cinco preguntas | sí — 6 secciones | sí — 6 secciones | sí — 6 secciones |
+| Escribir en un título y salir | sí | sí | sí |
+| La barra de texto: negrita sobre una palabra | sí | sí | sí |
+| «Deshacer» y ⌘Z | sí | sí | sí |
+| Los paneles del raíl: abrir y cerrar | sí — Estilo, Fotos, Páginas, Menú, Compartir | sí — Estilo, Fotos, Páginas, Menú, Compartir | sí — Estilo, Fotos, Páginas, Menú, Compartir |
+| Cambiar una foto (el selector de ficheros) | sí | sí | sí |
+| Arrastrar una foto de la galería por su asa | sí | sí | sí |
+| Arrastrar una sección por su asa | sí — «Qué ponemos» 1 → 2 | sí — «Qué ponemos» 1 → 2 | sí — «Qué ponemos» 1 → 2 |
+| Llevar una sección hasta el borde de la ventana: el lienzo se desplaza | sí — 0 → 2146 px | sí — 0 → 2139 px | sí — 0 → 2148 px |
+| Estirar un título con el teclado (E y Mayús+←) | sí — 460 → 145 px | sí — 456 → 144 px | sí — 460 → 145 px |
+| Estirar un título con el ratón por su borde (diseñada a mano) | sí — 460 → 617 px | sí — 456 → 612 px | sí — 460 → 617 px |
+| Descargar el ZIP | sí — 341 KB | sí — 341 KB | sí — 341 KB |
+| Teclado: Tab desde el principio llega a «Descargar» (⌥Tab en WebKit) | sí — 7 pulsaciones de Tab | sí — 7 pulsaciones de ⌥Tab | sí — 8 pulsaciones de Tab |
+| Teclado: Tab (sin ⌥) desde una sección elegida llega a «Subir esta sección» | sí — 1 pulsación | **no** — Tab recorre los textos, la barra y los botones de la línea, nunca los verbos de la sección (⌥Tab sí) | sí — 1 pulsación |
+| Teclado: las flechas en el asa de una foto de la galería | sí | sí | sí |
+| Teléfono: un panel como hoja, abrir y cerrar | sí | sí | sí |
+| Teléfono: escribir en un título | sí | sí | sí |
+
+**Lo que encontré: en Safari, Tab se salta los verbos de la sección.** Por defecto, el Tab de Safari en un Mac
+solo para en los campos de formulario; ⌥Tab pasa por todo. Con ⌥Tab, WebKit es Chromium pulsación a pulsación
+(«Descargar» en 7, los verbos de la sección en orden). Con Tab sin más, el manejo propio del editor sigue
+llevando el teclado por los textos, la barra de texto y los botones de una línea, pero nunca llega a «Subir»,
+«Bajar», «Cambiar cómo se ve», «Duplicar», «Hacer página» ni «Campos»; y la línea de ayuda dice «Tab: lo de esta
+sección». No se arregla hoy (la regla del día: solo lo que sea una línea): va al backlog con dos opciones
+costadas, que eliges tú — nombrar ⌥Tab en Safari (medio día) o que el editor lleve a esos verbos él mismo (un día).
+
+**Lo que corregí en la gira, no en el editor.**
+- Arrastrar una sección 500 px hacia abajo fallaba en WebKit y Firefox: el agarre estaba a 717 px en una ventana
+  de 860, y el gesto salía de la ventana. Chromium sigue a un puntero capturado fuera de ella; los otros dos se
+  quedan en el borde. Una mano no sale de la ventana: el gesto empieza ahora con la sección arriba. Y la
+  pregunta que quedaba —¿se desplaza el lienzo si se sostiene en el borde?— tiene fila propia: sí, en los tres.
+- El teléfono se pulsaba con el ratón; ahora con el dedo (`touchscreen.tap`).
+
+**Saboteos de la gira (que puede ponerse roja en WebKit y Firefox):** el asa de la galería sin mover nada, la
+negrita sin aplicar y la ruta de descarga respondiendo 500 — rojos los seis.
+
+**Lo que esta medida no es**, dicho para no leerla de más:
+- **Playwright's WebKit no es Safari**: es su motor, sin su interfaz ni sus ajustes; el de Tab lo imita.
+- **Firefox no tiene emulación de móvil** en Playwright: el teléfono allí es una ventana de 390 × 844 con pantalla
+  táctil, sin más.
+- **Un arrastre con el dedo solo se puede simular en Chromium** (por el protocolo de DevTools); en WebKit y
+  Firefox el teléfono se mide con toques, no con arrastres.
+- El selector de ficheros nativo, un teclado español con AltGr y el iPad real quedan fuera.
+
