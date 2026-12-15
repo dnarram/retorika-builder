@@ -1,6 +1,6 @@
 # Signing pack — November 2026
 
-> **For David.** Fifty ADRs are `proposed`: 0042, 0043 and 0045 to 0092. Each one records a
+> **For David.** Fifty-one ADRs are `proposed`: 0042, 0043 and 0045 to 0093. Each one records a
 > decision of yours, and none of them is accepted until you say so in writing. This file is the
 > one place to read them from: what each decides in a sentence, what was added to it after it was
 > written and when, what development decided under your delegation rather than you, and what

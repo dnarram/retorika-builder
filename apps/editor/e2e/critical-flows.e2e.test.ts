@@ -34259,16 +34259,37 @@ describe("sprint 39 día 6 — la llegada enfocándose, medida", () => {
       });
       const withArrival: Awaited<ReturnType<typeof opening>>[] = [];
       const without: Awaited<ReturnType<typeof opening>>[] = [];
+      // **The cause of a dropped frame, when asked for** (sprint 45 día 3): a Chromium performance
+      // trace of the ten warm openings — decode, paint, raster and compositing — for the CI step that
+      // uploads it. Nothing is traced without the variable, and the verdict below is the same.
+      const trace = process.env["RETORIKA_FRAME_TRACE"];
+      if (trace) {
+        await browser.startTracing(visitor, {
+          path: trace,
+          categories: [
+            "devtools.timeline",
+            "disabled-by-default-devtools.timeline",
+            "disabled-by-default-devtools.timeline.frame",
+            "blink.animations",
+            "cc",
+            "viz",
+            "gpu",
+          ],
+        });
+      }
       for (let round = 0; round < 5; round += 1) {
         await held.evaluate((style) => {
           (style as HTMLStyleElement).disabled = false;
+          console.timeStamp("rb-held"); // the trace's mark of each opening
         });
         without.push(await opening());
         await held.evaluate((style) => {
           (style as HTMLStyleElement).disabled = true;
+          console.timeStamp("rb-arrival");
         });
         withArrival.push(await opening());
       }
+      if (trace) await browser.stopTracing();
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
       console.log(`[día 6] cold: ${JSON.stringify(cold)}`);
       console.log(`[día 6] with ui-blur-in: ${JSON.stringify(withArrival)}`);

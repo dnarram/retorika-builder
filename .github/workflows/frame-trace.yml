@@ -1,0 +1,43 @@
+name: Traza de fotogramas
+
+# **The cause of the frame the arrival drops on CI** (sprint 45 día 3). The walk «sprint 39 día 6 — la
+# llegada enfocándose, medida» drops a 33 ms frame now and then on this runner with the CPU four times
+# slower, and never on a laptop. This runs that one walk on the runner with `RETORIKA_FRAME_TRACE`
+# set, prints what the arrival adds by thread and event (`apps/editor/audit/frame-trace.mts`), and
+# uploads the trace. **Once, and on request**, not on every push: the trace is tens of megabytes and the
+# walk already runs in the e2e. By hand from the Actions tab, or on a pull request given the label
+# «traza-de-fotogramas».
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    name: traza de fotogramas
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'traza-de-fotogramas'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/chromium
+
+      - run: pnpm e2e --reporter=verbose -t "la llegada enfocándose, medida"
+        timeout-minutes: 15
+        env:
+          RETORIKA_FRAME_TRACE: ${{ runner.temp }}/frames.json
+
+      - run: node --max-old-space-size=4096 apps/editor/audit/frame-trace.mts ${{ runner.temp }}/frames.json
+        if: ${{ !cancelled() }}
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: frame-trace
+          path: ${{ runner.temp }}/frames.json
+          if-no-files-found: warn
