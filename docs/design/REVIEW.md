@@ -13845,10 +13845,10 @@ borran: regla 3). Un «Deshacer» devuelve la página y los enlaces juntos. El b
 se va con la página igual que antes, así que la tercera opción solo aparece cuando hay algún enlace que ocultar.
 El verbo es `hideLinks`, el del sprint 42; el plan decía `fixDestinations`, que es «Arreglarlos» en la descarga.
 
-**Pruebas.** En el esquema, seis de `mintSlug` (el pie del banco a 45, el 48 justo, la palabra sola, el
+**Pruebas.** En el esquema, cinco de `mintSlug` (el pie del banco a 45, el 48 justo, la palabra sola, el
 desempate dentro de los 48 y la palabra de menos cuando el contador no cabe) y una de `una-pagina-por-ficha` en
 la que un slug guardado de 60 caracteres y los otros once siguen igual al llegar una ficha nueva, que se corta.
 En el historial, el borrado con enlaces en un paso y un «Deshacer», y sin ellos como antes. La caminata «sprint
 45 día 4»: «Hacer página» con «Qué ponemos», «Páginas», «Borrar», el aviso del enlace, «Bórrala y quita esos
 enlaces», el enlace del «Avance» fuera y una pestaña; un «Deshacer», las dos pestañas y el enlace. **Saboteos**:
-sin el corte, las siete del esquema en rojo; el historial sin ocultar, la del historial y la caminata en rojo.
+sin el corte, las seis del esquema en rojo; el historial sin ocultar, la del historial y la caminata en rojo.
