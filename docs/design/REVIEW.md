@@ -13661,7 +13661,7 @@ plantilla, ninguna ficha hereda la foto de otra, y los sitios donde se dibuja ll
 | Partida | Coste | Nota |
 |---|---|---|
 | N8, el enlace por tarjeta, como dato de la ficha | 2 + notas | El primero del 45 (tu respuesta 5a) |
-| Partir el fichero de caminatas | 1 | **Urgente**: 1 937 447 bytes, a 62 KB de la guarda de 2 000 000; el sprint 44 añadió 50 KB |
+| Partir el fichero de caminatas | 1 | **Urgente**: 1 937 447 bytes, a 62 KB de la guarda de 2 000 000; el sprint 44 añadió 52 KB |
 | Safari y Tab | 0,5 (a) o 1 (b) | (a) la línea dice ⌥Tab en Safari; (b) el editor lleva el teclado a los verbos de la sección |
 | Los nombres de las páginas de ficha de una galería | 0,5 | Cortar en una palabra o numerarlas: decides tú, el pie también es lo que enseña la tarjeta |
 | «Quitar esos enlaces» al borrar una página | 0,5 | Del cierre del 42 |
