@@ -832,6 +832,64 @@ describe("hideLinks — «Quitar esos enlaces» after a delete (sprint 42 día 5
 });
 
 /**
+ * **«Bórrala y quita esos enlaces»** (sprint 45 día 4): deleting a page and hiding the links elsewhere
+ * that led to it, **in one step** — where a section's delete takes two (above). `cabecera-con-marca`'s
+ * home page has an «Avance» whose link leads to `./que-ponemos.html`.
+ */
+describe("deletePage with hideLinks — the page and the links that led there, one step", () => {
+  const marca = (): Histories =>
+    initHistories([
+      parseDocument(
+        JSON.parse(
+          readFileSync(
+            join(
+              import.meta.dirname,
+              "..",
+              "..",
+              "..",
+              "fixtures",
+              "documents",
+              "cabecera-con-marca.json",
+            ),
+            "utf8",
+          ),
+        ),
+      ),
+    ]);
+  const LINK = { sectionId: "sec-avance", elementId: "el-link" };
+  const linkOf = (h: Histories) =>
+    h[0]?.present.document.pages[0]?.sections
+      .find((s) => s.id === LINK.sectionId)
+      ?.content.find((el) => el.id === LINK.elementId);
+  const hasPage = (h: Histories) =>
+    h[0]?.present.document.pages.some((page) => page.id === "page-que-ponemos");
+
+  it("hides the link and deletes the page in one step, and one «Deshacer» gives both back", () => {
+    const state = marca();
+    expect(linkOf(state)?.value).toMatchObject({ href: "./que-ponemos.html" });
+    const gone = run(state, {
+      type: "deletePage",
+      variant: 0,
+      pageId: "page-que-ponemos",
+      hideLinks: [LINK],
+    });
+    expect(hasPage(gone)).toBe(false);
+    expect(linkOf(gone)?.hidden).toBe(true);
+    expect(gone[0]?.past).toHaveLength((state[0]?.past.length ?? 0) + 1);
+    expect(gone[0]?.present.cause).toEqual({ type: "deletePage", pageId: "page-que-ponemos" });
+    const back = run(gone, { type: "undo", variant: 0 });
+    expect(hasPage(back)).toBe(true);
+    expect(linkOf(back)?.hidden).toBe(false);
+  });
+
+  it("without hideLinks deletes the page and leaves the link where it was, as before", () => {
+    const gone = run(marca(), { type: "deletePage", variant: 0, pageId: "page-que-ponemos" });
+    expect(hasPage(gone)).toBe(false);
+    expect(linkOf(gone)?.hidden).toBe(false);
+  });
+});
+
+/**
  * **A PDF attached to a button** (ADR 0091, sprint 43 día 6): the file's record and the link pointed at
  * it in **one** step, so one «Deshacer» takes back both and no state exists where a button names a file
  * the document does not list.

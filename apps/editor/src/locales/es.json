@@ -146,6 +146,7 @@
   "editor.pages.deleteWithLinks.named.many": "Se borrará con todo lo que hay en ella, y {links} dejarán de llevar a ningún sitio. Puedes deshacerlo.",
   "editor.pages.headerAction": "el botón de la barra",
   "editor.pages.deleteYes": "Sí, bórrala",
+  "editor.pages.deleteAndUnlink": "Bórrala y quita esos enlaces",
   "editor.pages.deleteNo": "Mejor no",
   "editor.pages.full": "Tu web ya tiene las {n} páginas que caben.",
   "editor.pages.stored": "{n} de {max} páginas.",

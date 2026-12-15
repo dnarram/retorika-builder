@@ -1021,7 +1021,12 @@ export function Editor({
   onMoveEntry: (collectionId: string, entryId: string, toIndex: number) => void;
   onRenamePage: (pageId: string, title: string) => void;
   onMovePage: (pageId: string, toIndex: number) => void;
-  onDeletePage: (pageId: string) => void;
+  /** Deleting a page, and with `hideLinks` the links elsewhere that pointed at it hidden in the same
+   * step (sprint 45 día 4). */
+  onDeletePage: (
+    pageId: string,
+    hideLinks?: readonly { sectionId: string; elementId: string }[],
+  ) => void;
   /** That conversion, undone: the page's sections go back where its avance is, and both the
    * avance and the page are gone. One history step, like the conversion itself. */
   onPageToSection: (pageId: string) => void;
@@ -12092,9 +12097,14 @@ export function Editor({
                 // Inside the page being deleted they go with it; only the others are left dead.
                 .filter((entry) => entry.pageId !== id || entry.sectionId === "header")
                 .map((entry) =>
+                  // The header's button goes with the page whatever is pressed (ADR 0057): it is
+                  // named, and there is nothing of it to hide.
                   entry.sectionId === "header"
-                    ? es["editor.pages.headerAction"]
-                    : linkWhere(doc, entry),
+                    ? { name: es["editor.pages.headerAction"] }
+                    : {
+                        name: linkWhere(doc, entry),
+                        hide: { sectionId: entry.sectionId, elementId: entry.elementId },
+                      },
                 )
             }
             entryShown={entryShown}

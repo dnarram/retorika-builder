@@ -2413,9 +2413,14 @@ export function Variants({
           // The canvas may be showing the page that is about to go. `currentPageId` already falls
           // back to the first page for an id the document no longer has, so nothing has to be reset
           // here — and undo puts both the page and the canvas back together.
-          onDeletePage={(id) => {
+          onDeletePage={(id, hideLinks) => {
             dismissToast();
-            dispatch({ type: "deletePage", variant: openIndex, pageId: id });
+            dispatch({
+              type: "deletePage",
+              variant: openIndex,
+              pageId: id,
+              ...(hideLinks ? { hideLinks } : {}),
+            });
           }}
           // The canvas follows the sections. Converting deliberately stays put — the avance appears
           // where the section was, which is the proof it worked — but folding removes the page the

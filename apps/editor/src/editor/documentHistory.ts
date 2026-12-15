@@ -484,7 +484,14 @@ export type HistoryAction =
   | { type: "renamePage"; variant: number; pageId: string; title: string }
   | { type: "movePage"; variant: number; pageId: string; toIndex: number }
   | { type: "setPageInMenu"; variant: number; pageId: string; inMenu: boolean }
-  | { type: "deletePage"; variant: number; pageId: string }
+  | {
+      type: "deletePage";
+      variant: number;
+      pageId: string;
+      /** «Bórrala y quita esos enlaces» (sprint 45 día 4): the links elsewhere that pointed at the
+       * page, hidden **in the same step** as the delete — one «Deshacer» gives back both. */
+      hideLinks?: readonly { sectionId: string; elementId: string }[];
+    }
   /**
    * `patch` replaces whole top-level keys of the header, as the schema's `setHeader` does.
    *
@@ -1534,8 +1541,15 @@ function setMenuLabel(history: History, target: MenuLabelTarget, label: string |
   };
 }
 
-function deletePage(history: History, pageId: string): History {
-  return step(history, deletePageFromDoc(history.present.document, pageId), {
+function deletePage(
+  history: History,
+  pageId: string,
+  links: readonly { sectionId: string; elementId: string }[] = [],
+): History {
+  // Hidden first, then deleted: a link on the page itself goes with it either way, and `hideLinks`
+  // hands back the same document when there is nothing to hide.
+  const hidden = hideLinks(history.present.document, links);
+  return step(history, deletePageFromDoc(hidden, pageId), {
     type: "deletePage",
     pageId,
   });
@@ -1875,7 +1889,7 @@ function apply(history: History, action: HistoryAction): History {
     case "setPageInMenu":
       return setPageInMenu(history, action.pageId, action.inMenu);
     case "deletePage":
-      return deletePage(history, action.pageId);
+      return deletePage(history, action.pageId, action.hideLinks);
     case "setHeader":
       return setHeader(history, action.patch);
     case "setHeaderAction":
