@@ -433,6 +433,72 @@ const GESTURES: Gesture[] = [
     },
   },
   {
+    name: "Teclado: Tab desde el principio llega a «Descargar» (⌥Tab en WebKit)",
+    run: async (page) => {
+      // **WebKit is Safari, and Safari's Tab stops on form fields only** unless «Pulsar Tab para
+      // resaltar cada elemento» is on; ⌥Tab goes through every control. Measured on the questionnaire
+      // (día 10): Tab alternates between the name field and the page, ⌥Tab reaches «Siguiente». So a
+      // Safari user's key is the one pressed here, and the table says so.
+      const key = page.context().browser()?.browserType().name() === "webkit" ? "Alt+Tab" : "Tab";
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      for (let press = 1; press <= 80; press += 1) {
+        await page.keyboard.press(key);
+        const at = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? "");
+        if (at === "Descargar") return `${press} pulsaciones de ${key === "Tab" ? "Tab" : "⌥Tab"}`;
+      }
+      throw new Refused(`80 presses of ${key} did not reach «Descargar»`);
+    },
+  },
+  {
+    name: "Teclado: Tab (sin ⌥) desde una sección elegida llega a «Subir esta sección»",
+    run: async (page) => {
+      // Plain Tab in every engine, on purpose: the help line says «Tab: lo de esta sección», and in
+      // Safari's default that key skips buttons — the row records what a Safari owner meets.
+      await press(page, frameOf(page).locator('[data-section="sec-services"] h2').first());
+      await settle(page, 400);
+      await page.keyboard.press("Escape");
+      await settle(page, 300);
+      const trail: string[] = [];
+      for (let press = 1; press <= 8; press += 1) {
+        await page.keyboard.press("Tab");
+        await settle(page, 150);
+        const at = await page.evaluate(() => {
+          const inner = document.querySelector("iframe")?.contentDocument?.activeElement;
+          const active =
+            document.activeElement?.tagName === "IFRAME" ? inner : document.activeElement;
+          return (active?.getAttribute("aria-label") ?? active?.textContent ?? "")
+            .trim()
+            .slice(0, 24);
+        });
+        trail.push(at);
+        if (at === "Subir esta sección") return `${press} pulsación${press === 1 ? "" : "es"}`;
+      }
+      throw new Refused(`Tab went ${trail.join(" → ")}`);
+    },
+  },
+  {
+    name: "Teclado: las flechas en el asa de una foto de la galería",
+    run: async (page) => {
+      const list = frameOf(page).locator('[data-section="sec-gallery"] .rb-list');
+      const ids = () =>
+        list
+          .locator(":scope > [data-item]")
+          .evaluateAll((cards) => cards.map((card) => card.getAttribute("data-item") ?? ""));
+      const before = await ids();
+      const third = list.locator(":scope > [data-item]").nth(2);
+      const over = await middleOf(third);
+      await page.mouse.move(over.x, over.y);
+      await third.locator(".rb-line-grip").focus();
+      await page.keyboard.press("ArrowLeft");
+      await settle(page, 500);
+      await page.keyboard.press("ArrowLeft");
+      await settle(page, 700);
+      const after = await ids();
+      expectThat(after[0] === before[2], `the order is ${after.join(", ")}`);
+      return undefined;
+    },
+  },
+  {
     name: "Teléfono: un panel como hoja, abrir y cerrar",
     phone: true,
     run: async (page) => {
