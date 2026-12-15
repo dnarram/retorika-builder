@@ -10639,6 +10639,16 @@ describe("sprint 44 día 8 — la foto de cada ficha se recorta, se descarga y s
         await offline.goto(`file://${join(dir, "index.html")}`, { waitUntil: "load" });
         const cards = offline.locator(".rb-gallery .rb-item img");
         await expect(cards).toHaveCount(4);
+        // `load` does not wait for a photograph below the fold: every gallery image is
+        // `loading="lazy"` (`build.ts`), a lazy image never delays the document's load event, and
+        // Chromium starts it only after its first intersection check — which on a loaded runner can
+        // land after `load`. The first red of this walk (CI, 15 December 2026, PR #457, a docs-only
+        // branch): a card read at `naturalWidth` 0 on the frame the page arrived, and green alone.
+        // Not reproduced locally in 80 loads under a CPU throttled 40×, which is the signature of
+        // a measurement racing a load — the same one `imageLoaded` was written for on 15 October.
+        // A broken image is still `complete` at width 0, so the wait keeps the distinction `drawn`
+        // draws: a card with no bytes still turns this walk red, after ten seconds instead of at once.
+        for (let i = 0; i < 4; i += 1) await imageLoaded(cards.nth(i));
         const home = await cards.evaluateAll((images) =>
           images.map((img) => ({
             src: img.getAttribute("src") ?? "",
