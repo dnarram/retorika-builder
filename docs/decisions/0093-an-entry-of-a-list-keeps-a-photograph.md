@@ -151,7 +151,8 @@ photograph»; that was the inheritance this decision forbids.
   the photograph is optional, is decided above.
 - **A link per card** (N8): a field may become a link the same way, and that is its own decision (sprint 45).
 - **The editor**: the conversion's offer, the panel's rows, the photograph in «Listas» and its point (días 7
-  and 8). Today nothing in the editor can make an entry's photograph.
+  and 8). *(When this was written nothing in the editor could make an entry's photograph; since días 7 and 8
+  it can — «Listas» puts, changes and removes one, with its point. Corrected on sprint 45 día 5.)*
 
 ## What changes in a saved site, counted
 
@@ -256,5 +257,7 @@ The renderer draws two new things, and a document can hold the first only from t
   no photograph (they gain a warning in the editor, not a byte on the page). Checked against the corpus loaded
   into a Postgres: 35 sites, 1 and 2 — the two fixtures that hold each on purpose. **David runs it.**
 
-**David's written decision:** pending. The pull request is a draft until it is here.
+**David's written decision:** pending — still, on 16 December 2026 (sprint 45 día 5). The day's pull request
+was merged with the rest of sprint 44 before it arrived, so «a draft until it is here» no longer describes
+anything; what is owed is the decision itself and the query's three numbers, and both are his.
 

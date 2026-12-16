@@ -12,6 +12,26 @@ drift, and the facilitator's script already says findings go to the decision the
 a separate document nobody reads again». So an item with an ADR points at the ADR; an item with
 an issue points at the issue; and only the things with no other home are described here at all.
 
+**Sprint 45 día 5 (16 December 2026) — a card's chrome over a long title: measured, and cut by the day's
+rule.** The cross, the two arrows and the grip stand at the top-right of a card, 2 px under its edge, and appear
+under the pointer. Measured in the editor on a «Qué ponemos» card whose title wraps to two lines («Menú del día
+con primer plato, segundo plato, postre y bebida»): the group spans **185 frame px at 1024** (zoom 0.6) and 141
+at 1280, 40 and 30 tall, from 4 px down; the title starts at 9 px; **it covers 2,282 px² of the title's painted
+words at 1024 and 1,492 at 1280**. Two places tried with the same probe, by stylesheet alone:
+
+| Where | Its own title | Any words |
+|---|---|---|
+| Today, inside the top-right corner | 2,282 / 1,492 px² | the same |
+| Centred on the card's top edge | 1,304 / 514 | the same |
+| Wholly above the card's top edge | **0 / 0** | **2,140 / 824** — the intro above the first row, or the last line of the card above |
+
+No place keeps every word clear without moving the group off the card, which is the plan's cut («se corta el
+cromo si exige mover el grupo entero»). **David's, costed:** (a) above the edge — the card's title always
+clear, the words above it covered while the pointer is there, 0.25 day; (b) one «…» button of 24 px that opens
+the four in a small menu — 40 frame px of the first line's end at 1024 instead of 185, 0.75 day; (c) the
+editor's canvas gives each row of cards the chrome's height as extra gap — nothing covered, but the canvas no
+longer lays out exactly as the published page, 0.5 day and an ADR. Nothing changed today.
+
 **Sprint 44 close (15 December 2026) — a ficha page whose one stop is the link back.** The close's audit of the
 published corpus from `file://` (REVIEW, sprint 44 close) found, on the ficha pages of `lista-con-fotos` as on
 those of `una-pagina-por-ficha`, two classes it said were «en el backlog»: the 21 px brand links (item 5 of the
@@ -49,7 +69,7 @@ adjunta», 8 December — and sprint 44 — «La lista lleva fotos, y el móvil 
 December. Their records are REVIEW's sections of those sprints, each ending with what it leaves to David; the
 costed list sprint 44 left is the table at the end of its close, and sprint 45's plan (15 December) took its first
 five days from it: Safari's Tab (día 2, done), the CI's two thin walks (día 3, done), the ficha pages' names and
-«Quitar esos enlaces» (día 4, done), a card's chrome over its title (día 5), the walks file in two (día 6). **N8, a
+«Quitar esos enlaces» (día 4, done), a card's chrome over its title (día 5, measured and cut: the row above), the walks file in two (día 6). **N8, a
 link per card, moves to sprint 46 as its first day**, in writing on día 5. The rows above this paragraph are what
 the days since found; the sprint 42 block below is kept as it was written.
 
@@ -105,7 +125,7 @@ The record is `docs/design/REVIEW.md`, sprint 42.
    element to another section (N5, 1.5 + ADR); the veil's gradient (N7, 1); a link per card (N8, 1); Shift+↑↓
    for the stack (N9, 0.5); «volver a lo automático» on a phone (N10, 1); an overflow sweep before the download
    (N12, 1); the card's inside as a template (N6, 3–4 + ADR) and snapshots with a ceiling (N11, 1.5 + ADR) for 44.
-8. **The editor has still not been seen outside Chromium**; the published site has, in three engines.
+8. ~~**The editor has still not been seen outside Chromium**; the published site has, in three engines.~~ Seen since sprint 44 día 10: the engines tour (`apps/editor/audit/engines-tour.mts`) in WebKit and Firefox.
 9. **Sprint 43, unplanned.**
 
 The review before that: 27 November 2026, **closing sprint 41 — «Estirar, agrandar y mover».** David asked for
@@ -154,7 +174,7 @@ The record is `docs/design/REVIEW.md`, sprint 41.
 6. **Outside the sprint, by name in its plan**: moving an element to another section; the inside of a card as
    a template (3–4 days, ADR); moving without the switch; a photograph per list entry (ADR 0033); the map as an
    image; a tablet breakpoint; sprint 39's leftovers (item 5 of sprint 40's list below, still open).
-7. **The editor has still not been seen outside Chromium**; the published site has, in three engines.
+7. ~~**The editor has still not been seen outside Chromium**; the published site has, in three engines.~~ Seen since sprint 44 día 10: the engines tour (`apps/editor/audit/engines-tour.mts`) in WebKit and Firefox.
 8. **Sprint 42, unplanned.**
 
 The review before that: 22 November 2026, **closing sprint 40 — «El logo entero, el enlace que se edita y el
@@ -213,7 +233,7 @@ The record is `docs/design/REVIEW.md`, sprint 40.
      site takes what the file holds (ADR 0076's note). Whether the brand's exports change is DNR's.
    - a motif with near-black parts stays mostly veiled on a light page even with the texts' margin (navy
      lines 98 → 78): the guarantee working, and the note says the motif is the cause.
-7. **The editor has still not been seen outside Chromium**; the published site has, in three engines.
+7. ~~**The editor has still not been seen outside Chromium**; the published site has, in three engines.~~ Seen since sprint 44 día 10: the engines tour (`apps/editor/audit/engines-tour.mts`) in WebKit and Firefox.
 8. **Sprint 41 — «Estirar, agrandar y mover» — planned 25 November 2026**, twelve days; the plan and David's
    decisions are in `docs/design/REVIEW.md`, sprint 41. Found on its way, and not decided yet:
    - **The header's own exact letter on a phone.** `header.style` admits an exact `fontSize` per part
@@ -261,7 +281,7 @@ The record is `docs/design/REVIEW.md`, sprint 39.
    - the questionnaire's screen transition took a press in one full e2e run of day 4, and the ten walks that
      share its page failed after it; they passed alone and in the next full run
    - one Lighthouse audit took 497 s once; in the next two runs each took 5 s
-7. **The editor has still not been seen outside Chromium**; the published site has, in three engines.
+7. ~~**The editor has still not been seen outside Chromium**; the published site has, in three engines.~~ Seen since sprint 44 día 10: the engines tour (`apps/editor/audit/engines-tour.mts`) in WebKit and Firefox.
 8. **Sprint 40 unplanned.**
 
 The review before that: 18 November 2026, **closing sprint 38 — «los colores del logo son los de la web, y la

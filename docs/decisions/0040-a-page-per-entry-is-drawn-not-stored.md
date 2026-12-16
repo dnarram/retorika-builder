@@ -214,3 +214,11 @@ was published as a 145-character file, `mesa-de-madera-con-mantel-de-lino-junto-
 - **Only when minting.** A slug already in a document is its file's name, and a link may point at it:
   nothing re-mints it, and the 48 is not in `SLUG_PATTERN`, so a longer one saved before stays valid. No
   slug in the corpus is longer than 30, and the goldens do not move.
+
+## Note — a link per card moves to sprint 46 (16 December 2026, sprint 45 día 5)
+
+**N8, a link per card as a field of the entry** — each card of a bound list leading somewhere of its own,
+the way ADR 0093 made a photograph a field — was costed at two days and notes in sprint 44's backlog and
+named for sprint 45. **David's answer 2 planning sprint 45 (15 December 2026): it moves to sprint 46, as its
+first day**, in writing. Nothing of it is built, and nothing here changes: a card's title links to its
+entry's page (§5) and a card has no other link of its own until then.
