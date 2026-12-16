@@ -370,6 +370,9 @@ importers:
       '@retorika/publisher':
         specifier: workspace:*
         version: link:../../packages/publisher
+      '@retorika/qr':
+        specifier: workspace:*
+        version: link:../../packages/qr
       '@retorika/renderer':
         specifier: workspace:*
         version: link:../../packages/renderer

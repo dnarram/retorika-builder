@@ -7,8 +7,9 @@ import {
   shareImageIssue,
   shareImageOf,
 } from "@retorika/schema";
-import { useEffect, useId, useState } from "react";
-import { Note, PanelHeader, panelFrame } from "../editor/panelKit.tsx";
+import { useEffect, useId, useMemo, useState } from "react";
+import { Note, PanelHeader, PanelSection, panelFrame } from "../editor/panelKit.tsx";
+import { type QrTarget, qrFor, qrTargets } from "../editor/qrTargets.ts";
 import es from "../locales/es.json" with { type: "json" };
 
 /**
@@ -163,7 +164,92 @@ export function SharePanel({
           <Note>{es["editor.share.url.heavy"].replace("{kb}", String(heavyKb))}</Note>
         ) : null}
       </div>
+
+      <QrBlock doc={doc} />
     </aside>
+  );
+}
+
+/**
+ * **«QR para imprimir»** (ADR 0095, sprint 45 día 11; decision *h*): a QR of the web, of a WhatsApp chat or
+ * of a PDF of the site — only those the site has — drawn here as it will print, and downloaded as an SVG
+ * the owner opens and prints from the browser. **Never in the ZIP**: a QR in the bundle would change what
+ * every saved site with an address publishes. Which target is shown is this panel's own state, not the
+ * site's, so choosing one is no step of history.
+ */
+function QrBlock({ doc }: { doc: RetorikaDocument }) {
+  const groupName = useId();
+  const { targets, missingUrl } = qrTargets(doc);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const chosen: QrTarget | undefined =
+    targets.find((target) => target.id === chosenId) ?? targets[0];
+  const drawn = useMemo(() => (chosen ? qrFor(doc, chosen) : undefined), [doc, chosen]);
+  const source = drawn
+    ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(drawn.svg)}`
+    : undefined;
+
+  function download() {
+    if (!drawn || !chosen) return;
+    const url = URL.createObjectURL(new Blob([drawn.svg], { type: "image/svg+xml" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = chosen.fileName;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <PanelSection legend={es["editor.share.qr.legend"]} className="border-t border-ui-border pt-4">
+      <Note className="mb-1">{es["editor.share.qr.help"]}</Note>
+      {targets.length === 0 ? (
+        <Note>{es["editor.share.qr.nothing"]}</Note>
+      ) : (
+        <>
+          {targets.length > 1 ? (
+            <div
+              role="radiogroup"
+              aria-label={es["editor.share.qr.choose"]}
+              className="flex flex-col gap-1"
+            >
+              {targets.map((target) => (
+                <label key={target.id} className="flex items-center gap-2 text-[13px] text-ui-ink">
+                  <input
+                    type="radio"
+                    name={groupName}
+                    checked={target.id === chosen?.id}
+                    onChange={() => setChosenId(target.id)}
+                  />
+                  {target.label}
+                </label>
+              ))}
+            </div>
+          ) : null}
+          {source && chosen ? (
+            // biome-ignore lint/performance/noImgElement: a data URI drawn here, the very SVG the download hands over
+            <img
+              src={source}
+              alt={es["editor.share.qr.preview"].replace("{target}", chosen.label)}
+              data-testid="qr-preview"
+              className="w-full max-w-[220px] self-center rounded-ui-sm border border-ui-border"
+            />
+          ) : null}
+          {drawn && drawn.colours.modulesFrom !== "fill" ? (
+            <Note>{es["editor.share.qr.dark"]}</Note>
+          ) : null}
+          <button
+            type="button"
+            onClick={download}
+            className="ui-interactive h-9 cursor-pointer self-start rounded-ui-sm border border-ui-border bg-ui-surface px-3 text-[13px] font-semibold text-ui-ink hover:border-ui-border-strong"
+          >
+            {es["editor.share.qr.download"]}
+          </button>
+          <Note>{es["editor.share.qr.print"]}</Note>
+          {missingUrl ? <Note>{es["editor.share.qr.noUrl"]}</Note> : null}
+        </>
+      )}
+    </PanelSection>
   );
 }
 
