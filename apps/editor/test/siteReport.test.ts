@@ -115,7 +115,7 @@ describe("siteReport", () => {
     expect(report.pages).toHaveLength(3);
     expect(report.site[0]).toMatch(/^3 páginas\. El ZIP entero pesa \d+,\d KB\.$/);
     expect(report.site[1]).toMatch(
-      /^El único script es el del menú de la cabecera, de \d+ B, en todas las páginas\.$/,
+      /^El único script es el del menú de la barra de arriba, de \d+ B, en todas las páginas\.$/,
     );
     expect(report.site[2]).toBe(
       "Cabe sin moverse de lado a 320, 768 y 1280 píxeles de ancho: un móvil, una tableta y un ordenador.",

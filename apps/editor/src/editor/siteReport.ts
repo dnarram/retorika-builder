@@ -162,12 +162,16 @@ const CATEGORIES = ["performance", "accessibility", "best-practices", "seo"] as 
  */
 export function ciSummaryOf(json: unknown): CiSummary | undefined {
   if (typeof json !== "object" || json === null) return undefined;
-  const record = json as Record<string, unknown>;
-  if (record["passed"] !== true) return undefined;
-  const measuredAt =
-    typeof record["measuredAt"] === "string" ? new Date(record["measuredAt"]) : null;
-  const commit = record["commit"];
-  const subjects = record["subjects"];
+  // What the `lighthouse` job writes, every field still to be checked.
+  const record = json as {
+    passed?: unknown;
+    measuredAt?: unknown;
+    commit?: unknown;
+    subjects?: unknown;
+  };
+  if (record.passed !== true) return undefined;
+  const measuredAt = typeof record.measuredAt === "string" ? new Date(record.measuredAt) : null;
+  const { commit, subjects } = record;
   if (!measuredAt || Number.isNaN(measuredAt.getTime())) return undefined;
   if (typeof commit !== "string" || !/^[0-9a-f]{40}$/.test(commit)) return undefined;
   if (!Array.isArray(subjects) || subjects.length === 0) return undefined;

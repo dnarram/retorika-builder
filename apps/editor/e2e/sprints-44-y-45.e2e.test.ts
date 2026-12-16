@@ -998,7 +998,7 @@ describe("sprint 45 día 12 — el informe de la web", () => {
         const weight = kb(gzipSync(extractFileBytes(zip, path)).length);
         await expect(rows.filter({ hasText: path }), path).toContainText(weight);
       }
-      await expect(sheet).toContainText("El único script es el del menú de la cabecera");
+      await expect(sheet).toContainText("El único script es el del menú de la barra de arriba");
       await expect(sheet).toContainText(
         "Cabe sin moverse de lado a 320, 768 y 1280 píxeles de ancho: un móvil, una tableta y un ordenador.",
       );
