@@ -135,3 +135,12 @@ held the five text colours of every theme, and `color.onFill` is optional, outsi
    into `color.surface`, lossy and said in the migration.
 4. **No saved site changes**: nothing could carry the reference before, and the 31 corpus sites publish
    the same bytes (the goldens are the proof).
+
+## Note — the accent is the épocas' (16 December 2026, sprint 45 día 7, ADR 0094)
+
+«What this does not decide» named `color.accent`, «which no rule reads and no pair proves, exactly as before».
+**David's answer 8 planning sprint 45 gives it a reader: the épocas' ornaments** (ADR 0094) — Moderna's rule under
+a heading, Clásica's fleuron and its rule under the cover's headline, Retro's band and dotted separators — and,
+later, the seasons' ribbon. They are decorative marks drawn as pseudo-elements, never text, so no text pair is
+added; each época's accent is measured on its surface at 3:1 or more instead (8.25, 4.78 and 4.96). Día 8 draws them
+and turns the three tests that hold the accent unread into «unread outside an época». The fill pair is untouched.

@@ -98,6 +98,8 @@ export {
   sectionLayoutSchema,
   sectionSchema,
 } from "./document.ts";
+export type { Epoch, EpochId } from "./epochs.ts";
+export { EPOCH_IDS, epochSchema } from "./epochs.ts";
 export type { EditableField, ElementAddress } from "./fields.ts";
 export {
   applyTextEdits,
@@ -269,6 +271,7 @@ export {
 } from "./sections.ts";
 export type { BackgroundScope } from "./setBackground.ts";
 export { setBackground } from "./setBackground.ts";
+export { clearEpoch, setEpoch } from "./setEpoch.ts";
 export {
   type ShareImageIssue,
   shareDescriptionOf,

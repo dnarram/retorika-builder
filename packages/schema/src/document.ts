@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { backgroundSchema } from "./background.ts";
+import { epochSchema } from "./epochs.ts";
 import { siteFilesSchema } from "./files.ts";
 import { ownFontsSchema } from "./fonts.ts";
 import { headerSchema, menuLabelSchema } from "./header.ts";
@@ -19,7 +20,7 @@ import {
  * role or a token is additive and bumps the minor; removing or renaming one breaks and
  * bumps the major.
  */
-export const SCHEMA_VERSION = "1.28.0";
+export const SCHEMA_VERSION = "1.29.0";
 
 const idSchema = z.string().min(1).max(128);
 
@@ -550,6 +551,15 @@ export const documentSchema = z.strictObject({
    * and absent means nobody chose; see `paletteOriginSchema`.
    */
   palette: paletteOriginSchema.optional(),
+  /**
+   * **The época the site wears** (ADR 0094, schema 1.29.0): Moderna, Clásica or Retro, by id. Choosing
+   * one writes its colours, letter and scale into `theme` as ordinary tokens, in the same step; the id
+   * is what the renderer reads to draw what a theme cannot say — the shape, the ornaments, the motion.
+   * **Absent is «Sin época»**, the ordinary state: every site saved before 1.29.0 and every site the
+   * generator makes. Taking it away takes the ornaments and keeps the colours and the letter (decision
+   * *b1*, David, 16 December 2026), and changing the palette or the letter afterwards keeps it.
+   */
+  epoch: epochSchema.optional(),
   /**
    * The fonts the owner brought, at most two (ADR 0056). Absent on every document written before
    * 1.14.0 and on every document whose owner never imported one, which is the ordinary state.

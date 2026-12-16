@@ -1,4 +1,7 @@
 {
+  "epoch.moderna": "Moderna",
+  "epoch.clasica": "Clásica",
+  "epoch.retro": "Retro",
   "palette.neutral": "Neutra",
   "palette.classicBlue": "Azul confianza",
   "palette.warmTerracotta": "Terracota cálida",

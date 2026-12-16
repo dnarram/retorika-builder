@@ -33,6 +33,15 @@ export {
   validateTheme,
   withTextMargin,
 } from "./derive.ts";
+export type { EpochDefinition, EpochLabel } from "./epochs.ts";
+export {
+  EPOCHS,
+  epochById,
+  epochLabel,
+  epochOrigin,
+  identifyEpoch,
+  withEpoch,
+} from "./epochs.ts";
 export type { Oklch } from "./oklch.ts";
 export { hexToOklch, hexToRgb, inGamut, oklchToHex, rgbToHex, toGamut } from "./oklch.ts";
 export type { ColorKey, Palette } from "./palettes.ts";

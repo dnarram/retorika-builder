@@ -28,6 +28,7 @@ import aLinkMayOpenANewTab from "./0026-a-link-may-open-a-new-tab.ts";
 import theFillsInkIsAReference from "./0027-the-fills-ink-is-a-reference.ts";
 import aButtonMayLeadToAFile from "./0028-a-button-may-lead-to-a-file.ts";
 import anEntryKeepsAPhotograph from "./0029-an-entry-keeps-a-photograph.ts";
+import aSiteWearsAnEpoch from "./0030-a-site-wears-an-epoch.ts";
 
 export interface Migration {
   version: string;
@@ -67,6 +68,7 @@ export const MIGRATIONS: readonly Migration[] = [
   theFillsInkIsAReference,
   aButtonMayLeadToAFile,
   anEntryKeepsAPhotograph,
+  aSiteWearsAnEpoch,
 ];
 
 /** `1.2.0` → `[1, 2, 0]`, for comparing two versions without a dependency. A missing or

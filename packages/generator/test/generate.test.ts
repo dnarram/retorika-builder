@@ -57,6 +57,15 @@ describe("every generated document", () => {
     expect(() => generate(MINIMAL)).not.toThrow();
   });
 
+  it("is born «Sin época», whatever the answers — the generator never picks one (ADR 0094, decision d)", () => {
+    for (const sector of SECTOR_IDS) {
+      for (const variant of VARIANTS) {
+        const { document } = generate(answers({ businessName: "Negocio", sector }), variant);
+        expect(document.epoch, `${sector} ${variant.id}`).toBeUndefined();
+      }
+    }
+  });
+
   it("gives each generated section to its own preset, not just the schema", () => {
     const { document } = generate(
       answers({
