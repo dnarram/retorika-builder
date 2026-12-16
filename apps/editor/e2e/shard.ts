@@ -3,9 +3,12 @@
  * the day's measurement: the step ran 36m58s and then 39m32s on PR #408, at the plan's 40-minute line
  * with the sprint's walks still to come).
  *
- * Vitest's own `--shard` splits **files**, and every walk lives in one file, so the split is made
+ * Vitest's own `--shard` splits **files**, and the walks lived in one file, so the split is made
  * here, by top-level `describe`: each one takes the next position and a shard runs the positions
- * whose remainder is its own. Alternating keeps the two halves even without anybody weighing walks —
+ * whose remainder is its own. **Counted per file since sprint 45 día 6**, when the walks became two
+ * files (`critical-flows.e2e.test.ts` and `sprints-44-y-45.e2e.test.ts`): each file calls
+ * `shardedDescribe` once and numbers its own blocks, so each file is split in two on its own and both
+ * halves run some of each. Alternating keeps the two halves even without anybody weighing walks —
  * measured on #408's run, 1182 s and 1129 s of the 2311 — and a walk added at the end of the file
  * lands in whichever half is next, so the balance does not drift towards one side.
  *

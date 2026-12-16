@@ -222,6 +222,8 @@ export default defineConfig({
                 root: "./apps/editor",
                 include: ["e2e/**/*.e2e.test.ts"],
                 environment: "node",
+                // One `next dev` for every walk file (sprint 45 día 6, `e2e/global-setup.ts`).
+                globalSetup: ["./e2e/global-setup.ts"],
                 // A real next dev boot plus five questionnaire screens plus a download; slow
                 // compared to a unit, and the whole file shares one beforeAll/afterAll.
                 testTimeout: 60_000,
