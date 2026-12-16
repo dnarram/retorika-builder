@@ -157,3 +157,27 @@ heaviest in faces, 60.7 KB against 52.3 — 99 · 100 · 100 · 100 with LCP 1.8
 goldens of before are identical, and the accounts must count 0 by the query above, which no editor path could yet
 change — the cards in «Estilo» are día 9.
 
+## Note — sprint 45 día 9: the cards in «Estilo», and a selector the canvas broke (16 December 2026)
+
+**«Época» stands first in «Estilo», above the palettes** (`EpochCards.tsx`): four cards — «Sin época», Moderna,
+Clásica, Retro — each the stripe of the colours it brings, its letter's «Aa» drawn in the shipped face and its
+ornament in miniature, in the palettes' keyboard pattern (a `radiogroup` of buttons, one Tab stop, the arrows move
+and never choose). Choosing one is **one step**, `setEpoch` in the history: one «Deshacer» takes colours, letter,
+scale and ornaments back at once. While the site wears one, David's sentence stands under the cards: «Sin época
+quita los adornos; los colores y la letra se quedan como están: cámbialos aquí.» The chosen card's name is computed
+(`epochLabel`, §4): «Retro, paleta Mostaza» after a palette is chosen over it, «con tus cambios» after the letter or
+the scale moved, nothing more while it is worn as it came.
+
+**Under the mouse a card dresses the canvas and writes nothing** (`sheetPreviewer`): an época changes no markup, only
+the stylesheet, so the preview is `buildCss` of the document dressed in it, written into the canvas's two sheets as
+chrome and put back on leaving; a press keeps it for the patch, which then rewrites nothing. The plan named this
+the piece to cut; it was not cut.
+
+**A defect of día 8, found by the walk.** «In both targets» was asserted by the stylesheet containing the block, not
+by the block matching the canvas: the editor puts a `div.rb-gap` before and between the sections, so Clásica's
+fleuron and Retro's dots (`.rb-section + .rb-section`) and band (`.rb-cover:first-child`) matched nothing there. The
+selectors are now `.rb-section ~ .rb-section` and `:first-of-type` — the same sections on the published page, where
+`main` holds sections only — and a test refuses `+`, `:first-child`, `:last-child` and `:nth-child` in the block. The
+three fixtures gained a footer, as every generated site has one: the fleuron and the dots open it too, on the
+surface, at 4.78 and 4.96. The three goldens moved by those lines and the footer; the other 35 are identical.
+

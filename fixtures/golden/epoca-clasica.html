@@ -90,8 +90,8 @@ html { --rb-measure: 1200px; }
 .rb-section h2 { font-variant-caps: small-caps; letter-spacing: 0.04em; }
 main > .rb-cover h1::after { content: ""; display: block; width: 72px; height: 1px;
   margin-top: var(--space-sm); background: var(--color-accent); }
-main > .rb-section + .rb-section { position: relative; }
-main > .rb-section + .rb-section::after { content: ""; position: absolute; top: -14px; left: 50%;
+main > .rb-section ~ .rb-section { position: relative; }
+main > .rb-section ~ .rb-section::after { content: ""; position: absolute; top: -14px; left: 50%;
   width: 28px; height: 28px; transform: translateX(-50%); background: var(--color-accent);
   pointer-events: none; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5c1.6 4.6 4.4 7.4 9 9-4.6 1.6-7.4 4.4-9 9-1.6-4.6-4.4-7.4-9-9 4.6-1.6 7.4-4.4 9-9z'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5c1.6 4.6 4.4 7.4 9 9-4.6 1.6-7.4 4.4-9 9-1.6-4.6-4.4-7.4-9-9 4.6-1.6 7.4-4.4 9-9z'/%3E%3C/svg%3E") center / contain no-repeat; }
@@ -424,6 +424,23 @@ html[data-rb-js] .rb-header[data-sticky][data-bg=transparent] { position: fixed;
       </li>
     </ul>
   </section>
+  <footer class="rb-section rb-footer rb-inline" data-preset="footer" data-section="sec-footer" data-variant="inline" id="sec-footer">
+    <p data-id="foot-businessName" data-role="body" data-slot="businessName" style="grid-column:1/span 5;grid-row:1/span 1">
+      © Fisioterapia Ribera — capas
+    </p>
+    <p data-id="foot-owner" data-role="body" data-slot="owner" style="grid-column:6/span 7;grid-row:1/span 1">
+      Rosario Mendoza Villanueva
+    </p>
+    <p data-id="foot-taxId" data-role="body" data-slot="taxId" style="grid-column:6/span 7;grid-row:2/span 1">
+      12345678Z
+    </p>
+    <p data-id="foot-address" data-role="body" data-slot="address" style="grid-column:6/span 7;grid-row:3/span 1">
+      Calle Espinel 24, 29400 Ronda (Málaga)
+    </p>
+    <p data-id="foot-email" data-role="body" data-slot="email" style="grid-column:6/span 7;grid-row:4/span 1">
+      hola@barberiaelcorte.example
+    </p>
+  </footer>
 </main>
 <script>(function(){var d=document,h=d.documentElement,b=d.querySelector('.rb-header');if(!b)return;h.setAttribute('data-rb-js','');var measure=function(){h.style.setProperty('--rb-header-h',b.offsetHeight+'px')};measure();addEventListener('resize',measure);if('ResizeObserver' in window)new ResizeObserver(measure).observe(b,{box:'border-box'});[].slice.call(d.querySelectorAll('details.rb-nav-narrow,details.rb-nav-fold')).forEach(function(det){var sum=det.querySelector('summary');d.addEventListener('keydown',function(e){if(e.key==='Escape'&&det.open){det.open=false;if(sum)sum.focus()}});d.addEventListener('click',function(e){if(det.open&&(!det.contains(e.target)||e.target.closest('a')))det.open=false})});var fixed=b.hasAttribute('data-sticky');if(fixed){var scrolled=function(){if(scrollY>0)b.setAttribute('data-scrolled','');else b.removeAttribute('data-scrolled')};scrolled();addEventListener('scroll',scrolled,{passive:true});}var links=[].slice.call(d.querySelectorAll('.rb-nav a[href^="#"]')),bySection=new Map(),sections=[];links.forEach(function(a){var s=d.getElementById(a.getAttribute('href').slice(1));if(!s)return;if(!bySection.has(s)){bySection.set(s,[]);sections.push(s)}bySection.get(s).push(a)});if(sections.length&&'IntersectionObserver' in window){var seen=new Map(),mark=function(){var best=null,most=0;seen.forEach(function(r,s){if(r>most){most=r;best=s}});links.forEach(function(a){a.removeAttribute('aria-current')});if(best)bySection.get(best).forEach(function(a){a.setAttribute('aria-current','location')})};var io=new IntersectionObserver(function(es){es.forEach(function(e){seen.set(e.target,e.isIntersecting?e.intersectionRatio:0)});mark()},{rootMargin:'-'+(fixed?b.offsetHeight:0)+'px 0px -40% 0px',threshold:[0,.25,.5,.75,1]});sections.forEach(function(s){io.observe(s)});}})();</script>
 </body>

@@ -21,6 +21,7 @@ import { GALLERY_SAMPLE_COUNT } from "@retorika/generator";
 import { afterAll, beforeAll, it, describe as vitestDescribe } from "vitest";
 import {
   afterTheEdit,
+  axeSerious,
   extractAll,
   focus,
   imageLoaded,
@@ -663,6 +664,216 @@ describe("sprint 45 día 4 — borrar una página quita los enlaces que llevaban
       await press(page.getByRole("button", { name: "Deshacer" }).first());
       await expect(tabs).toHaveCount(2);
       await expect(link).toHaveCount(1);
+    } finally {
+      await page.context().close();
+    }
+  }, 120_000);
+});
+
+/**
+ * **Sprint 45 día 9 — las épocas en «Estilo»** (ADR 0094). «Pulsas "Clásica" y la web cambia de década;
+ * "Deshacer" la devuelve.» Four cards above the palettes; under the mouse a card dresses the canvas
+ * and writes nothing; a press is one step, its colours, letter and ornaments together; «Sin época» takes
+ * the ornaments and keeps the colours, and says so; a palette chosen afterwards keeps the época (decision
+ * *c*) and the card names it; and the download carries the ornaments, opened from disk with no request
+ * failing.
+ */
+describe("sprint 45 día 9 — las épocas en «Estilo»", () => {
+  const rgb = (hex: string) =>
+    `rgb(${[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+  const NEUTRAL = rgb("#156FE7");
+  const WINE = rgb("#7F1D1D");
+
+  const card = (page: Page, name: string) =>
+    page.getByRole("radiogroup", { name: "Épocas" }).getByRole("radio", { name, exact: true });
+  const serial = (frame: FrameLocator) =>
+    frame.locator("body").evaluate(() => document.documentElement.dataset["rbEdit"] ?? "0");
+  /** What the n-th section of the page draws as its `::after` — an ornament is `""`, none `none`. */
+  const after = (frame: FrameLocator, n: number) =>
+    frame.locator("body").evaluate((_, at) => {
+      const section = document.querySelectorAll("main > .rb-section")[at];
+      return section ? getComputedStyle(section, "::after").content : "no section";
+    }, n);
+  const smallCaps = (frame: FrameLocator) =>
+    frame
+      .locator("main > .rb-section")
+      .nth(1)
+      .locator("h2")
+      .first()
+      .evaluate((el) => getComputedStyle(el).fontVariantCaps);
+  const headingFace = (frame: FrameLocator) =>
+    frame
+      .locator("h1")
+      .first()
+      .evaluate((el) => getComputedStyle(el).fontFamily);
+
+  it("pasar viste el lienzo sin escribir; pulsar es un paso; «Deshacer» y «Sin época»; la paleta después la conserva; el ZIP lleva los adornos", async () => {
+    const page = await (
+      await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    ).newPage();
+    const over = async (name: string) => {
+      const at = await pointIn(card(page, name));
+      await page.mouse.move(at.x, at.y);
+    };
+    const press = async (target: Locator) => {
+      const at = await pointIn(target);
+      await page.mouse.click(at.x, at.y);
+    };
+    const away = () => page.mouse.move(640, 30);
+    const undo = page.getByRole("button", { name: "Deshacer" }).first();
+    const sentence = page.getByText(
+      "Sin época quita los adornos; los colores y la letra se quedan como están: cámbialos aquí.",
+    );
+    try {
+      await intoTheCanvas(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      await press(page.getByRole("button", { name: "Estilo", exact: true }));
+      const radios = page.getByRole("radiogroup", { name: "Épocas" }).getByRole("radio");
+      await expect(radios).toHaveCount(4);
+      await expect(card(page, "Sin época")).toBeChecked();
+      await expect(sentence).toHaveCount(0);
+      // Above the palettes, as the plan draws it.
+      const epochTop =
+        (await page.getByRole("group", { name: "ÉPOCA", exact: true }).boundingBox())?.y ??
+        Infinity;
+      const coloursTop =
+        (await page.getByRole("group", { name: "COLORES", exact: true }).boundingBox())?.y ??
+        -Infinity;
+      expect(epochTop).toBeLessThan(coloursTop);
+      await expect(undo).toBeDisabled();
+      const before = await serial(frame);
+      expect(await after(frame, 2)).toBe("none");
+
+      // Under the mouse, Retro dresses the canvas: its slab letter and its dots — and writes nothing.
+      await over("Retro");
+      await expect.poll(() => headingFace(frame)).toMatch(/^Rokkitt/);
+      await expect.poll(() => after(frame, 2)).toBe('""');
+      await expect(card(page, "Sin época")).toBeChecked();
+      expect(await serial(frame)).toBe(before);
+      await expect(undo).toBeDisabled();
+      // Leaving puts the page's own sheet back.
+      await away();
+      await expect.poll(() => after(frame, 2)).toBe("none");
+      await expect.poll(() => headingFace(frame)).not.toMatch(/^Rokkitt/);
+
+      // Pressing «Clásica» is one step: the wine, the small capitals and the fleuron, together.
+      await over("Clásica");
+      await press(card(page, "Clásica"));
+      await expect(card(page, "Clásica")).toBeChecked();
+      await expect(frame.locator("h1").first()).toHaveCSS("color", WINE);
+      await expect.poll(() => smallCaps(frame)).toBe("small-caps");
+      await expect.poll(() => after(frame, 1)).toBe('""');
+      await expect(undo).toBeEnabled();
+      await expect.poll(() => serial(frame)).toBe(String(Number(before) + 1));
+      await expect(sentence).toBeVisible();
+      await axeSerious(page, "«Estilo» with an época worn and the sentence under the cards");
+
+      // One «Deshacer» takes the colours, the letter and the ornaments back at once.
+      await press(undo);
+      await expect(card(page, "Sin época")).toBeChecked();
+      await expect(frame.locator("h1").first()).toHaveCSS("color", NEUTRAL);
+      await expect.poll(() => after(frame, 1)).toBe("none");
+      await expect.poll(() => smallCaps(frame)).toBe("normal");
+
+      // «Sin época» after Clásica takes the ornaments and keeps the wine.
+      await press(card(page, "Clásica"));
+      await expect.poll(() => after(frame, 1)).toBe('""');
+      await away();
+      await press(card(page, "Sin época"));
+      await expect(card(page, "Sin época")).toBeChecked();
+      await expect.poll(() => after(frame, 1)).toBe("none");
+      await expect(frame.locator("h1").first()).toHaveCSS("color", WINE);
+      await expect(sentence).toHaveCount(0);
+
+      // Retro, then «Mostaza» from the palettes: the época stays, and its card says what it wears now.
+      await press(card(page, "Retro"));
+      await expect.poll(() => after(frame, 2)).toBe('""');
+      await away();
+      // Below the fold of the panel now that «Época» stands above the palettes: brought into view, then
+      // pressed where it is drawn.
+      const mostaza = page
+        .getByRole("group", { name: "COLORES", exact: true })
+        .getByRole("radio", { name: "Mostaza", exact: true });
+      await mostaza.scrollIntoViewIfNeeded();
+      await press(mostaza);
+      await expect(card(page, "Retro, paleta Mostaza")).toBeChecked();
+      await expect.poll(() => after(frame, 2)).toBe('""');
+
+      // The download carries them, opened from disk with nothing missing.
+      await press(page.getByRole("button", { name: "Descargar", exact: true }));
+      const warning = page.getByRole("dialog");
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        warning.getByRole("button", { name: "Descargar igualmente" }).click(),
+      ]);
+      const dir = mkdtempSync(join(tmpdir(), "retorika-e2e-epoca-"));
+      const zipPath = join(dir, download.suggestedFilename());
+      await download.saveAs(zipPath);
+      extractAll(new Uint8Array(readFileSync(zipPath)), dir);
+      const offline = await (
+        await browser.newContext({ viewport: { width: 1280, height: 800 } })
+      ).newPage();
+      const failed: string[] = [];
+      offline.on("requestfailed", (request) => failed.push(request.url()));
+      try {
+        await offline.goto(`file://${join(dir, "index.html")}`, { waitUntil: "load" });
+        const published = await offline.evaluate(() => {
+          const sections = document.querySelectorAll("main > .rb-section");
+          const cover = sections[0];
+          const third = sections[2];
+          if (!cover || !third) throw new Error("fewer than three sections");
+          return {
+            band: getComputedStyle(cover, "::after").height,
+            dots: getComputedStyle(third, "::after").borderTopStyle,
+            heading: getComputedStyle(document.querySelector("h1") as Element).fontFamily,
+          };
+        });
+        expect(published).toEqual({
+          band: "12px",
+          dots: "dotted",
+          heading: expect.stringMatching(/^Rokkitt/),
+        });
+        expect(failed).toEqual([]);
+      } finally {
+        await offline.context().close();
+      }
+    } finally {
+      await page.context().close();
+    }
+  }, 180_000);
+
+  it("el teclado: Tab llega a la tarjeta que lleva la web, las flechas mueven sin elegir e Intro elige", async () => {
+    const page = await (
+      await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    ).newPage();
+    const focusedName = () =>
+      page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? "");
+    try {
+      await intoTheCanvas(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      await page.getByRole("button", { name: "Estilo", exact: true }).click();
+      await page.getByRole("button", { name: "Cerrar el estilo" }).focus();
+      await page.keyboard.press("Tab");
+      expect(await focusedName()).toBe("Sin época");
+      const before = await serial(frame);
+      await page.keyboard.press("ArrowRight");
+      expect(await focusedName()).toBe("Moderna");
+      await page.keyboard.press("ArrowDown");
+      expect(await focusedName()).toBe("Retro");
+      await page.keyboard.press("Home");
+      expect(await focusedName()).toBe("Sin época");
+      await page.keyboard.press("End");
+      expect(await focusedName()).toBe("Retro");
+      // Moving chose nothing.
+      await expect(card(page, "Sin época")).toBeChecked();
+      expect(await serial(frame)).toBe(before);
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("Enter");
+      await expect(card(page, "Clásica")).toBeChecked();
+      await expect.poll(() => after(frame, 1)).toBe('""');
+      // And a second Tab leaves the group: one stop.
+      await page.keyboard.press("Tab");
+      expect(await focusedName()).not.toMatch(/^(Sin época|Moderna|Clásica|Retro)$/);
     } finally {
       await page.context().close();
     }

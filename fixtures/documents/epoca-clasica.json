@@ -272,6 +272,67 @@
               ]
             }
           ]
+        },
+        {
+          "id": "sec-footer",
+          "preset": {
+            "catalogId": "footer",
+            "variantId": "inline"
+          },
+          "source": "catalog",
+          "content": [
+            {
+              "id": "foot-businessName",
+              "role": "body",
+              "hidden": false,
+              "slot": "businessName",
+              "value": {
+                "kind": "text",
+                "text": "© Fisioterapia Ribera — capas"
+              }
+            },
+            {
+              "id": "foot-owner",
+              "role": "body",
+              "hidden": false,
+              "slot": "owner",
+              "value": {
+                "kind": "text",
+                "text": "Rosario Mendoza Villanueva"
+              }
+            },
+            {
+              "id": "foot-taxId",
+              "role": "body",
+              "hidden": false,
+              "slot": "taxId",
+              "value": {
+                "kind": "text",
+                "text": "12345678Z"
+              }
+            },
+            {
+              "id": "foot-address",
+              "role": "body",
+              "hidden": false,
+              "slot": "address",
+              "value": {
+                "kind": "text",
+                "text": "Calle Espinel 24, 29400 Ronda (Málaga)"
+              }
+            },
+            {
+              "id": "foot-email",
+              "role": "body",
+              "hidden": false,
+              "slot": "email",
+              "value": {
+                "kind": "text",
+                "text": "hola@barberiaelcorte.example"
+              }
+            }
+          ],
+          "layout": null
         }
       ]
     }

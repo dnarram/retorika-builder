@@ -94,6 +94,20 @@ describe("the épocas in the stylesheet", () => {
     }
   });
 
+  /**
+   * **And the canvas's gaps do not break them** (sprint 45 día 9): the editor puts a `div.rb-gap` before
+   * and between the sections, so a `+` between two sections or a `:first-child` matched nothing there —
+   * the fleuron, the dots and the band were missing from the canvas until the walk of día 9 measured it.
+   */
+  it("count on no two sections being adjacent, nor on a section being main's first child", () => {
+    for (const id of EPOCH_IDS) {
+      const block = blockOf({ ...(bare[0]?.document as RetorikaDocument), epoch: { id } }).join(
+        "\n",
+      );
+      expect(block, id).not.toMatch(/\.rb-section\s*\+|:first-child|:last-child|:nth-child/);
+    }
+  });
+
   it("are drawn in the canvas as on the published page — nothing in them moves", () => {
     for (const entry of dressed) {
       const block = epochCss(entry.document).join("\n");

@@ -20,9 +20,11 @@ import {
   bindList,
   canDeleteSection,
   canFoldPage,
+  clearEpoch,
   type DeadDestination,
   type ElementAddress,
   type EntryField,
+  type EpochId,
   entryCountBlock,
   FINE_TRACKS,
   findSection,
@@ -71,6 +73,7 @@ import {
   type StyleValue,
   type SurplusDecision,
   setElementStyle,
+  setEpoch,
   setHeader,
   shiftMarks,
   storedFileName,
@@ -80,7 +83,7 @@ import {
   uploadSourcesOf,
   usesOfCollection,
 } from "@retorika/schema";
-import type { FontKey, PaletteColors } from "@retorika/tokens";
+import { epochOrigin, type FontKey, type PaletteColors, withEpoch } from "@retorika/tokens";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type ArrowRun, accumulate, moves, RUN_IDLE_MS } from "../editor/arrowRun.ts";
@@ -305,6 +308,7 @@ import {
   slide,
   slidingIds,
 } from "../editor/sectionSlide.ts";
+import { sheetPreviewer } from "../editor/sheetPreviewer.ts";
 import { keepsItsOwnUndo, shortcutFor } from "../editor/shortcuts.ts";
 import { scaleOf, stretchedBox, stretchKey } from "../editor/stretchKeys.ts";
 import { reviewLogo } from "../editor/styleReview.ts";
@@ -331,6 +335,7 @@ import {
   TooHeavyDialog,
   TooManyPhotosDialog,
 } from "./DownloadGateDialogs.tsx";
+import { EpochSection } from "./EpochCards.tsx";
 import { FieldsPanel } from "./FieldsPanel.tsx";
 import { FontChooserDialog } from "./FontChooserDialog.tsx";
 import { ImportFontDialog } from "./ImportFontDialog.tsx";
@@ -789,6 +794,7 @@ export function Editor({
   onRemoveItem,
   onMoveItem,
   onPickPalette,
+  onPickEpoch,
   onPickTypePair,
   onPickFamily,
   onSettleChooser,
@@ -1039,6 +1045,9 @@ export function Editor({
    * one was picked; assembling the new theme and putting it in the document is `Variants`'
    * business, the same division as every other verb here. */
   onPickPalette: (paletteId: string) => void;
+  /** An época chosen in «Estilo», or `null` for «Sin época» (ADR 0094, sprint 45 día 9): `Variants`
+   * composes the theme it brings, as for a palette. */
+  onPickEpoch: (epoch: EpochId | null) => void;
   onPickTypePair: (typePairId: string) => void;
   /** One letter from the gallery, by its real name, for the headings or for the text (ADR 0046).
    * Writes one font token where a pair writes both, which is what makes the two halves separate
@@ -1184,6 +1193,27 @@ export function Editor({
   // Its twin for «Estilo» (sprint 38 día 6): a palette under the mouse, as colour variables on the
   // canvas's root. Cleared by every patch, below in `patchNow`.
   const themePreview = useMemo(() => themePreviewer(() => frame.current?.contentDocument), []);
+  // And for «Época» (sprint 45 día 9): an época under the mouse, as the stylesheet the page would have
+  // with it — `buildCss` of the document dressed in it, exactly as `patchNow` writes the document's.
+  // Cleared by every patch, as the palette's.
+  const epochPreview = useMemo(
+    () =>
+      sheetPreviewer<EpochId | null>(
+        () => frame.current?.contentDocument,
+        (epoch) => {
+          const doc = docNow.current;
+          const dressed =
+            epoch === null
+              ? clearEpoch(doc)
+              : setEpoch(doc, epoch, withEpoch(doc.theme, epoch), epochOrigin(epoch));
+          return withFontUrls(
+            buildCss(withPhotoUrls(dressed, photoUrlsNow.current), "dom"),
+            fontUrlsNow.current,
+          );
+        },
+      ),
+    [],
+  );
   /**
    * Which element the floating toolbar is on, across what every edit does to the canvas: a patch
    * and the redraw that reopens the bar (`settleToolbar`).
@@ -2502,6 +2532,7 @@ export function Editor({
     // A patch wins over a palette previewed under the mouse (sprint 38 día 6): the document now says
     // what the colours are, and `patchCanvas` never touches the root the preview wrote on.
     themePreview.clear();
+    epochPreview.clear();
     // The chrome follows the page (día 3): after every patch, structural or not, because a text
     // that grew moved the gap below it and a section that arrived has no verbs yet.
     const redrawMs = redrawChrome(iframeDoc);
@@ -12138,6 +12169,15 @@ export function Editor({
             // collapsed at this one boundary and nowhere else.
             designTools={designTools === true}
             onClose={() => showRail("sections")}
+            epochs={
+              <EpochSection
+                theme={doc.theme}
+                epoch={doc.epoch}
+                origin={doc.palette}
+                previewer={epochPreview}
+                onPick={onPickEpoch}
+              />
+            }
             background={
               <BackgroundBlock
                 legend={es["editor.background.site"]}

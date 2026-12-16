@@ -14069,3 +14069,53 @@ antes que la mía, y por eso el séptimo existe: prueba la mía sola.
 
 Las caminatas del fondo del sprint 40 pasan contra el editor real.
 
+### Día 9 — las épocas en «Estilo» (PR de `feat/las-epocas-en-estilo`, nota en la ADR 0094)
+
+**Lo que ves.** «Estilo» empieza por **ÉPOCA**, encima de los colores: cuatro tarjetas, «Sin época», Moderna,
+Clásica y Retro. Cada una lleva la franja de los colores que trae, su «Aa» en su letra y su adorno en pequeño.
+Encima de ellas, una línea dice lo que hacen: «Cambia de una vez los colores, la letra, las formas y los adornos de
+tu web.»
+
+- **Pasar el ratón viste el lienzo y no escribe nada.** Al salir vuelve lo de antes, y «Deshacer» sigue apagado.
+- **Pulsar es un paso.** Colores, letra, medida y adornos llegan juntos, y un «Deshacer» se los lleva juntos.
+- **«Sin época»** quita los adornos y deja los colores y la letra. Mientras la web lleva una época, tu frase está
+  bajo las tarjetas: «Sin época quita los adornos; los colores y la letra se quedan como están: cámbialos aquí.»
+- **Cambiar la paleta después conserva la época** (decisión *c*), y la tarjeta lo dice: «Retro, paleta Mostaza».
+  Si lo que cambió fue la letra o la medida, dice «con tus cambios».
+- **El teclado** es el de las paletas: una parada de Tab, las flechas mueven sin elegir e Intro elige.
+
+**Un defecto del día 8, encontrado por la caminata.** El día 8 aseveró que el bloque de la época estaba en la hoja
+del lienzo, no que casara con su DOM. El editor pone un hueco («Añadir sección aquí») antes de cada sección y entre
+ellas. Por eso la flor de la Clásica y los puntos y la banda de la Retro no se dibujaban en el lienzo. Los
+selectores ya no cuentan con secciones contiguas, y una prueba lo impide. En la web publicada dibujan lo mismo.
+
+**Las fixtures llevan pie**, como toda web generada. La flor y los puntos también abren el pie, sobre el fondo, a
+4,78 y 4,96. Las tres goldens de las épocas cambian por eso; las otras 35 salen idénticas.
+
+**La previsualización no se cortó.** El plan la nombraba como la pieza a cortar. Salió barata porque una época no
+cambia el HTML, solo la hoja: se escribe la hoja que tendría la página y se devuelve la suya al salir.
+
+**Lo que cambió en otras caminatas.** Tres caminatas de las paletas del sprint 38 se pusieron en rojo, por lo
+previsto. Una pulsaba Tab desde la cruz y esperaba «Neutra»: ahora la primera parada es la tarjeta de época que
+lleva la web. Las otras dos pasaban el ratón por tarjetas que han quedado por debajo de la vista del panel. Ahora
+traen la tarjeta a la vista antes de medirla.
+
+**Pruebas y saboteos.** Dos caminatas nuevas. La primera pasa el ratón, pulsa, deshace, quita la época, cambia la
+paleta y abre el ZIP desde disco sin una sola petición fallida. La segunda recorre el teclado. Seis saboteos, todos
+en rojo:
+
+1. La época sin el tema que trae.
+2. La frase siempre visible.
+3. La previsualización que no devuelve la hoja.
+4. La tarjeta sin su etiqueta calculada.
+5. Las flechas que eligen.
+6. El `+` entre secciones de vuelta.
+
+| Comprobación | Resultado |
+|---|---|
+| `pnpm test` | 5 256 en 248 ficheros |
+| `pnpm e2e` | 435 verdes y las 3 del sprint 38 arregladas y verdes después |
+| `test:a11y` | 2 428 en 15 ficheros |
+| `test:golden` | 42: las 3 de las épocas regeneradas, las 35 de antes idénticas |
+| `lint` | los 84 avisos de siempre |
+

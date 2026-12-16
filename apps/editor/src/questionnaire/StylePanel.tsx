@@ -107,6 +107,9 @@ import es from "../locales/es.json" with { type: "json" };
 export interface StylePanelProps {
   /** The site's background with motifs, drawn after the letter (ADR 0081). */
   background?: ReactNode;
+  /** «Época» (ADR 0094, sprint 45 día 9), drawn first, above the palettes: `EpochSection`, mounted by
+   * the editor as the background is, since it previews on the canvas the editor owns. */
+  epochs?: ReactNode;
   theme: Theme;
   /** The fonts the owner brought and the object URLs of their faces, so a row whose half is set in
    * one names it and draws it (sprint 29 día 5). */
@@ -216,6 +219,7 @@ export function StylePanel({
   designTools,
   onClose,
   background,
+  epochs,
 }: StylePanelProps) {
   const headingId = useId();
   const typeGroup = useId();
@@ -250,6 +254,8 @@ export function StylePanel({
         help={es["editor.style.help"]}
         close={{ label: es["editor.style.close"], onClick: onClose }}
       />
+
+      {epochs}
 
       <PanelSection legend={es["editor.style.colors"]}>
         {cards.selectedId === undefined ? (

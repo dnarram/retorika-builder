@@ -13,10 +13,13 @@ import {
 } from "@retorika/schema";
 import {
   buildTheme,
+  epochOrigin,
   type FontKey,
   STARTING_PALETTE_ID,
+  withEpoch,
   withFamily,
   withOwnFont,
+  withPalette,
 } from "@retorika/tokens";
 import { describe, expect, it } from "vitest";
 import {
@@ -1056,6 +1059,76 @@ describe("setImage", () => {
     expect(() =>
       run(start(), { ...upload(), address: { sectionId: "sec-cover", elementId: "el-headline" } }),
     ).toThrow(/no image element/);
+  });
+});
+
+/**
+ * **An época is one step** (ADR 0094, sprint 45 día 9; decision *b1*): its id and the theme it brings
+ * together, so one «Deshacer» takes colours, letter, scale and ornaments back at once; «Sin época» takes
+ * the id and keeps the theme; and the card the site already wears adds no step.
+ */
+describe("setEpoch", () => {
+  const dress = (state: Histories, id: "moderna" | "clasica" | "retro"): HistoryAction => {
+    const theme = state[0]?.present.document.theme;
+    if (!theme) throw new Error("no document");
+    return {
+      type: "setEpoch",
+      variant: 0,
+      epoch: id,
+      theme: withEpoch(theme, id),
+      palette: epochOrigin(id),
+    };
+  };
+  const doc = (state: Histories) => state[0]?.present.document;
+
+  it("writes the id and the theme it brings in one step, and one undo takes both back", () => {
+    const initial = start();
+    const before = doc(initial);
+    const state = run(initial, dress(initial, "clasica"));
+    expect(doc(state)?.epoch).toEqual({ id: "clasica" });
+    expect(doc(state)?.theme["color.primary"]).toBe("#7F1D1D");
+    expect(doc(state)?.palette).toEqual({ kind: "palette", id: "deep-wine" });
+    expect(state[0]?.past).toHaveLength(1);
+    expect(state[0]?.present.cause).toEqual({ type: "setEpoch" });
+    const undone = run(state, { type: "undo", variant: 0 });
+    expect(doc(undone)).toEqual(before);
+    expect(doc(undone)?.epoch).toBeUndefined();
+  });
+
+  it("takes the id with «Sin época» and keeps the colours and the letter", () => {
+    const initial = start();
+    const dressed = run(initial, dress(initial, "retro"));
+    const bare = run(dressed, { type: "setEpoch", variant: 0, epoch: null });
+    expect(doc(bare)?.epoch).toBeUndefined();
+    expect(doc(bare)?.theme).toEqual(doc(dressed)?.theme);
+    expect(bare[0]?.past).toHaveLength(2);
+  });
+
+  it("adds no step for the época the site already wears, nor «Sin época» on a site without one", () => {
+    const initial = start();
+    expect(run(initial, { type: "setEpoch", variant: 0, epoch: null })).toBe(initial);
+    const dressed = run(initial, dress(initial, "moderna"));
+    expect(run(dressed, dress(dressed, "moderna"))).toBe(dressed);
+  });
+
+  it("keeps the época when the palette changes afterwards (decision c)", () => {
+    const initial = start();
+    const dressed = run(initial, dress(initial, "clasica"));
+    const theme = doc(dressed)?.theme;
+    if (!theme) throw new Error("no theme");
+    const repainted = run(dressed, {
+      type: "setTheme",
+      variant: 0,
+      theme: withPalette(theme, "mustard"),
+      palette: { kind: "palette", id: "mustard" },
+    });
+    expect(doc(repainted)?.epoch).toEqual({ id: "clasica" });
+  });
+
+  it("refuses an época that came without its theme", () => {
+    expect(() => run(start(), { type: "setEpoch", variant: 0, epoch: "retro" })).toThrow(
+      /without its theme/,
+    );
   });
 });
 
