@@ -97,6 +97,35 @@ async function generate(page: Page): Promise<void> {
     .first()
     .waitFor({ timeout: 60_000 });
   await settle(page, 1200);
+  if (EPOCH) await wearEpoch(page, EPOCH);
+}
+
+/**
+ * **The whole tour with an época on** (sprint 45 día 14): `EPOCH=Clásica node engines-tour.mts …` chooses it
+ * in «Estilo» before every gesture — by a finger on the phone — and closes the panel, so each gesture runs on
+ * a site dressed in it: its letter, its shapes, its ornaments in the canvas.
+ */
+const EPOCH = process.env["EPOCH"];
+async function wearEpoch(page: Page, name: string): Promise<void> {
+  await press(page, rail(page, "Estilo"));
+  const card = page
+    .getByRole("radiogroup", { name: "Épocas" })
+    .getByRole("radio", { name, exact: true });
+  await press(page, card);
+  await settle(page);
+  expectThat(
+    (await card.getAttribute("aria-checked")) === "true",
+    `the época «${name}» was not chosen`,
+  );
+  await press(page, page.getByRole("button", { name: "Cerrar el estilo", exact: true }));
+  await settle(page);
+  // Closing the panel gives the keyboard back to «Estilo» in the rail, and that is where a browser starts
+  // its next Tab from — measured: «Tab desde el principio» then crossed the whole canvas first, 38 presses
+  // in Chromium and more than 80 in Firefox. A press on the bar's empty corner puts the starting point back
+  // at the top, where a freshly generated site has it.
+  if (FINGERS.has(page)) await page.touchscreen.tap(2, 2);
+  else await page.mouse.click(2, 2);
+  await settle(page, 200);
 }
 
 /** Into writing on a text: chosen by the first press, written in by the second. */
@@ -435,6 +464,11 @@ const GESTURES: Gesture[] = [
           .locator("h2")
           .first()
           .evaluate((el) => getComputedStyle(el).fontVariantCaps);
+      // With the tour wearing an época (`EPOCH`), the gesture starts from none, as it was written for.
+      if (EPOCH) {
+        await press(page, card("Sin época"));
+        await settle(page);
+      }
       const at = await middleOf(card("Clásica"));
       await page.mouse.move(at.x, at.y);
       await settle(page);

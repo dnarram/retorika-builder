@@ -14287,3 +14287,42 @@ modo presentación, y solo Wix tiene un «sorpréndeme» de toda la web, con IA.
 alternativas por sección (2) y las temporadas (2,5): son 8 días con N8. El modo oscuro, después, porque es el que
 más prueba pide.
 
+### Día 14 — la gira de motores con una época puesta (PR de `test/la-gira-con-una-epoca`)
+
+**La media jornada del QR no hizo falta**: el panel «Compartir» y su caminata entraron el día 11. El día queda para
+la gira entera en los tres motores con una época puesta. Ahora la gira acepta `EPOCH=Clásica` y, antes de cada gesto,
+elige la época en «Estilo» (con el dedo en el teléfono) y cierra el panel.
+
+**Dos rojos en la primera vuelta, los dos de la gira y no del editor.**
+
+- «Tab desde el principio» pasó de 7 pulsaciones a 38 en Chromium, y en Firefox no llegó a «Descargar» en 80. Al
+  cerrar «Estilo», el foco vuelve a su botón del raíl, y el navegador empieza el siguiente Tab desde ahí: cruzaba el
+  lienzo entero antes de volver a la barra. Ahora la gira, después de vestir la web, toca la esquina vacía de la barra
+  para que el punto de partida vuelva arriba, como en una web recién generada. Con eso: 8, 8 y 7 pulsaciones.
+- El gesto de la época daba por hecho una web sin época. Cuando la gira lleva una puesta, ahora empieza por «Sin
+  época».
+
+**La tabla, con la Clásica puesta:**
+
+| Gesto | chromium 153.0.8010.12 | webkit 26.6 | firefox 155.0 |
+|---|---|---|---|
+| Abrir el editor desde las cinco preguntas | sí — 6 secciones | sí — 6 secciones | sí — 6 secciones |
+| Escribir en un título y salir | sí | sí | sí |
+| La barra de texto: negrita sobre una palabra | sí | sí | sí |
+| «Deshacer» y ⌘Z | sí | sí | sí |
+| Los paneles del raíl: abrir y cerrar | sí — Estilo, Fotos, Páginas, Menú, Compartir | sí — Estilo, Fotos, Páginas, Menú, Compartir | sí — Estilo, Fotos, Páginas, Menú, Compartir |
+| Cambiar una foto (el selector de ficheros) | sí | sí | sí |
+| Arrastrar una foto de la galería por su asa | sí | sí | sí |
+| Arrastrar una sección por su asa | sí — «Qué ponemos» 1 → 2 | sí — «Qué ponemos» 1 → 2 | sí — «Qué ponemos» 1 → 2 |
+| Llevar una sección hasta el borde de la ventana: el lienzo se desplaza | sí — 0 → 2146 px | sí — 0 → 2139 px | sí — 0 → 2148 px |
+| Estirar un título con el teclado (E y Mayús+←) | sí — 460 → 145 px | sí — 456 → 144 px | sí — 460 → 145 px |
+| Estirar un título con el ratón por su borde (diseñada a mano) | sí — 460 → 617 px | sí — 456 → 612 px | sí — 460 → 617 px |
+| Una época en «Estilo»: pasar viste el lienzo, pulsar «Clásica» y «Deshacer» | sí | sí | sí |
+| Descargar el ZIP | sí — 342 KB | sí — 342 KB | sí — 342 KB |
+| Teclado: Tab desde el principio llega a «Descargar» (⌥Tab en WebKit) | sí — 8 pulsaciones de Tab | sí — 8 pulsaciones de ⌥Tab | sí — 7 pulsaciones de Tab |
+| Teclado: Tab (sin ⌥) desde una sección elegida llega a «Subir esta sección» | sí — 1 pulsación | sí — 1 pulsación | sí — 1 pulsación |
+| Teclado: Mayús+Tab (sin ⌥) desde el título de una sección elegida vuelve por los verbos a ella | sí — 10 pulsaciones | sí — 10 pulsaciones | sí — 10 pulsaciones |
+| Teclado: las flechas en el asa de una foto de la galería | sí | sí | sí |
+| Teléfono: un panel como hoja, abrir y cerrar | sí | sí | sí |
+| Teléfono: escribir en un título | sí | sí | sí |
+
