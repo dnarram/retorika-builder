@@ -13941,3 +13941,48 @@ a mano. `shard.ts` cuenta ya por fichero, y lo dice.
 4 del 45—, 7 de 7 en 25 s con un solo servidor. Filtrar los flujos 1 y 3 sin el 2 deja al 3 sin el editor que abre
 el 2: el recorrido se filtra entero o no se filtra. Y **el e2e completo**, solo y con `caffeinate -i`: 436 en verde y
 la de cuentas saltada, 2 111 s.
+
+### Día 7 — una época es una elección (PR de `feat/una-epoca-es-una-eleccion`, ADR 0094, esquema 1.29.0)
+
+**Tu elección, por escrito, el 16 de diciembre:** las tres épocas; las versiones prudentes con las piezas gratis de
+las atrevidas (versalitas y flor de la Clásica, mayúsculas de la Moderna); la decisión *b1* con la frase; y la
+Moderna en «Grafito». Las cuatro, la opción recomendada de la página del día 1. Está en la ADR 0094.
+
+**Lo que ves.** Nada todavía, y se dice: las 35 goldens salen idénticas sin regenerar. Hoy la época existe en el
+documento y en los tokens; el día 8 la dibuja y el día 9 la pone en «Estilo».
+
+**El esquema 1.29.0.** `epoch?: { id }` junto al tema, con una lista cerrada de tres: una id que la lista no tiene
+no pasa al leer el documento. Ausente es «Sin época»: toda web guardada y toda web que hace el generador. La
+migración `0030` sube sellando y sin mover nada, y baja quitando la id y dejando el tema: se pierde solo lo que
+la id dibuja (forma, ornamentos, movimiento). Dos verbos: `setEpoch` escribe la id y el tema que trae la época
+**en un paso**, y `clearEpoch` («Sin época») quita la id y deja colores y letra (*b1*). Cambiar luego la paleta o
+la letra conserva la época (*c*).
+
+**Lo que escribe cada época**, en `packages/tokens` (`EPOCHS`, `withEpoch`):
+
+| Época | Paleta | Letra | Medida | Acento sobre su fondo |
+|---|---|---|---|---|
+| Moderna | Grafito | Moderna y neutra (Inter) | Compacta y nítida | 8,25:1 |
+| Clásica | Vino tinto | Clásica y seria (EB Garamond) | Equilibrada y suave | 4,78:1 |
+| Retro | Terracota cálida | Rokkitt sobre Karla | Amplia y redondeada | 4,96:1 |
+
+Las tres pasan los ocho pares a 4,5 y el cristal; el par de texto más bajo es el gris de la Moderna, 6,91. Y
+ningún color de ninguna es morado, medido por el tono: la misma regla dice que Lavanda, que se queda en el panel,
+lo es. La etiqueta se calcula y no se guarda (`epochLabel`, sobre `paletteLabel`), y `identifyEpoch` dice si el
+tema sigue siendo el de la época tal como vino.
+
+**Distinto del plan, decisión de desarrollo para tu veto.** El plan ponía `shape`, `ornament` y `motion` como
+campos de `EPOCHS` en `packages/tokens`. No están ahí: los dibuja el renderer, que no puede importar ese paquete,
+y lo que dibuja es CSS. La id es lo único que guarda el esquema, los tokens guardan la mitad del tema y el renderer
+guardará la mitad del dibujo con la misma id, el día 8.
+
+**Lo que cambia en una web guardada, contado.** Nada, por construcción: el campo es nuevo y opcional, la subida
+no mueve nada y el generador no lo escribe (una prueba recorre los once sectores y las tres composiciones).
+Corpus: 0 de 35. Cuentas: debe dar 0, y es una consulta de solo lectura tuya en Supabase:
+`select count(*) from public.sites where document ? 'epoch';`
+
+**Pruebas y saboteos.** En el esquema, la ida y vuelta de la `0030`, las tres ids y una que no existe, y los dos
+verbos; en los tokens, el tema de cada época, sus pares, su acento y sus tonos, `identifyEpoch` y `epochLabel`; en
+el generador, que nace sin época. Tres saboteos, los tres rojos: la Clásica en Lavanda (la del tema y la del morado),
+una bajada que conserva la id (la ida y vuelta) y el generador poniendo una época. `schema:guard` en verde, las 35
+goldens idénticas, `pnpm test` 5 190 en 245 ficheros, `test:invariants` 27, `lint` con los 84 avisos de siempre.
