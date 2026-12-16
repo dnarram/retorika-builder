@@ -3404,9 +3404,8 @@ describe("1.28.0 — an entry keeps a photograph", () => {
     ],
   });
 
-  it("is registered, and it is the one the chain ends at", () => {
+  it("is registered", () => {
     expect(step("1.28.0").version).toBe("1.28.0");
-    expect(SCHEMA_VERSION).toBe("1.28.0");
   });
 
   it("seals a 1.27.0 document and moves nothing", () => {
@@ -3501,5 +3500,55 @@ describe("1.28.0 — an entry keeps a photograph", () => {
     expect(card?.[0]).toMatchObject({ hidden: true });
     expect(card?.[0]).not.toHaveProperty("value");
     expect(card?.[0]).not.toHaveProperty("binding");
+  });
+});
+
+/**
+ * `0030` — a site wears an época (ADR 0094, sprint 45 día 7). `up` seals; `down` takes the id away and keeps
+ * the theme the época wrote, so the colours, the letter and the scale stay and only what the id drew is
+ * lost — lossy and said.
+ */
+describe("1.29.0 — a site wears an época", () => {
+  const site = (version: string, epoch?: string) => ({
+    schemaVersion: version,
+    id: "doc-epoca",
+    siteName: "Taberna del Puerto",
+    theme,
+    ...(epoch === undefined ? {} : { epoch: { id: epoch } }),
+    collections: [],
+    pages: [{ id: "home", slug: "index", title: "Taberna del Puerto", sections: [] }],
+  });
+
+  it("is registered, and it is the one the chain ends at", () => {
+    expect(step("1.29.0").version).toBe("1.29.0");
+    expect(SCHEMA_VERSION).toBe("1.29.0");
+  });
+
+  it("seals a 1.28.0 document and moves nothing", () => {
+    const before = site("1.28.0");
+    expect(step("1.29.0").up(before)).toEqual({ ...before, schemaVersion: "1.29.0" });
+  });
+
+  it("parses each of the three épocas, and refuses one the list does not have", () => {
+    for (const id of ["moderna", "clasica", "retro"]) {
+      expect(parseDocument(site("1.29.0", id)).epoch, id).toEqual({ id });
+    }
+    expect(() => parseDocument(site("1.29.0", "barroca"))).toThrow();
+    expect(() => parseDocument({ ...site("1.29.0"), epoch: { id: "retro", extra: 1 } })).toThrow();
+  });
+
+  it("goes down without the id and with the theme it wrote, and comes back up valid with no época", () => {
+    const back = step("1.29.0").down?.(site("1.29.0", "clasica")) ?? {};
+    expect(back.schemaVersion).toBe("1.28.0");
+    expect(back).not.toHaveProperty("epoch");
+    expect(back.theme).toEqual(theme);
+    const up = migrateToCurrent(back);
+    expect(up.schemaVersion).toBe("1.29.0");
+    expect(parseDocument(up).epoch).toBeUndefined();
+  });
+
+  it("round-trips a document that never had an época", () => {
+    const input = site("1.28.0");
+    expect(step("1.29.0").down?.(step("1.29.0").up(input))).toEqual(input);
   });
 });

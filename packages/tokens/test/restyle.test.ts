@@ -4,6 +4,7 @@ import {
   buildTheme,
   contrastRatio,
   DEFAULT_SCALE_ID,
+  EPOCHS,
   GALLERY_FAMILIES,
   identifyFamily,
   identifyOwnFont,
@@ -360,6 +361,7 @@ describe("the Spanish names", () => {
       ...PALETTES.map((p) => p.nameKey),
       ...TYPE_PAIRS.map((t) => t.nameKey),
       ...SCALES.map((s) => s.nameKey),
+      ...EPOCHS.map((e) => e.nameKey),
     ]);
     for (const key of Object.keys(es)) expect(declared, key).toContain(key);
   });
