@@ -101,12 +101,12 @@ html { --rb-measure: 1200px; }
 
 .rb-section :is(h1, h2) { letter-spacing: 0; }
 main > .rb-section { position: relative; }
-main > .rb-cover:first-child::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+main > .rb-cover:first-of-type::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0;
   height: 12px; background: var(--color-accent); pointer-events: none; }
-main > .rb-section + .rb-section::after { content: ""; position: absolute; top: 0; left: 50%;
+main > .rb-section ~ .rb-section::after { content: ""; position: absolute; top: 0; left: 50%;
   width: min(320px, 70%); transform: translateX(-50%); border-top: 4px dotted var(--color-accent);
   pointer-events: none; }
-main > .rb-cover:first-child + .rb-section::after { content: none; }
+main > .rb-cover:first-of-type ~ section:nth-of-type(2)::after { content: none; }
 
 html { --rb-ease: cubic-bezier(0.2, 0, 0, 1); --rb-fast: 200ms; --rb-base: 400ms; }
 @keyframes rb-rise { from { opacity: 0; transform: translateY(16px); } }
@@ -436,6 +436,23 @@ html[data-rb-js] .rb-header[data-sticky][data-bg=transparent] { position: fixed;
       </li>
     </ul>
   </section>
+  <footer class="rb-section rb-footer rb-inline" data-preset="footer" data-section="sec-footer" data-variant="inline" id="sec-footer">
+    <p data-id="foot-businessName" data-role="body" data-slot="businessName" style="grid-column:1/span 5;grid-row:1/span 1">
+      © Fisioterapia Ribera — capas
+    </p>
+    <p data-id="foot-owner" data-role="body" data-slot="owner" style="grid-column:6/span 7;grid-row:1/span 1">
+      Rosario Mendoza Villanueva
+    </p>
+    <p data-id="foot-taxId" data-role="body" data-slot="taxId" style="grid-column:6/span 7;grid-row:2/span 1">
+      12345678Z
+    </p>
+    <p data-id="foot-address" data-role="body" data-slot="address" style="grid-column:6/span 7;grid-row:3/span 1">
+      Calle Espinel 24, 29400 Ronda (Málaga)
+    </p>
+    <p data-id="foot-email" data-role="body" data-slot="email" style="grid-column:6/span 7;grid-row:4/span 1">
+      hola@barberiaelcorte.example
+    </p>
+  </footer>
 </main>
 <script>(function(){var d=document,h=d.documentElement,b=d.querySelector('.rb-header');if(!b)return;h.setAttribute('data-rb-js','');var measure=function(){h.style.setProperty('--rb-header-h',b.offsetHeight+'px')};measure();addEventListener('resize',measure);if('ResizeObserver' in window)new ResizeObserver(measure).observe(b,{box:'border-box'});[].slice.call(d.querySelectorAll('details.rb-nav-narrow,details.rb-nav-fold')).forEach(function(det){var sum=det.querySelector('summary');d.addEventListener('keydown',function(e){if(e.key==='Escape'&&det.open){det.open=false;if(sum)sum.focus()}});d.addEventListener('click',function(e){if(det.open&&(!det.contains(e.target)||e.target.closest('a')))det.open=false})});var fixed=b.hasAttribute('data-sticky');if(fixed){var scrolled=function(){if(scrollY>0)b.setAttribute('data-scrolled','');else b.removeAttribute('data-scrolled')};scrolled();addEventListener('scroll',scrolled,{passive:true});}var links=[].slice.call(d.querySelectorAll('.rb-nav a[href^="#"]')),bySection=new Map(),sections=[];links.forEach(function(a){var s=d.getElementById(a.getAttribute('href').slice(1));if(!s)return;if(!bySection.has(s)){bySection.set(s,[]);sections.push(s)}bySection.get(s).push(a)});if(sections.length&&'IntersectionObserver' in window){var seen=new Map(),mark=function(){var best=null,most=0;seen.forEach(function(r,s){if(r>most){most=r;best=s}});links.forEach(function(a){a.removeAttribute('aria-current')});if(best)bySection.get(best).forEach(function(a){a.setAttribute('aria-current','location')})};var io=new IntersectionObserver(function(es){es.forEach(function(e){seen.set(e.target,e.isIntersecting?e.intersectionRatio:0)});mark()},{rootMargin:'-'+(fixed?b.offsetHeight:0)+'px 0px -40% 0px',threshold:[0,.25,.5,.75,1]});sections.forEach(function(s){io.observe(s)});}})();</script>
 </body>

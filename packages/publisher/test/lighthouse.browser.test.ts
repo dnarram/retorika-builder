@@ -552,7 +552,7 @@ describe("Part 8.5 — Lighthouse over a sample site, the three compositions", (
       bundle.files.find((file) => file.path === "index.html")?.contents ?? new Uint8Array(),
     );
     // The subject is what it says: the band under the cover, and Retro's two families shipped.
-    expect(index).toContain("main > .rb-cover:first-child::after");
+    expect(index).toContain("main > .rb-cover:first-of-type::after");
     expect(bundle.files.filter((file) => /^fonts\/(rokkitt|karla)-/.test(file.path))).toHaveLength(
       4,
     );

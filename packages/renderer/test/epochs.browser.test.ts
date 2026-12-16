@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, chromium, type Page } from "@playwright/test";
-import type { RetorikaDocument } from "@retorika/schema";
+import { ornamentColour, type RetorikaDocument } from "@retorika/schema";
 import { contrastRatio } from "@retorika/tokens";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { render } from "../src/index.ts";
@@ -10,12 +10,12 @@ import { loadCorpus } from "./corpus.ts";
 /**
  * **The épocas, measured where they are drawn** (ADR 0094, sprint 45 día 8). The three fixtures are `capas` on
  * one page — a hand-designed cover over a background with motifs, its headline on a layer over the photograph,
- * then two catalog sections — so every ornament is drawn once at least: on the veil, beside a layer, in a fine
- * grid. At the phone and the desktop, each page is held to what every page is held to — axe, no sideways scroll
+ * then two catalog sections and, since día 9, a footer as every generated site has — so every ornament is
+ * drawn once at least: on the veil, beside a layer, in a fine grid. At the phone and the desktop, each page is held to what every page is held to — axe, no sideways scroll
  * — and each ornament, found in the browser rather than in the stylesheet, to three things:
  *
- * 1. **It is there, in the accent**: the count of each época's ornaments, written here by hand, and each one's
- *    colour the theme's `color.accent`.
+ * 1. **It is there, in its colour**: the count of each época's ornaments, written here by hand, and each one's
+ *    colour the ornaments' (`ornamentColour`: the accent where it clears 3:1, which it does in all three).
  * 2. **It covers no word and no control**: its box, as Chromium lays it out (the DevTools protocol's box model
  *    of the pseudo-element itself), meets no line of text and no link, button or field.
  * 3. **It reads against what lies under it**, at 3:1 — the non-text floor: on the surface, on the panel of a
@@ -27,12 +27,14 @@ const NON_TEXT = 3;
 
 /** How many ornaments each época draws on the fixture's one page — counted by hand from the stylesheet. */
 const EXPECTED: Record<string, number> = {
-  // A rule under the cover's headline and under each catalog section's title: one h1 and two h2.
+  // A rule under the cover's headline and under each catalog section's title: one h1 and two h2. The
+  // footer has no title.
   "epoca-moderna": 3,
-  // The fillet under the cover's headline, and a fleuron opening each of the two sections after it.
-  "epoca-clasica": 3,
-  // The band under the first cover, and the dots over «Horario» — never over the section after the cover.
-  "epoca-retro": 2,
+  // The fillet under the cover's headline, and a fleuron opening each of the three sections after it.
+  "epoca-clasica": 4,
+  // The band under the first cover, and the dots over «Horario» and the footer — never over the section
+  // right after the cover.
+  "epoca-retro": 3,
 };
 
 const dressed = loadCorpus().filter((entry) => entry.document.epoch !== undefined);
@@ -281,7 +283,8 @@ describe("the épocas, drawn (ADR 0094)", () => {
     for (const width of WIDTHS) {
       it(`${entry.name} @ ${width}px: axe, no sideways scroll, and every ornament drawn, clear and legible`, async () => {
         const doc = entry.document;
-        const accent = doc.theme["color.accent"];
+        const accent = ornamentColour(doc.theme, doc.epoch);
+        if (!accent) throw new Error(`${entry.name} wears no época`);
         const page = await openHtml(browser, render(doc, "html").html, width, entry.name);
         try {
           const axe = await new AxeBuilder({ page }).analyze();

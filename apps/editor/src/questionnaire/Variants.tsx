@@ -34,7 +34,15 @@ import {
   type SlotFill,
   storedFileName,
 } from "@retorika/schema";
-import { withFamily, withOwnFont, withPalette, withScale, withTypePair } from "@retorika/tokens";
+import {
+  epochOrigin,
+  withEpoch,
+  withFamily,
+  withOwnFont,
+  withPalette,
+  withScale,
+  withTypePair,
+} from "@retorika/tokens";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { loadAccountDesignTools, saveAccountDesignTools } from "../account/designTools.ts";
@@ -2223,6 +2231,24 @@ export function Variants({
               theme: withPalette(history.present.document.theme, paletteId),
               palette: { kind: "palette", id: paletteId },
             });
+          }}
+          // An época, or «Sin época» (ADR 0094, sprint 45 día 9): its id and the theme it brings in one
+          // step — palette, letter and scale over the open document's theme, with the palette's origin —
+          // and «Sin época» the id alone, the theme left as it is (decision b1).
+          onPickEpoch={(epoch) => {
+            dismissToast();
+            const theme = history.present.document.theme;
+            dispatch(
+              epoch === null
+                ? { type: "setEpoch", variant: openIndex, epoch: null }
+                : {
+                    type: "setEpoch",
+                    variant: openIndex,
+                    epoch,
+                    theme: withEpoch(theme, epoch),
+                    palette: epochOrigin(epoch),
+                  },
+            );
           }}
           // «De tu logo» or «De tu logo, oscura» (ADR 0076): the colours the editor derived from the
           // logo's bytes, written over the theme's own with the fonts and the measures left alone.

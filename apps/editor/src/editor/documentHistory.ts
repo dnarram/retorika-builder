@@ -5,6 +5,7 @@ import type {
   BackgroundScope,
   ElementAddress,
   EntryField,
+  EpochId,
   Header,
   HeaderAction,
   ImageValue,
@@ -38,6 +39,7 @@ import {
   applyMark as applyMarkInDoc,
   bindList as bindListInDoc,
   bringToFront as bringToFrontInDoc,
+  clearEpoch as clearEpochInDoc,
   clearMobileOrder as clearMobileOrderInDoc,
   clearMobilePatches as clearMobilePatchesInDoc,
   clearSlot as clearSlotInDoc,
@@ -82,6 +84,7 @@ import {
   setElementText,
   setEntryField as setEntryFieldInDoc,
   setEntryPhotoFocus as setEntryPhotoFocusInDoc,
+  setEpoch as setEpochInDoc,
   setHeaderAction as setHeaderActionInDoc,
   setHeader as setHeaderInDoc,
   setImageFocus as setImageFocusInDoc,
@@ -191,6 +194,9 @@ export type SnapshotCause =
   /** The first cause that names no section, because a theme belongs to none of them: it restyles
    * every section at once, hand-designed ones included. `sectionOf` is what keeps that honest. */
   | { type: "setTheme" }
+  /** An época chosen in «Estilo», or «Sin época» (ADR 0094, sprint 45 día 9): like `setTheme`, it names
+   * no section — it restyles every one at once. */
+  | { type: "setEpoch" }
   /** «Arreglarlos» in the download gate (sprint 42 día 1): hrefs across any number of sections,
    * so it names none — a content change nobody will ask a section of. */
   | { type: "fixDestinations" }
@@ -313,6 +319,15 @@ export type HistoryAction =
   /** `palette`, when given, is where the colours came from (ADR 0075): «Estilo» names the palette
    * chosen, a logo names itself. A type pair or a scale gives none, and the origin stays. */
   | { type: "setTheme"; variant: number; theme: Theme; palette?: PaletteOrigin }
+  /** An época (ADR 0094): its id with the theme it brings and that theme's origin, composed by `Variants`
+   * with `withEpoch` and `epochOrigin` — or `null`, «Sin época», which takes the id and keeps the theme. */
+  | {
+      type: "setEpoch";
+      variant: number;
+      epoch: EpochId | null;
+      theme?: Theme;
+      palette?: PaletteOrigin;
+    }
   /** The three verbs of a letter chooser session — see the `chooseFamily` cause. `theme` is the
    * whole theme with the one token already rewritten, composed by `Variants` with `withFamily` the
    * way `setTheme`'s callers compose theirs; `key` is what tells one session from the next. */
@@ -872,6 +887,37 @@ function setTheme(history: History, theme: Theme, palette?: PaletteOrigin): Hist
   return {
     past: [...history.past, history.present].slice(-LIMIT),
     present: { document, cause: { type: "setTheme" } },
+    future: [],
+    amendable: false,
+  };
+}
+
+/**
+ * **An época, or «Sin época» — one step for the whole site** (ADR 0094, sprint 45 día 9). Choosing one
+ * writes its id and the theme it brings together (decision *b1*), so one «Deshacer» takes the colours, the
+ * letter, the scale and the ornaments back at once. «Sin época» takes the id and leaves the theme as the
+ * época left it. Guarded on identity like `setTheme`: the schema's two verbs hand back the very same
+ * document when nothing would change, so the card the site already wears adds no step.
+ */
+function setEpoch(
+  history: History,
+  epoch: EpochId | null,
+  theme: Theme | undefined,
+  palette: PaletteOrigin | undefined,
+): History {
+  const current = history.present.document;
+  let document: RetorikaDocument;
+  if (epoch === null) {
+    document = clearEpochInDoc(current);
+  } else {
+    if (theme === undefined)
+      throw new Error(`setEpoch: the época "${epoch}" came without its theme`);
+    document = setEpochInDoc(current, epoch, theme, palette);
+  }
+  if (document === current) return history;
+  return {
+    past: [...history.past, history.present].slice(-LIMIT),
+    present: { document, cause: { type: "setEpoch" } },
     future: [],
     amendable: false,
   };
@@ -1770,6 +1816,8 @@ function apply(history: History, action: HistoryAction): History {
       return setSectionInMenu(history, action.sectionId, action.inMenu);
     case "setTheme":
       return setTheme(history, action.theme, action.palette);
+    case "setEpoch":
+      return setEpoch(history, action.epoch, action.theme, action.palette);
     case "fixDestinations": {
       // Names no section: it may touch several, and nothing that asks a cause for its section (the
       // toast, `wasSectionEverEdited`) is about a link's href.

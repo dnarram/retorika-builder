@@ -27,7 +27,11 @@ import {
  *   rule for the same reason.
  * - **No motion of its own** (David's choice: no bold movement), so ADR 0062's closed list does not grow:
  *   every época moves exactly as the page moves today, Moderna included.
- * - **In both targets.** Nothing here moves, so the canvas draws the época as the published page does.
+ * - **In both targets.** Nothing here moves, so the canvas draws the época as the published page does —
+ *   and **no selector counts on sections being adjacent** (sprint 45 día 9): the canvas puts its own
+ *   `div.rb-gap` before and between them, so «every section after the first» is `.rb-section ~
+ *   .rb-section` and «the first» is `:first-of-type`, never `+` or `:first-child`, which on the
+ *   published page mean the same and in the canvas matched nothing.
  */
 
 /** Clásica's ornament between sections: a four-pointed flower, as a mask — a shape, never a glyph. */
@@ -57,8 +61,8 @@ const EPOCH_CSS: Readonly<Record<EpochId, (ink: string) => readonly string[]>> =
     ".rb-section h2 { font-variant-caps: small-caps; letter-spacing: 0.04em; }",
     'main > .rb-cover h1::after { content: ""; display: block; width: 72px; height: 1px;',
     `  margin-top: var(--space-sm); background: var(${ink}); }`,
-    "main > .rb-section + .rb-section { position: relative; }",
-    'main > .rb-section + .rb-section::after { content: ""; position: absolute; top: -14px; left: 50%;',
+    "main > .rb-section ~ .rb-section { position: relative; }",
+    'main > .rb-section ~ .rb-section::after { content: ""; position: absolute; top: -14px; left: 50%;',
     `  width: 28px; height: 28px; transform: translateX(-50%); background: var(${ink});`,
     `  pointer-events: none; -webkit-mask: ${FLEURON} center / contain no-repeat;`,
     `  mask: ${FLEURON} center / contain no-repeat; }`,
@@ -68,12 +72,12 @@ const EPOCH_CSS: Readonly<Record<EpochId, (ink: string) => readonly string[]>> =
     // the first cover, and a dotted line opening every section after the one that follows it.
     ".rb-section :is(h1, h2) { letter-spacing: 0; }",
     "main > .rb-section { position: relative; }",
-    'main > .rb-cover:first-child::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0;',
+    'main > .rb-cover:first-of-type::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0;',
     `  height: 12px; background: var(${ink}); pointer-events: none; }`,
-    'main > .rb-section + .rb-section::after { content: ""; position: absolute; top: 0; left: 50%;',
+    'main > .rb-section ~ .rb-section::after { content: ""; position: absolute; top: 0; left: 50%;',
     `  width: min(320px, 70%); transform: translateX(-50%); border-top: 4px dotted var(${ink});`,
     "  pointer-events: none; }",
-    "main > .rb-cover:first-child + .rb-section::after { content: none; }",
+    "main > .rb-cover:first-of-type ~ section:nth-of-type(2)::after { content: none; }",
   ],
 };
 
