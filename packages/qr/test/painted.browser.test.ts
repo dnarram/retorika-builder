@@ -128,8 +128,12 @@ describe("the QR, painted and read back", () => {
         lines: ["Taberna Santo Domingo", "tabernasantodomingo.es"],
       });
       const painted = await paint(svg);
-      expect(read(painted), id).toBe(ADDRESS);
-      expect(paintedContrast(painted), id).toBeGreaterThanOrEqual(QR_MIN_CONTRAST);
+      // Both asked whatever the first answers: a QR the decoder cannot read is also measured, so a
+      // contrast that fell short says so in its own words.
+      expect.soft(read(painted), `${id}: read back`).toBe(ADDRESS);
+      expect(paintedContrast(painted), `${id}: painted contrast`).toBeGreaterThanOrEqual(
+        QR_MIN_CONTRAST,
+      );
     });
   }
 
