@@ -14247,3 +14247,13 @@ del fichero; y que, impresa, solo queda la hoja. Seis saboteos, todos en rojo:
 5. «Certificado» en el título.
 6. La hoja impresa con el editor detrás.
 
+**Lo que cambió en otras cosas.** El editor tiene ahora 17 diálogos modales, y la guarda que los cuenta se actualiza en
+este cambio. «Cabecera» es palabra del oficio, así que el informe dice «la barra de arriba».
+
+| Comprobación | Resultado |
+|---|---|
+| `pnpm test` | 5 290 en 253 ficheros |
+| `pnpm e2e` | 440 verdes, 1 saltada (la de siempre) |
+| `test:golden` | 42, idénticas |
+| `lint` | los 84 avisos de siempre |
+
