@@ -375,7 +375,7 @@ describe.journey("critical flow 5 — descarga del ZIP y el HTML abre sin servid
     // uploads a photograph — so this press opens the pre-download warning (sprint 6 day 5) rather
     // than downloading directly. Pressing «Descargar igualmente» is the flow doing on purpose what
     // an owner who has not yet added their own photo would also do.
-    await page.getByRole("button", { name: "Descargar" }).click();
+    await page.getByRole("button", { name: "Descargar", exact: true }).click();
     const downloadAnyway = page.getByRole("button", { name: "Descargar igualmente" });
     await downloadAnyway.waitFor();
 
@@ -666,7 +666,7 @@ describe.journey(
       await expect(frame.locator('[data-section="sec-avance-2"]')).toContainText("Dónde estamos");
 
       // Same reason as flow 5: the cover is still the placeholder, so the warning opens first.
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       const downloadAnyway = page.getByRole("button", { name: "Descargar igualmente" });
       await downloadAnyway.waitFor();
 
@@ -986,7 +986,7 @@ describe("sprint 6 día 7 — fotos subidas desde el panel y desde el aviso, log
       // The warning's own «Cambiar» (day 5) — one photograph still unfilled, so pressing
       // «Descargar» opens it rather than downloading, and this is the other door onto the same
       // `replacePhoto` the panel just used.
-      await walkPage.getByRole("button", { name: "Descargar" }).click();
+      await walkPage.getByRole("button", { name: "Descargar", exact: true }).click();
       const dialog = walkPage.locator('[role="dialog"]', { hasText: "Antes de descargar" });
       await expect(dialog).toBeVisible();
       // Sprint 17 day 1, then reopened for the branch this walk came here to read.
@@ -1031,7 +1031,7 @@ describe("sprint 6 día 7 — fotos subidas desde el panel y desde el aviso, log
       const [download, response] = await Promise.all([
         walkPage.waitForEvent("download"),
         walkPage.waitForResponse((candidate) => candidate.url().includes("/api/download")),
-        walkPage.getByRole("button", { name: "Descargar" }).click(),
+        walkPage.getByRole("button", { name: "Descargar", exact: true }).click(),
       ]);
       await expect(
         walkPage.getByText("Antes de descargar"),
@@ -1618,7 +1618,7 @@ describe("sprint 7 día 7 — el recorrido completo del sprint", () => {
 
       // The cover still carries a placeholder, so «Descargar» opens the warning first, same as
       // every other day-7 walk this repository has (sprint 5, sprint 6).
-      await walkPage.getByRole("button", { name: "Descargar" }).click();
+      await walkPage.getByRole("button", { name: "Descargar", exact: true }).click();
       const downloadAnyway = walkPage.getByRole("button", { name: "Descargar igualmente" });
       await downloadAnyway.waitFor();
       const [download, response] = await Promise.all([
@@ -2025,7 +2025,7 @@ describe("sprint 8 día 7 — el recorrido completo del sprint", () => {
       await studio.getByRole("button", { name: "Cerrar el diseño" }).click();
 
       // ---- the download, and the ZIP opened with no server (ADR 0001) ----
-      await studio.getByRole("button", { name: "Descargar" }).click();
+      await studio.getByRole("button", { name: "Descargar", exact: true }).click();
       const downloadAnyway = studio.getByRole("button", { name: "Descargar igualmente" });
       await downloadAnyway.waitFor();
       const [download, response] = await Promise.all([
@@ -3727,7 +3727,7 @@ describe("sprint 12 día 7 — el recorrido completo del sprint", () => {
       // ---- day 6: the head of the real file, and the picture it names ------------------------
       const [download] = await Promise.all([
         walk.waitForEvent("download"),
-        walk.getByRole("button", { name: "Descargar" }).click(),
+        walk.getByRole("button", { name: "Descargar", exact: true }).click(),
       ]);
       const dir = mkdtempSync(join(tmpdir(), "retorika-s12-"));
       const zipPath = join(dir, download.suggestedFilename());
@@ -3786,7 +3786,7 @@ describe("sprint 12 día 7 — el recorrido completo del sprint", () => {
 
       const [second] = await Promise.all([
         walk.waitForEvent("download"),
-        walk.getByRole("button", { name: "Descargar" }).click(),
+        walk.getByRole("button", { name: "Descargar", exact: true }).click(),
       ]);
       const secondPath = join(dir, `sin-dominio-${second.suggestedFilename()}`);
       await second.saveAs(secondPath);
@@ -6692,7 +6692,7 @@ describe.skipIf(process.env["RETORIKA_E2E_ACCOUNT"] !== "1")(
             .toEqual(expect.arrayContaining(["Karla 2 400", "Karla 2 700"]));
           // Nothing is blocking the download, which is what a photograph that failed to arrive
           // would do.
-          await second.getByRole("button", { name: "Descargar" }).click();
+          await second.getByRole("button", { name: "Descargar", exact: true }).click();
           await expect(second.getByText("Falta una foto")).toHaveCount(0);
           await expect(second.getByText("Falta el archivo de tu fuente")).toHaveCount(0);
         } finally {
@@ -8435,7 +8435,7 @@ describe("sprint 15 día 7 — la foto que no carga, y las promesas del proyecto
 
       // And then the download gets past the block. Whatever it meets next is a warning about this
       // site, not the dead end.
-      await failing.getByRole("button", { name: "Descargar" }).click();
+      await failing.getByRole("button", { name: "Descargar", exact: true }).click();
       await expect(
         failing.getByText("Falta una foto y no podemos descargar"),
         "the block survived a successful retry",
@@ -12502,7 +12502,7 @@ describe("sprint 17 día 7 — axe de cierre, con los diálogos abiertos", () =>
         LANDMARKS_IN_PAGE,
       );
 
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       const gate = page.locator('[role="dialog"], [role="alertdialog"]').first();
       await expect(gate).toBeVisible();
 
@@ -12910,7 +12910,7 @@ describe("sprint 18 día 7 — el recorrido como un desconocido, de la landing a
       await page.keyboard.press("Escape");
 
       // The warning counts the five, one row each, and lets the download through.
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       const warning = page.locator('[role="dialog"]', { hasText: "Antes de descargar" });
       await expect(warning).toBeVisible();
       const total = 1 + GALLERY_SAMPLE_COUNT;
@@ -13112,7 +13112,7 @@ describe("sprint 19 día 5 — editar en la ficha, la puerta y el ZIP", () => {
       ).toEqual([]);
 
       // ---- the gate: five sample photographs as before, and the template's one marker counted once ----
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       const warning = page.locator('[role="dialog"]', { hasText: "Antes de descargar" });
       await expect(warning).toBeVisible({ timeout: 30_000 });
       await expect(warning.getByText(/Tu web tiene 5 fotos de ejemplo/)).toBeVisible();
@@ -13253,7 +13253,7 @@ describe("sprint 19 día 7 — el recorrido como un desconocido, con fichas y si
       ).toBeVisible();
 
       // The gate: five samples and the template's one marker, and through.
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       const warning = page.locator('[role="dialog"]', { hasText: "Antes de descargar" });
       await expect(warning).toBeVisible({ timeout: 30_000 });
       await expect(warning.getByText(/Tu web tiene 5 fotos de ejemplo/)).toBeVisible();
@@ -22964,7 +22964,7 @@ describe("sprint 30 día 4 — el panel «Menú»", () => {
       await expect(field).toHaveValue("Carta");
 
       // 2. The ZIP says «Carta» where the canvas does.
-      await studio.getByRole("button", { name: "Descargar" }).click();
+      await studio.getByRole("button", { name: "Descargar", exact: true }).click();
       const downloadAnyway = studio.getByRole("button", { name: "Descargar igualmente" });
       await downloadAnyway.waitFor();
       const [download] = await Promise.all([
@@ -23103,7 +23103,7 @@ describe("sprint 30 día 5 — el logo viaja como una foto", () => {
       // 4. The ZIP: the logo under assets/, a PNG under a name the browser minted — never the
       //    file's own — and the page pointing at it.
       const downloadZip = async (tag: string): Promise<Uint8Array> => {
-        await studio.getByRole("button", { name: "Descargar" }).click();
+        await studio.getByRole("button", { name: "Descargar", exact: true }).click();
         const downloadAnyway = studio.getByRole("button", { name: "Descargar igualmente" });
         await downloadAnyway.waitFor();
         const [download] = await Promise.all([
@@ -23285,7 +23285,7 @@ describe("sprint 30 día 6 — el aspecto de la cabecera", () => {
       await expect(frame.locator('[data-section="sec-cover"]')).toBeVisible();
 
       // 6. The ZIP, opened from disk: the bar fixed, an anchor landing below it, Escape at 390.
-      await studio.getByRole("button", { name: "Descargar" }).click();
+      await studio.getByRole("button", { name: "Descargar", exact: true }).click();
       const downloadAnyway = studio.getByRole("button", { name: "Descargar igualmente" });
       await downloadAnyway.waitFor();
       const [download] = await Promise.all([
@@ -23459,7 +23459,7 @@ describe("sprint 30 día 7 — lo que la lista pedía y nadie había caminado", 
       /** «Descargar», past the sample texts every generated site has, and past `dialog` when one
        * is expected — and when none is, the download starts from the first «Descargar igualmente». */
       const downloadZip = async (tag: string, dialog?: string): Promise<Uint8Array> => {
-        await studio.getByRole("button", { name: "Descargar" }).click();
+        await studio.getByRole("button", { name: "Descargar", exact: true }).click();
         const anyway = studio.getByRole("button", { name: "Descargar igualmente" });
         await anyway.waitFor();
         if (dialog !== undefined) {
@@ -23916,7 +23916,7 @@ describe("sprint 31 día 5 — el panel «Dónde va»", () => {
       // 4. The ZIP, opened from the disk with no network: both columns, `<main>` between them,
       //    and the section being read marked in the right column as the page scrolls.
       await sessionHolds(page, (raw) => raw.includes('"brandWithPages":true'), "guardó la marca");
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       const anyway = page.getByRole("button", { name: "Descargar igualmente" });
       await anyway.waitFor();
       const [download] = await Promise.all([page.waitForEvent("download"), anyway.click()]);
@@ -24070,7 +24070,7 @@ describe("sprint 32 día 5 — el editor dice lo que se mueve", () => {
       await expect(frame.locator("header.rb-header")).toHaveAttribute("data-sticky", "");
 
       await sessionHolds(page, (raw) => raw.includes('"sticky":true'), "guardó la barra fija");
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       const anyway = page.getByRole("button", { name: "Descargar igualmente" });
       await anyway.waitFor();
       const [download] = await Promise.all([page.waitForEvent("download"), anyway.click()]);
@@ -24274,7 +24274,7 @@ describe("sprint 31 día 6 — el móvil del raíl", () => {
 
       // 3. The ZIP, from the disk with no network.
       await sessionHolds(page, (raw) => raw.includes('"mobile":"fold"'), "guardó «Ir a…»");
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       const anyway = page.getByRole("button", { name: "Descargar igualmente" });
       await anyway.waitFor();
       const [download] = await Promise.all([page.waitForEvent("download"), anyway.click()]);
@@ -25502,7 +25502,7 @@ describe("sprint 33 día 6 — un botón largo avisa y no bloquea", () => {
       await panel.getByRole("button", { name: "Cerrar el menú" }).click();
 
       // The review: past the photos' warning, the button's own, a warning with a way past it.
-      await studio.getByRole("button", { name: "Descargar" }).click();
+      await studio.getByRole("button", { name: "Descargar", exact: true }).click();
       const anyway = studio.getByRole("button", { name: "Descargar igualmente" });
       const longButton = studio.getByRole("alertdialog", {
         name: "El botón no cabe en la barra del móvil",
@@ -25599,7 +25599,7 @@ describe("sprint 34 día 4 — el dueño sabe por qué se pliega", () => {
       await panel.getByRole("button", { name: "Cerrar el menú" }).click();
 
       // 4. The review: past the photos' warning, the fold first, with a way past it.
-      await studio.getByRole("button", { name: "Descargar" }).click();
+      await studio.getByRole("button", { name: "Descargar", exact: true }).click();
       const anyway = studio.getByRole("button", { name: "Descargar igualmente" });
       const folds = studio.getByRole("alertdialog", { name: "Tu menú no cabe en una línea" });
       for (let i = 0; i < 4 && (await folds.count()) === 0; i += 1) {
@@ -25791,7 +25791,7 @@ describe("sprint 34 día 6 — la línea de progreso", () => {
       await panel.getByRole("button", { name: "Cerrar el menú" }).click();
 
       // 4. The ZIP carries it: the bar's attribute and the rule that reads the root's scroll.
-      await studio.getByRole("button", { name: "Descargar" }).click();
+      await studio.getByRole("button", { name: "Descargar", exact: true }).click();
       const anyway = studio.getByRole("button", { name: "Descargar igualmente" });
       await anyway.waitFor();
       const [download] = await Promise.all([studio.waitForEvent("download"), anyway.click()]);
@@ -26798,7 +26798,7 @@ describe("sprint 35 día 5 — el panel de la marca", () => {
       await expect(bar).toHaveAttribute("data-align", alignBefore ?? "");
 
       // 6. The ZIP carries what the canvas drew.
-      await studio.getByRole("button", { name: "Descargar" }).click();
+      await studio.getByRole("button", { name: "Descargar", exact: true }).click();
       const downloadAnyway = studio.getByRole("button", { name: "Descargar igualmente" });
       await downloadAnyway.waitFor();
       const [download] = await Promise.all([
@@ -31485,7 +31485,7 @@ describe("sprint 38 día 7 — la paleta es del dueño", () => {
         )
         .toBe("own");
       // And the gate does not block on the theme: the photographs' warning, not the colours'.
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       await expect(page.getByRole("button", { name: "Descargar igualmente" })).toBeVisible();
       await expect(page.getByText("Los colores de tu web no se leen bien")).toHaveCount(0);
     } finally {
@@ -32143,7 +32143,7 @@ describe("sprint 40 día 6 — el fondo se sube, se ve con su velo y se elige", 
       const [download] = await Promise.all([
         studio.waitForEvent("download"),
         (async () => {
-          await studio.getByRole("button", { name: "Descargar" }).click();
+          await studio.getByRole("button", { name: "Descargar", exact: true }).click();
           const anyway = studio.getByRole("button", { name: "Descargar igualmente" });
           await anyway.waitFor({ timeout: 10_000 }).catch(() => undefined);
           if (await anyway.isVisible()) await anyway.click();
@@ -33837,7 +33837,7 @@ describe("sprint 42 día 1 — un destino escrito a mano lleva a algún sitio", 
       const button = frame.locator('[data-section="sec-cover"] [data-slot="primaryAction"]');
       await expect(button).toHaveAttribute("href", "612 345 678");
 
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       const dialog = page.getByRole("alertdialog", {
         name: "Hay botones que no llevan a ningún sitio",
       });
@@ -33906,7 +33906,7 @@ describe("sprint 42 día 1 — un destino escrito a mano lleva a algún sitio", 
       await expect(page.getByText("Este botón no lleva a ningún sitio.")).toBeVisible();
       await page.getByRole("button", { name: "Cerrar los campos" }).click();
 
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       const dialog = page.getByRole("alertdialog", {
         name: "Hay botones que no llevan a ningún sitio",
       });
@@ -34515,7 +34515,7 @@ describe("sprint 42 día 6 — WhatsApp, SMS y «abrir en pestaña nueva»", () 
       await page.getByRole("button", { name: "Cerrar los campos" }).click();
 
       // The ZIP carries both, the tab with its words for a screen reader.
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       const downloadAnyway = page.getByRole("button", { name: "Descargar igualmente" });
       await downloadAnyway.waitFor();
       const [download] = await Promise.all([page.waitForEvent("download"), downloadAnyway.click()]);
@@ -34585,7 +34585,7 @@ describe("sprint 42 día 7 — los textos que mienten, medidos contra lo que dic
   /** The download, with every door past, as the ZIP's bytes. */
   async function downloadZip(page: Page): Promise<Uint8Array> {
     const dir = mkdtempSync(join(tmpdir(), "retorika-dia7-"));
-    await page.getByRole("button", { name: "Descargar" }).click();
+    await page.getByRole("button", { name: "Descargar", exact: true }).click();
     const anyway = page.getByRole("button", { name: "Descargar igualmente" });
     const [download] = await Promise.all([
       page.waitForEvent("download"),
@@ -34740,7 +34740,7 @@ describe("sprint 42 cierre — una foto que no llega se dice, y dónde arreglarl
 
       const [response] = await Promise.all([
         page.waitForResponse((r) => r.url().includes("/api/download")),
-        page.getByRole("button", { name: "Descargar" }).click(),
+        page.getByRole("button", { name: "Descargar", exact: true }).click(),
       ]);
       expect(response.status()).toBe(400);
       expect(response.headers()["x-retorika-refusal"]).toBe("missing-photo");
@@ -35209,7 +35209,7 @@ describe("sprint 43 día 6 — un botón lleva a un PDF de la web", () => {
   }
 
   async function downloadZip(page: Page, dir: string): Promise<Uint8Array> {
-    await page.getByRole("button", { name: "Descargar" }).click();
+    await page.getByRole("button", { name: "Descargar", exact: true }).click();
     const downloadAnyway = page.getByRole("button", { name: "Descargar igualmente" });
     await downloadAnyway.waitFor();
     const [download] = await Promise.all([page.waitForEvent("download"), downloadAnyway.click()]);
@@ -35312,7 +35312,7 @@ describe("sprint 43 día 6 — un botón lleva a un PDF de la web", () => {
 
       // 1. Gone, then picked again from the dialog: the download goes on.
       await forget();
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       const dialog = page.getByRole("alertdialog", { name: "Falta un PDF al que lleva un botón" });
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText("«Carta de otoño.pdf»");
@@ -35329,7 +35329,7 @@ describe("sprint 43 día 6 — un botón lleva a un PDF de la web", () => {
 
       // 2. Gone again, and «Quitar el enlace»: the button hides, one step.
       await forget();
-      await page.getByRole("button", { name: "Descargar" }).click();
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
       await expect(dialog).toBeVisible();
       await afterTheEdit(page, () =>
         dialog
