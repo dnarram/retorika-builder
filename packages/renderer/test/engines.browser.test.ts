@@ -8,7 +8,12 @@ import {
   type Page,
   webkit,
 } from "@playwright/test";
-import { type Header, parseDocument, type RetorikaDocument } from "@retorika/schema";
+import {
+  type Header,
+  ornamentColour,
+  parseDocument,
+  type RetorikaDocument,
+} from "@retorika/schema";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { render } from "../src/index.ts";
 import { ASSETS_DIR, DOCUMENTS_DIR } from "./corpus.ts";
@@ -69,6 +74,8 @@ const ASSET_TYPES: Record<string, string> = {
   png: "image/png",
   jpg: "image/jpeg",
   webp: "image/webp",
+  // `capas`'s photograph, which the épocas' fixtures carry (sprint 45 día 10).
+  svg: "image/svg+xml",
 };
 
 /** What each engine said it supports, printed after the run. */
@@ -477,3 +484,183 @@ afterAll(() => {
     `engines.browser — what each engine supports:\n  ${supportReport.join("\n  ")}\n`,
   );
 });
+
+/**
+ * **The épocas, painted in the three engines** (ADR 0094, sprint 45 día 10). Chromium measured every
+ * ornament on día 8 (`epochs.browser.test.ts`); here the question is whether the other two paint them at
+ * all — Clásica's flower is a `mask`, which WebKit took prefixed for years, and its titles are small
+ * capitals. So each ornament is looked for **in the pixels**: a screenshot of the region it should fill,
+ * decoded in the browser itself on a `<canvas>`, the pixels within a hair of the ornaments' colour
+ * counted — and the same region of the same page **without** the época counted as the control, so a
+ * count is the ornament's and not the motif's or the text's.
+ */
+type Clip = { x: number; y: number; width: number; height: number };
+/** `atMost`, where the shape is the point: a flower and a square of its size ink the same place. */
+type Region = { what: string; clip: Clip; atLeast: number; atMost?: number };
+
+/**
+ * Each época's regions on the fixture's page, found by the elements they belong to, **in the document's
+ * coordinates** — screenshotted from the whole page, so no region is measured after the page scrolled for
+ * the next one.
+ */
+function regionsOf(page: Page, id: string): Promise<Region[]> {
+  return page.evaluate((id) => {
+    const sections = [...document.querySelectorAll<HTMLElement>("main > .rb-section")];
+    const boxOf = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return {
+        left: r.left + window.scrollX,
+        top: r.top + window.scrollY,
+        width: r.width,
+        bottom: r.bottom + window.scrollY,
+      };
+    };
+    const out: {
+      what: string;
+      clip: { x: number; y: number; width: number; height: number };
+      atLeast: number;
+      atMost?: number;
+    }[] = [];
+    if (id === "clasica") {
+      const second = sections[1];
+      if (!second) throw new Error("no second section");
+      const box = boxOf(second);
+      const cx = box.left + box.width / 2;
+      // The 28 px flower, centred on the section's top edge: about a sixth of its square is petal.
+      out.push({
+        what: "the flower",
+        clip: { x: cx - 14, y: box.top - 14, width: 28, height: 28 },
+        atLeast: 90,
+        // A flower inks about a sixth of its square (127 px measured); without its mask, all 784.
+        atMost: 300,
+      });
+    } else if (id === "moderna") {
+      const h2 = sections[1]?.querySelector("h2");
+      if (!h2) throw new Error("no h2");
+      const box = boxOf(h2);
+      // The 48 × 2 rule is the heading's last block: its bottom edge.
+      out.push({
+        what: "the rule under a title",
+        clip: { x: box.left, y: box.bottom - 3, width: 48, height: 3 },
+        atLeast: 60,
+      });
+    } else {
+      const cover = sections[0];
+      const third = sections[2];
+      if (!cover || !third) throw new Error("no cover or third section");
+      const coverBox = boxOf(cover);
+      out.push({
+        what: "the band under the cover",
+        clip: { x: coverBox.left + 8, y: coverBox.bottom - 12, width: 200, height: 12 },
+        atLeast: 1500,
+      });
+      const box = boxOf(third);
+      const cx = box.left + box.width / 2;
+      // Dots 4 px tall: round in Chromium and Firefox (106 of 480 px inked, measured), square in WebKit
+      // (240) — so the floor is the round ones' with room, and the control stays at 0.
+      out.push({
+        what: "the dots",
+        clip: { x: cx - 60, y: box.top, width: 120, height: 4 },
+        atLeast: 60,
+      });
+    }
+    return out;
+  }, id);
+}
+
+/** How many pixels of a region are the ornaments' colour, decoded by the engine on a canvas. */
+async function inked(browser: Browser, page: Page, clip: Clip, colour: string): Promise<number> {
+  const png = await page.screenshot({ clip, fullPage: true });
+  const probe = await browser.newPage();
+  try {
+    return await probe.evaluate(
+      async ({ data, rgb }) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${data}`;
+        await img.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("no 2d context");
+        context.drawImage(img, 0, 0);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        let hits = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+          const distance =
+            Math.abs((pixels[i] ?? 0) - (rgb[0] ?? 0)) +
+            Math.abs((pixels[i + 1] ?? 0) - (rgb[1] ?? 0)) +
+            Math.abs((pixels[i + 2] ?? 0) - (rgb[2] ?? 0));
+          if (distance < 48) hits += 1;
+        }
+        return hits;
+      },
+      {
+        data: png.toString("base64"),
+        rgb: [1, 3, 5].map((i) => Number.parseInt(colour.slice(i, i + 2), 16)),
+      },
+    );
+  } finally {
+    await probe.close();
+  }
+}
+
+for (const [name, type] of ENGINES) {
+  const present = installed(type);
+  describe(`the épocas painted in ${name}`, () => {
+    let browser: Browser;
+    beforeAll(async () => {
+      if (present) browser = await type.launch();
+    });
+    afterAll(async () => {
+      await browser?.close();
+    });
+    for (const id of ["moderna", "clasica", "retro"] as const) {
+      it.skipIf(!present)(
+        `${id}: every ornament inked where it belongs, and not without the época`,
+        async () => {
+          const doc = fixture(`epoca-${id}`);
+          const colour = ornamentColour(doc.theme, doc.epoch);
+          if (!colour) throw new Error(`epoca-${id} wears no época`);
+          const { epoch: _epoch, ...bare } = doc;
+          const dressed = await openSite(browser, doc, 1280, false);
+          const plain = await openSite(browser, bare as RetorikaDocument, 1280, false);
+          try {
+            const lines: string[] = [];
+            for (const region of await regionsOf(dressed, id)) {
+              const hits = await inked(browser, dressed, region.clip, colour);
+              const control = await inked(browser, plain, region.clip, colour);
+              lines.push(`${region.what}: ${hits} px (without the época ${control})`);
+              expect(hits, `${name} · ${id} · ${region.what}`).toBeGreaterThanOrEqual(
+                region.atLeast,
+              );
+              expect(control, `${name} · ${id} · ${region.what} without the época`).toBeLessThan(
+                region.atLeast / 4,
+              );
+              if (region.atMost !== undefined) {
+                expect(hits, `${name} · ${id} · ${region.what}, its shape`).toBeLessThanOrEqual(
+                  region.atMost,
+                );
+              }
+            }
+            // And the letter's free pieces: Clásica's small capitals, Moderna's capitals.
+            const title = await dressed
+              .locator("main > .rb-section h2")
+              .first()
+              .evaluate((el) => ({
+                caps: getComputedStyle(el).fontVariantCaps,
+                transform: getComputedStyle(el).textTransform,
+              }));
+            if (id === "clasica") expect(title.caps, `${name} · small capitals`).toBe("small-caps");
+            if (id === "moderna") expect(title.transform, `${name} · capitals`).toBe("uppercase");
+            supportReport.push(`${name} · ${id}: ${lines.join("; ")}`);
+          } finally {
+            await dressed.context().close();
+            await plain.context().close();
+          }
+        },
+        60_000,
+      );
+    }
+  });
+}

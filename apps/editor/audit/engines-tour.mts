@@ -414,6 +414,55 @@ const GESTURES: Gesture[] = [
     },
   },
   {
+    // Sprint 45 día 10 (ADR 0094): an época under the mouse, chosen, and undone — the canvas's own
+    // sheet swapped by the preview, then the document's. What is read is what the canvas computes: the
+    // flower opening the second section, and the small capitals of its title.
+    name: "Una época en «Estilo»: pasar viste el lienzo, pulsar «Clásica» y «Deshacer»",
+    run: async (page) => {
+      await press(page, rail(page, "Estilo"));
+      const card = (name: string) =>
+        page.getByRole("radiogroup", { name: "Épocas" }).getByRole("radio", { name, exact: true });
+      const frame = frameOf(page);
+      const flower = () =>
+        frame.locator("body").evaluate(() => {
+          const second = document.querySelectorAll("main > .rb-section")[1];
+          return second ? getComputedStyle(second, "::after").content : "no section";
+        });
+      const caps = () =>
+        frame
+          .locator("main > .rb-section")
+          .nth(1)
+          .locator("h2")
+          .first()
+          .evaluate((el) => getComputedStyle(el).fontVariantCaps);
+      const at = await middleOf(card("Clásica"));
+      await page.mouse.move(at.x, at.y);
+      await settle(page);
+      const previewed = await flower();
+      expectThat(previewed === '""', `under the mouse, Clásica's flower reads ${previewed}`);
+      await page.mouse.move(640, 30);
+      await settle(page);
+      expectThat((await flower()) === "none", "leaving left an ornament on the canvas");
+      await press(page, card("Clásica"));
+      await settle(page);
+      expectThat(
+        (await card("Clásica").getAttribute("aria-checked")) === "true",
+        "Clásica is not chosen",
+      );
+      expectThat((await flower()) === '""', "no flower after choosing Clásica");
+      const smallCaps = await caps();
+      expectThat(smallCaps === "small-caps", `the title is ${smallCaps}`);
+      await press(page, page.getByRole("button", { name: "Deshacer" }).first());
+      await settle(page);
+      expectThat((await flower()) === "none", "«Deshacer» left the flower");
+      expectThat(
+        (await card("Sin época").getAttribute("aria-checked")) === "true",
+        "«Sin época» is not chosen after «Deshacer»",
+      );
+      return undefined;
+    },
+  },
+  {
     name: "Descargar el ZIP",
     run: async (page) => {
       await press(page, page.getByRole("button", { name: "Descargar", exact: true }));

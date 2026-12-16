@@ -14119,3 +14119,37 @@ en rojo:
 | `test:golden` | 42: las 3 de las épocas regeneradas, las 35 de antes idénticas |
 | `lint` | los 84 avisos de siempre |
 
+### Día 10 — las épocas medidas (PR de `feat/las-epocas-medidas`)
+
+**Tus ajustes.** Al elegir, el 16 de diciembre, escogiste las cuatro opciones recomendadas sin pedir ningún
+cambio, así que no hay ajustes que hacer. Tampoco hay veto escrito a las dos decisiones de desarrollo del día 8: el
+velo que sostiene los adornos a 3:1 y el color principal cuando el acento no se ve. Siguen abiertas a tu veto en la
+nota de la ADR 0094.
+
+**La web publicada, en los tres motores.** Cada adorno se busca en los píxeles de la zona donde debe pintarse. La
+captura la decodifica el propio motor sobre un `<canvas>`, y la misma zona de la misma web sin época sirve de control.
+
+| Adorno | Chromium 153 | WebKit 26.6 | Firefox 155 |
+|---|---|---|---|
+| Moderna: la raya bajo un título | 96 px | 96 px | 96 px |
+| Clásica: la flor | 127 px | 128 px | 127 px |
+| Retro: la banda bajo la portada | 2 400 px | 2 400 px | 2 400 px |
+| Retro: los puntos | 106 px | 240 px | 104 px |
+
+Sin la época, la misma zona tiene 0 px en todos los casos. Los puntos son redondos en Chromium y Firefox y cuadrados
+en WebKit: el mismo `dotted`, dibujado a su manera por cada motor. La flor tiene además un techo: sin su máscara sería
+un cuadrado de 784 px, y el saboteo lo pone en rojo en los tres motores. Las versalitas de la Clásica y las mayúsculas
+de la Moderna también se leen en los tres.
+
+**El editor, en los tres motores.** La gira lleva un gesto nuevo: pasar el ratón por la Clásica viste el lienzo,
+pulsarla la elige y «Deshacer» la quita. Pasa en Chromium, WebKit y Firefox, y los otros 18 gestos de la gira también.
+
+**Pruebas y saboteos.** Dos saboteos, los dos en rojo en los tres motores: la flor sin su máscara y la banda sin
+altura.
+
+| Comprobación | Resultado |
+|---|---|
+| `pnpm e2e` | 438 verdes, 1 saltada (la de siempre) |
+| Gira de motores del editor | 19 gestos en los tres motores |
+| `engines.browser` | 48 en tres motores |
+
