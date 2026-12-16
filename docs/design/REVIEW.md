@@ -14257,3 +14257,33 @@ este cambio. «Cabecera» es palabra del oficio, así que el informe dice «la b
 | `test:golden` | 42, idénticas |
 | `lint` | los 84 avisos de siempre |
 
+### Día 13 — la página de ideas (PR de `docs/la-pagina-de-ideas`; nada de `apps/` ni de `packages/` cambia)
+
+**Lo que ves.** `docs/design/review/2026-12-ideas/index.html`, una página para elegir el sprint 46. Lleva seis ideas
+dibujadas sobre la taberna de las demos, a 1280 y 390 píxeles, con el renderer y el publicador de verdad:
+
+1. «Sorpréndeme», con dos sorpresas: Verde natural con la Retro, y Grafito con la Moderna.
+2. El modo oscuro.
+3. Una cinta de temporada en el acento.
+4. Separadores y texturas.
+5. Los servicios en sus tres formas.
+6. El modo presentación.
+
+Cada una lleva su coste y su encaje con las reglas. Debajo van las demás, costadas en una tabla: el pincel, la
+tarjeta al compartir en imagen, formatos nuevos, dos idiomas, el kit de marca y una fila para las tuyas. Al final, la
+recomendación.
+
+**El contraste, medido donde se pinta.** En cada captura, axe midió cada texto a la vista. Todas las ideas pasan
+salvo una. En los separadores, un texto gris queda a 4,48:1 sobre la franja tintada: el tono tendría que derivarse
+como el velo, y la página lo cuesta. Los textos sobre imagen, que axe no sabe medir, van contados aparte.
+
+**La competencia en 2026.** Va comparada en doce funciones, cada casilla con su fuente y su fecha: cincuenta fuentes,
+casi todas de las páginas de ayuda de Wix, Squarespace, Canva y Hostinger. Dos se comprobaron a mano el mismo día.
+Lo que no se pudo leer va dicho: las páginas de Canva no se dejaron leer, y el precio de Wix sale de un tercero. Lo
+que destaca: ninguno entrega una web que se abra sin sus servidores, ninguno tiene modo oscuro para quien visita ni
+modo presentación, y solo Wix tiene un «sorpréndeme» de toda la web, con IA.
+
+**La recomendación para el 46.** N8 primero, como quedó escrito. Después «Sorpréndeme» (1,5 días), las tres
+alternativas por sección (2) y las temporadas (2,5): son 8 días con N8. El modo oscuro, después, porque es el que
+más prueba pide.
+

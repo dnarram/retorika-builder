@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seis ideas sobre una web real</title>
+<style>
+  /* Los tokens del cromo, copiados de apps/editor/src/app/globals.css (16 de diciembre de 2026). Esta
+     página no importa nada: es estática y se abre desde disco. */
+  :root {
+    --ui-bg: #f5f7fa; --ui-surface: #ffffff; --ui-border: #e8ecf2; --ui-border-strong: #8490a1;
+    --ui-ink: #0f172a; --ui-muted: #5b6b82; --ui-brand: #156fe7; --ui-brand-surface: #e8f1fe;
+    --ui-brand-deep: #105cb1; --ui-danger: #b91c1c; --ui-ok: #0f766e;
+    --ui-radius-sm: 8px; --ui-radius: 12px; --ui-radius-lg: 16px;
+    --ui-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.05);
+  }
+  html { background: var(--ui-bg); color: var(--ui-ink); font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; padding: 32px 24px 64px; max-width: 1240px; margin-inline: auto; }
+  h1 { font-size: 28px; letter-spacing: -0.01em; margin: 0 0 8px; }
+  h2 { font-size: 22px; margin: 56px 0 12px; }
+  h3 { font-size: 15px; margin: 28px 0 8px; color: var(--ui-muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+  p, li { max-width: 78ch; }
+  p.lead { color: var(--ui-muted); margin-top: 0; }
+  code { font-size: 13px; background: var(--ui-bg); padding: 1px 5px; border-radius: 4px; }
+  .sheet { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); padding: 20px 24px; box-shadow: var(--ui-shadow-1); margin: 16px 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 12px 0 8px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 12px 0 8px; }
+  @media (max-width: 1000px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  figure { margin: 12px 0 0; background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); padding: 10px; }
+  figcaption { font-size: 13px; color: var(--ui-muted); margin-top: 8px; }
+  .pair { display: flex; gap: 8px; align-items: flex-start; height: 420px; overflow: hidden; border-radius: 6px; background: #eef1f5; }
+  .grid3 .pair { height: auto; flex-direction: column; }
+  .shot { display: block; overflow: hidden; height: 100%; }
+  .shot.desk { flex: 1 1 auto; }
+  .shot.phone { flex: 0 0 96px; }
+  .grid3 .shot.phone { flex: none; width: 160px; }
+  .shot img { display: block; width: 100%; height: auto; }
+  figure:hover .pair, figure:focus-within .pair { height: auto; max-height: none; }
+  table.plain { border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  table.plain.small { font-size: 13px; }
+  table.plain th, table.plain td { border-bottom: 1px solid var(--ui-border); padding: 6px 10px; text-align: left; vertical-align: top; }
+  td.ok { color: var(--ui-ok); } td.ko { color: var(--ui-danger); font-weight: 600; }
+  .cost { white-space: nowrap; font-weight: 600; }
+  .reco { border-left: 4px solid var(--ui-brand); }
+  .finding { border-left: 4px solid var(--ui-danger); }
+  sup { font-size: 11px; }
+  ol.small { font-size: 12px; color: var(--ui-muted); }
+  ol.small a { color: var(--ui-brand-deep); word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Seis ideas sobre una web real</h1>
+<p class="lead">Sprint 45, día 13 — 16 de diciembre de 2026. Nada de esto está en el editor: son propuestas dibujadas
+sobre el restaurante de las demos, con su coste, para elegir el sprint 46. La recomendación va al final, y elegir
+otra cosa, o nada, es una opción.</p>
+
+<div class="sheet">
+<h3>Cómo está hecho</h3>
+<p>La web es <strong>la taberna de las demos</strong>: las cinco respuestas de la caminata del e2e, la paleta de su logo
+y sus fotos del banco, construida con <strong>el renderer y el publicador de verdad</strong> (<code>buildSite</code>, el ZIP
+que recibe un cliente). Lo que el sistema ya tiene va de verdad: paletas, letras, medidas, <strong>las épocas</strong>
+que acabamos de hacer, las formas de cada sección y los fondos con motivos. Lo que todavía no existe va en una hoja de
+estilo o un elemento provisional, solo para la captura.</p>
+<p><strong>El contraste se mide donde se pinta.</strong> En cada captura, axe mide el contraste de cada texto a la vista
+y la tabla dice cuántos midió, el más justo y cuántos quedan por debajo de 4,5. Axe no sabe medir un texto sobre una
+imagen, y esos van aparte, como «sin medir». A 1280 y 390 píxeles, sin movimiento.</p>
+</div>
+
+<h2>Hoy</h2>
+<figure><div class="pair"><a class="shot desk" href="hoy-1280.webp"><img src="hoy-1280.webp" width="1280" height="2254" loading="lazy" alt="hoy a 1280 px"></a><a class="shot phone" href="hoy-390.webp"><img src="hoy-390.webp" width="390" height="3194" loading="lazy" alt="hoy a 390 px"></a></div><figcaption>La taberna tal como sale hoy de las cinco preguntas, con la paleta de su logo.</figcaption></figure><table class="plain small"><thead><tr><th>Ancho</th><th>Textos medidos por axe</th><th>El más justo</th><th>Bajo 4,5</th><th>Sin medir</th></tr></thead><tbody><tr><td>1280 px</td><td>31</td><td class="ok">4,94:1</td><td class="ok">0</td><td>0</td></tr><tr><td>390 px</td><td>31</td><td class="ok">4,94:1</td><td class="ok">0</td><td>0</td></tr></tbody></table>
+
+<h2>1. «Sorpréndeme»</h2>
+<p><strong>Qué es.</strong> Un botón en «Estilo»: cada pulsación da a la web otra combinación coherente de paleta, letra,
+medida, época y formas de sus secciones, sacada del sistema que ya existe. Un paso del historial: «Deshacer» la
+devuelve. Es la mecánica que el CEO pidió con más ganas, y las épocas la hacen posible: <strong>con una pulsación, la
+web cambia de década</strong>.</p>
+<div class="grid2"><figure><div class="pair"><a class="shot desk" href="sorpresa-9-1280.webp"><img src="sorpresa-9-1280.webp" width="1280" height="3062" loading="lazy" alt="sorpresa-9 a 1280 px"></a><a class="shot phone" href="sorpresa-9-390.webp"><img src="sorpresa-9-390.webp" width="390" height="3655" loading="lazy" alt="sorpresa-9 a 390 px"></a></div><figcaption>Sorpresa 1: paleta «Verde natural» · época Retro, con su letra y su medida · cover «image-background», services «split», location «split»</figcaption></figure><figure><div class="pair"><a class="shot desk" href="sorpresa-16-1280.webp"><img src="sorpresa-16-1280.webp" width="1280" height="2084" loading="lazy" alt="sorpresa-16 a 1280 px"></a><a class="shot phone" href="sorpresa-16-390.webp"><img src="sorpresa-16-390.webp" width="390" height="2958" loading="lazy" alt="sorpresa-16 a 390 px"></a></div><figcaption>Sorpresa 2: paleta «Grafito» · época Moderna, con su letra y su medida · cover «image-left», gallery «side», location «split»</figcaption></figure></div><table class="plain small"><thead><tr><th>Ancho</th><th>Textos medidos por axe</th><th>El más justo</th><th>Bajo 4,5</th><th>Sin medir</th></tr></thead><tbody><tr><td>1280 px</td><td>27</td><td class="ok">5,23:1</td><td class="ok">0</td><td>4</td></tr><tr><td>390 px</td><td>29</td><td class="ok">5,23:1</td><td class="ok">0</td><td>2</td></tr></tbody></table><table class="plain small"><thead><tr><th>Ancho</th><th>Textos medidos por axe</th><th>El más justo</th><th>Bajo 4,5</th><th>Sin medir</th></tr></thead><tbody><tr><td>1280 px</td><td>31</td><td class="ok">6,91:1</td><td class="ok">0</td><td>0</td></tr><tr><td>390 px</td><td>31</td><td class="ok">6,91:1</td><td class="ok">0</td><td>0</td></tr></tbody></table>
+<p><strong>Coste: 1,5 días.</strong> Solo el editor. Elige entre valores que ya tienen sus pares probados, así que no hay
+contraste nuevo que probar. Ninguna web guardada cambia sola.</p>
+
+<h2>2. Modo oscuro</h2>
+<p><strong>Qué es.</strong> La web se pone oscura cuando el teléfono de quien la visita está en modo oscuro, sin que el
+dueño haga nada más que encenderlo. Va dibujada con la paleta oscura que el editor ya deriva del logo.</p>
+<figure><div class="pair"><a class="shot desk" href="oscuro-1280.webp"><img src="oscuro-1280.webp" width="1280" height="2254" loading="lazy" alt="oscuro a 1280 px"></a><a class="shot phone" href="oscuro-390.webp"><img src="oscuro-390.webp" width="390" height="3194" loading="lazy" alt="oscuro a 390 px"></a></div><figcaption>La misma web cuando el teléfono de quien la visita está en modo oscuro: la paleta oscura que el editor ya deriva del logo («De tu logo, oscura»).</figcaption></figure><table class="plain small"><thead><tr><th>Ancho</th><th>Textos medidos por axe</th><th>El más justo</th><th>Bajo 4,5</th><th>Sin medir</th></tr></thead><tbody><tr><td>1280 px</td><td>31</td><td class="ok">4,50:1</td><td class="ok">0</td><td>0</td></tr><tr><td>390 px</td><td>31</td><td class="ok">4,50:1</td><td class="ok">0</td><td>0</td></tr></tbody></table>
+<p><strong>Coste: 3 días y una versión del esquema.</strong> El renderer escribe la versión oscura dentro de una consulta
+<code>prefers-color-scheme: dark</code>, sin script. Hay que probar los ocho pares en oscuro para cada paleta, y el velo de
+los motivos también en oscuro (+0,5). Es opcional y apagado de partida: ninguna web guardada cambia.</p>
+
+<h2>3. Temporadas, con la cinta de acento</h2>
+<p><strong>Qué es.</strong> Una cinta arriba con un aviso de temporada («Abierto en Nochebuena hasta las 18:00»), en el
+color de acento, con la tinta que mejor se lee sobre él. El plan ya la nombraba como el segundo uso del acento,
+después de las épocas.</p>
+<figure><div class="pair"><a class="shot desk" href="temporada-1280.webp"><img src="temporada-1280.webp" width="1280" height="2294" loading="lazy" alt="temporada a 1280 px"></a><a class="shot phone" href="temporada-390.webp"><img src="temporada-390.webp" width="390" height="3254" loading="lazy" alt="temporada a 390 px"></a></div><figcaption>Una cinta arriba con un aviso de temporada, en el color de acento (#AD5400) con la tinta que mejor se lee sobre él (#FFFFFF).</figcaption></figure><table class="plain small"><thead><tr><th>Ancho</th><th>Textos medidos por axe</th><th>El más justo</th><th>Bajo 4,5</th><th>Sin medir</th></tr></thead><tbody><tr><td>1280 px</td><td>33</td><td class="ok">4,94:1</td><td class="ok">0</td><td>0</td></tr><tr><td>390 px</td><td>33</td><td class="ok">4,94:1</td><td class="ok">0</td><td>0</td></tr></tbody></table>
+<p><strong>Coste: 2,5 días y una versión del esquema.</strong> Una web estática no sabe qué día es sin script, así que la
+cinta no se quita sola: el dueño la enciende y la apaga, y el editor le recuerda quitarla cuando pasa la fecha que
+escribió. La tinta sobre el acento se elige y se mide como la del relleno (ADR 0074).</p>
+
+<h2>4. Separadores y texturas</h2>
+<p><strong>Qué es.</strong> Secciones alternas en un tono del color principal, cortadas en diagonal, y una textura de papel
+bajo una sección. Son las piezas atrevidas que dejaste fuera de las épocas, ofrecidas aparte.</p>
+<figure><div class="pair"><a class="shot desk" href="separadores-1280.webp"><img src="separadores-1280.webp" width="1280" height="2382" loading="lazy" alt="separadores a 1280 px"></a><a class="shot phone" href="separadores-390.webp"><img src="separadores-390.webp" width="390" height="3514" loading="lazy" alt="separadores a 390 px"></a></div><figcaption>Las secciones pares en un tono del principal, cortadas en diagonal; los servicios sobre papel (un fondo con motivos de verdad, ADR 0081, con el velo que el motor deriva: 78 %).</figcaption></figure><table class="plain small"><thead><tr><th>Ancho</th><th>Textos medidos por axe</th><th>El más justo</th><th>Bajo 4,5</th><th>Sin medir</th></tr></thead><tbody><tr><td>1280 px</td><td>22</td><td class="ko">4,48:1</td><td class="ko">1</td><td>9</td></tr><tr><td>390 px</td><td>22</td><td class="ko">4,48:1</td><td class="ko">1</td><td>9</td></tr></tbody></table>
+<div class="sheet finding">
+<p><strong>Lo que la medida enseñó.</strong> Sobre la franja tintada, un texto gris queda a <strong>4,48:1</strong>, por
+debajo de 4,5. El tono se tendría que derivar como el velo de los motivos, rebajándolo hasta que todos los pares pasen,
+y no fijar un 7 % a ojo. Y el papel casi no se ve: con esta paleta el motor lo vela al 78 %, que es su trabajo. Lo
+mismo enseñó el día 1: la textura depende de la paleta.</p>
+</div>
+<p><strong>Coste: 2,5 días.</strong> El renderer, con el tono derivado y probado (+0,5 sobre lo dibujado) y una pequeña
+biblioteca de texturas sobre los fondos con motivos que ya existen. Es opcional: ninguna web guardada cambia.</p>
+
+<h2>5. Tres alternativas por sección</h2>
+<p><strong>Qué es.</strong> Al elegir una sección, «Otra forma» enseña sus formas una al lado de otra, en pequeño, con el
+contenido del dueño, y se elige con una pulsación. Aquí van los servicios en sus tres formas del catálogo.</p>
+<div class="grid3"><figure><div class="pair"><a class="shot desk" href="alternativa-stacked-1280.webp"><img src="alternativa-stacked-1280.webp" width="1280" height="315" loading="lazy" alt="alternativa-stacked a 1280 px"></a><a class="shot phone" href="alternativa-stacked-390.webp"><img src="alternativa-stacked-390.webp" width="390" height="417" loading="lazy" alt="alternativa-stacked a 390 px"></a></div><figcaption>«stacked»</figcaption></figure><figure><div class="pair"><a class="shot desk" href="alternativa-side-1280.webp"><img src="alternativa-side-1280.webp" width="1280" height="280" loading="lazy" alt="alternativa-side a 1280 px"></a><a class="shot phone" href="alternativa-side-390.webp"><img src="alternativa-side-390.webp" width="390" height="417" loading="lazy" alt="alternativa-side a 390 px"></a></div><figcaption>«side»</figcaption></figure><figure><div class="pair"><a class="shot desk" href="alternativa-split-1280.webp"><img src="alternativa-split-1280.webp" width="1280" height="273" loading="lazy" alt="alternativa-split a 1280 px"></a><a class="shot phone" href="alternativa-split-390.webp"><img src="alternativa-split-390.webp" width="390" height="417" loading="lazy" alt="alternativa-split a 390 px"></a></div><figcaption>«split»</figcaption></figure></div>
+<p><strong>Coste: 2 días.</strong> Solo el editor: las formas ya existen en el catálogo (dos o tres por sección) y se dibujan
+con el renderer de siempre. Ninguna web publicada cambia hasta que se elige.</p>
+
+<h2>6. Modo presentación</h2>
+<p><strong>Qué es.</strong> La web a pantalla completa, una sección por pantalla, con las flechas para pasar, para enseñarla
+en una reunión o desde un portátil en el mostrador.</p>
+<figure><div class="pair"><a class="shot desk" href="presentacion-1280.webp"><img src="presentacion-1280.webp" width="1280" height="900" loading="lazy" alt="presentacion a 1280 px"></a><a class="shot phone" href="presentacion-390.webp"><img src="presentacion-390.webp" width="390" height="844" loading="lazy" alt="presentacion a 390 px"></a></div><figcaption>Una sección por pantalla, a pantalla completa, con el número de la diapositiva: para enseñar la web en una reunión.</figcaption></figure><table class="plain small"><thead><tr><th>Ancho</th><th>Textos medidos por axe</th><th>El más justo</th><th>Bajo 4,5</th><th>Sin medir</th></tr></thead><tbody><tr><td>1280 px</td><td>26</td><td class="ok">4,94:1</td><td class="ok">0</td><td>0</td></tr><tr><td>390 px</td><td>26</td><td class="ok">4,94:1</td><td class="ok">0</td><td>0</td></tr></tbody></table>
+<p><strong>Coste: 1,5 días.</strong> Solo en el editor, que ya lleva script: la web publicada no gana ni un byte. Publicarla
+como diapositivas pediría script para las flechas, y eso choca con la regla de la web estática.</p>
+
+<h2>Todas, con su coste</h2>
+<table class="plain">
+<thead><tr><th>Idea</th><th>Dónde vive</th><th>Coste</th><th>Esquema</th><th>Encaje con las reglas</th></tr></thead>
+<tbody>
+<tr><td>«Sorpréndeme»</td><td>Editor</td><td class="cost">1,5 días</td><td>No</td><td>Usa lo que existe; sin script; ninguna web guardada cambia</td></tr>
+<tr><td>Modo oscuro</td><td>Renderer</td><td class="cost">3,5 días</td><td>Sí</td><td>Sin script (una consulta de medios); opcional; ocho pares más que probar por paleta</td></tr>
+<tr><td>Temporadas</td><td>Renderer y editor</td><td class="cost">2,5 días</td><td>Sí</td><td>Sin script, y por eso no se quita sola; segundo uso del acento</td></tr>
+<tr><td>Separadores y texturas</td><td>Renderer</td><td class="cost">2,5 días</td><td>Sí</td><td>Sin script; el tono derivado y probado, no a ojo</td></tr>
+<tr><td>Tres alternativas por sección</td><td>Editor</td><td class="cost">2 días</td><td>No</td><td>Usa las formas del catálogo</td></tr>
+<tr><td>Modo presentación</td><td>Editor</td><td class="cost">1,5 días</td><td>No</td><td>Nada en la web publicada</td></tr>
+<tr><td>Pincel (copiar el estilo de un texto a otro)</td><td>Editor</td><td class="cost">1,5 días</td><td>No</td><td>Copia referencias del sistema (regla 6), nunca valores sueltos</td></tr>
+<tr><td>Tarjeta al compartir en imagen</td><td>Editor y publicador</td><td class="cost">2 días</td><td>No</td><td>WhatsApp no pinta SVG: el editor dibujaría un PNG de la portada con el nombre. Añade un fichero al ZIP de las webs con dirección: opcional o con su ADR</td></tr>
+<tr><td>Formatos nuevos de sección (carta con alérgenos, horario de temporada, reservas)</td><td>Catálogo y renderer</td><td class="cost">1–2 días cada uno</td><td>Según el formato</td><td>Cada uno con su contraste y su derivación a móvil</td></tr>
+<tr><td>Dos idiomas</td><td>Esquema, renderer y editor</td><td class="cost">8–10 días</td><td>Sí, grande</td><td>Sin script: una página por idioma y enlaces entre ellas. El cambio más grande de la lista</td></tr>
+<tr><td>Kit de marca (logo, colores y letras para descargar)</td><td>Editor</td><td class="cost">2 días</td><td>No</td><td>Fuera del ZIP, como el QR</td></tr>
+<tr><td><strong>Las tuyas</strong></td><td colspan="4">Dímelas y las costamos con el mismo rasero.</td></tr>
+</tbody>
+</table>
+
+<h2>La competencia en 2026</h2>
+<p>Wix, Squarespace, Canva Sites y Hostinger, mirados el 16 de diciembre de 2026 en sus propias páginas de ayuda y de precios, con alguna fuente tercera que va marcada. Cada casilla lleva su fuente. Dos se comprobaron a mano el mismo día (la barra de anuncios de Squarespace y el QR de Hostinger). <strong>Lo que no se pudo leer va dicho</strong>: las páginas de ayuda de Canva no se dejaron leer y su columna sale de lo que muestra el buscador, por eso sus fuentes van «sin fecha»; el precio de Wix sale de una fuente tercera, porque su página de precios no se pudo leer. «No encontrado» quiere decir eso, no «no lo tiene».</p>
+<table class="plain small"><thead><tr><th></th><th>Wix</th><th>Squarespace</th><th>Canva Sites</th><th>Hostinger</th></tr></thead><tbody>
+<tr><td><strong>«Sorpréndeme» o rediseño con IA</strong></td><td>Sí, con IA: «Regenerate Design», «Tweak Design», «Shuffle these colors». La página de producto dice «en un clic»; la ayuda describe varios pasos<sup>1</sup></td><td>Parcial: los temas cambian letra, colores y botones de una vez, pero se eligen, no se sortean, y no tocan la maquetación<sup>2</sup></td><td>Parcial: «Styles» baraja paleta y letra; no cambia la maquetación<sup>3</sup></td><td>No encontrado: la IA genera secciones nuevas al estilo de la web, sin botón de rediseño<sup>4</sup></td></tr>
+<tr><td><strong>Modo oscuro de la web publicada</strong></td><td>No nativo: apps de terceros o código<sup>5</sup></td><td>No nativo: plugins de pago, según un tercero<sup>6</sup></td><td>No encontrado: solo el del editor<sup>7</sup></td><td>No encontrado: solo el del editor<sup>8</sup></td></tr>
+<tr><td><strong>Avisos de temporada (barra de anuncios)</strong></td><td>Sin barra nativa: una franja pegada a la cabecera, un pop-up o apps<sup>9</sup></td><td>Sí, nativa, en todas las páginas salvo portadas; no se programa<sup>10</sup></td><td>No encontrado<sup>11</sup></td><td>Sí, «sticky bar» sobre el menú; no se programa<sup>12</sup></td></tr>
+<tr><td><strong>Separadores, formas y fondos con patrón</strong></td><td>Sí, separadores con forma; patrones no confirmados<sup>13</sup></td><td>Sí, separadores en el borde y fondos de imagen o vídeo<sup>14</sup></td><td>Sí, como elementos de su biblioteca<sup>15</sup></td><td>Separadores no encontrados; fondos de color, degradado, imagen o vídeo<sup>16</sup></td></tr>
+<tr><td><strong>Varias formas por sección</strong></td><td>Sí: secciones prediseñadas y «Change Layout»<sup>17</sup></td><td>Sí: «Layout Switcher» en un clic<sup>18</sup>; «Auto layouts» con 3 variantes<sup>19</sup></td><td>Parcial: sugerencias de maquetación, documentadas para presentaciones<sup>20</sup></td><td>Sí al añadir; no se cambia la de una sección ya puesta<sup>21</sup></td></tr>
+<tr><td><strong>Modo presentación de la web</strong></td><td>No encontrado<sup>22</sup></td><td>No encontrado<sup>23</sup></td><td>«Present» existe para sus diseños; no confirmado para webs<sup>24</sup></td><td>No encontrado<sup>21</sup></td></tr>
+<tr><td><strong>Códigos QR</strong></td><td>Sí, en una herramienta aparte (Wixel)<sup>25</sup></td><td>Sí, por página, en PNG<sup>26</sup></td><td>Sí, en el panel de publicar<sup>27</sup></td><td>Sí, por página; exige dominio propio y aún no admite logo<sup>28</sup></td></tr>
+<tr><td><strong>Web en dos idiomas</strong></td><td>Sí, nativo, con traducción automática<sup>29</sup></td><td>Sí, con Weglot (externo, de pago)<sup>30</sup></td><td>No nativo<sup>31</sup></td><td>Sí, hasta 4 idiomas, duplicando páginas<sup>32</sup></td></tr>
+<tr><td><strong>Kit de marca</strong></td><td>Sí, por web y en Wixel<sup>33, 34, 35</sup></td><td>No como kit reutilizable<sup>18, 2</sup></td><td>Sí, Brand Kit (gratis: 3 colores)<sup>36</sup></td><td>No encontrado<sup>37</sup></td></tr>
+<tr><td><strong>Imagen al compartir automática</strong></td><td>No: se sube a mano<sup>38</sup></td><td>No: se sube a mano<sup>39</sup></td><td>No encontrado en su ayuda<sup>40</sup></td><td>No: se sube a mano<sup>41</sup></td></tr>
+<tr><td><strong>Plan más barato con dominio propio</strong></td><td>Light, 14 €/mes al año, más IVA (fuente tercera)<sup>42</sup></td><td>Basic, 12 €/mes al año<sup>43</sup></td><td>Canva Pro, 110 €/año<sup>36, 44</sup></td><td>2,59 €/mes pagando 48 meses; renueva a 9,99 €<sup>45</sup></td></tr>
+<tr><td><strong>Descargar la web y abrirla sin sus servidores</strong></td><td>No como HTML: en beta exporta un proyecto React que hay que compilar<sup>46</sup></td><td>No: solo XML para WordPress<sup>47</sup></td><td>No encontrado para webs<sup>48</sup></td><td>No como HTML: un proyecto React/Vite que hay que compilar<sup>49</sup>, o contenido a WordPress<sup>50</sup></td></tr>
+</tbody></table>
+<div class="sheet"><h3>Lo que se ve en la tabla</h3><ul>
+<li><strong>Nadie entrega una web que se abra sin sus servidores.</strong> Wix en beta y Hostinger exportan proyectos que hay que compilar; Squarespace, XML para WordPress; Canva, nada. Es lo nuestro, y ninguno lo tiene.</li>
+<li><strong>Nadie tiene modo oscuro para quien visita la web</strong> ni modo presentación de la web. Son terreno libre.</li>
+<li><strong>Nadie genera solo la imagen al compartir</strong>: en los tres que la documentan se sube a mano.</li>
+<li><strong>Un «sorpréndeme» de verdad, de toda la web, solo lo tiene Wix</strong>, con IA. Squarespace y Canva barajan colores y letra sin tocar la maquetación. El nuestro barajaría también la época y las formas, sin IA y con cada par probado.</li>
+<li><strong>Los cuatro tienen QR</strong>, que acabamos de hacer, y el nuestro lleva el color de la marca, que el de Hostinger aún no. <strong>Squarespace y Hostinger tienen barra de avisos, y Wix una franja</strong>; <strong>Wix y Squarespace cambian la forma de una sección ya puesta</strong>; tres de cuatro hacen webs en dos idiomas. Las temporadas y las tres alternativas igualan lo que un dueño ya espera.</li>
+</ul></div>
+<h3>Fuentes</h3><ol class="small">
+<li><a href="https://support.wix.com/en/article/wix-editor-creating-an-ai-generated-site">https://support.wix.com/en/article/wix-editor-creating-an-ai-generated-site</a> — actualizada el 20-07-2026</li>
+<li><a href="https://support.squarespace.com/hc/articles/205815788">https://support.squarespace.com/hc/articles/205815788</a> — 17-08-2026</li>
+<li><a href="https://www.canva.com/help/color-and-font-combinations/">https://www.canva.com/help/color-and-font-combinations/</a> — sin fecha</li>
+<li><a href="https://www.hostinger.com/support/hostinger-ai-builder-manual-mode-how-pages-and-sections-match-your-sites-mood/">https://www.hostinger.com/support/hostinger-ai-builder-manual-mode-how-pages-and-sections-match-your-sites-mood/</a> — 29-10-2026</li>
+<li><a href="https://www.wix.com/app-market/dark-and-light-mode">https://www.wix.com/app-market/dark-and-light-mode</a> — sin fecha</li>
+<li><a href="https://whatsquare.space/blog/how-to-enable-a-dark-mode-toggle-on-your-squarespace-site">https://whatsquare.space/blog/how-to-enable-a-dark-mode-toggle-on-your-squarespace-site</a> — 25-03-2026, tercero</li>
+<li><a href="https://www.canva.com/help/light-and-dark-mode-settings/">https://www.canva.com/help/light-and-dark-mode-settings/</a> — sin fecha</li>
+<li><a href="https://www.hostinger.com/support/6611782-how-to-use-hostinger-ai-builder-manual-mode/">https://www.hostinger.com/support/6611782-how-to-use-hostinger-ai-builder-manual-mode/</a> — 09-11-2026</li>
+<li><a href="https://support.wix.com/en/article/adding-an-announcement-to-your-site">https://support.wix.com/en/article/adding-an-announcement-to-your-site</a> — 12-02-2026</li>
+<li><a href="https://support.squarespace.com/hc/en-us/articles/205815318-Add-an-announcement-bar">https://support.squarespace.com/hc/en-us/articles/205815318-Add-an-announcement-bar</a> — 01-09-2026, comprobada a mano</li>
+<li><a href="https://www.canva.com/help/canva-websites/">https://www.canva.com/help/canva-websites/</a> — sin fecha</li>
+<li><a href="https://www.hostinger.com/support/6511583-hostinger-ai-builder-manual-mode-how-to-add-a-sticky-bar/">https://www.hostinger.com/support/6511583-hostinger-ai-builder-manual-mode-how-to-add-a-sticky-bar/</a> — 29-10-2026</li>
+<li><a href="https://support.wix.com/en/article/wix-editor-about-shape-dividers">https://support.wix.com/en/article/wix-editor-about-shape-dividers</a> — 26-03-2026</li>
+<li><a href="https://support.squarespace.com/hc/en-us/articles/46489938125965-Style-page-sections">https://support.squarespace.com/hc/en-us/articles/46489938125965-Style-page-sections</a> — 17-06-2026</li>
+<li><a href="https://www.canva.com/features/textures/">https://www.canva.com/features/textures/</a> — sin fecha</li>
+<li><a href="https://www.hostinger.com/support/6462732-website-builder-how-to-change-the-section-background/">https://www.hostinger.com/support/6462732-website-builder-how-to-change-the-section-background/</a> — 29-10-2026</li>
+<li><a href="https://support.wix.com/en/article/wix-harmony-editor-adding-and-customizing-sections">https://support.wix.com/en/article/wix-harmony-editor-adding-and-customizing-sections</a> — 16-11-2026</li>
+<li><a href="https://www.squarespace.com/blog/guide-to-squarespace-ai-tools">https://www.squarespace.com/blog/guide-to-squarespace-ai-tools</a> — 15-09-2026</li>
+<li><a href="https://support.squarespace.com/hc/en-us/articles/360057763852-Auto-layouts">https://support.squarespace.com/hc/en-us/articles/360057763852-Auto-layouts</a> — 28-10-2026</li>
+<li><a href="https://www.canva.com/help/using-layouts/">https://www.canva.com/help/using-layouts/</a> — sin fecha</li>
+<li><a href="https://www.hostinger.com/support/6475040-website-builder-how-to-add-and-manage-website-sections/">https://www.hostinger.com/support/6475040-website-builder-how-to-add-and-manage-website-sections/</a> — 29-10-2026</li>
+<li><a href="https://support.wix.com/en/article/wix-editor-request-full-screen-mode-for-gallery-images">https://support.wix.com/en/article/wix-editor-request-full-screen-mode-for-gallery-images</a> — 02-07-2025</li>
+<li><a href="https://deer-raspberry-350.squarespace.com/squarespace-tutorials/slideshow-cover-page">https://deer-raspberry-350.squarespace.com/squarespace-tutorials/slideshow-cover-page</a> — sin fecha, tercero</li>
+<li><a href="https://www.canva.com/help/presentation-modes/">https://www.canva.com/help/presentation-modes/</a> — sin fecha</li>
+<li><a href="https://support.wix.com/en/article/creating-a-qr-code-with-the-wix-qr-code-generator">https://support.wix.com/en/article/creating-a-qr-code-with-the-wix-qr-code-generator</a> — 14-12-2026</li>
+<li><a href="https://support.squarespace.com/hc/en-us/articles/34989402663565-Creating-QR-codes">https://support.squarespace.com/hc/en-us/articles/34989402663565-Creating-QR-codes</a> — 25-02-2026</li>
+<li><a href="https://www.canva.com/help/share-as-website">https://www.canva.com/help/share-as-website</a> — sin fecha</li>
+<li><a href="https://www.hostinger.com/support/8908627-hostinger-ai-builder-manual-mode-how-to-generate-a-qr-code-of-a-page/">https://www.hostinger.com/support/8908627-hostinger-ai-builder-manual-mode-how-to-generate-a-qr-code-of-a-page/</a> — 29-10-2026, comprobada a mano</li>
+<li><a href="https://support.wix.com/en/article/wix-multilingual-an-overview">https://support.wix.com/en/article/wix-multilingual-an-overview</a> — 07-12-2026</li>
+<li><a href="https://support.squarespace.com/hc/en-us/articles/205809778-Creating-a-multilingual-site-with-Weglot">https://support.squarespace.com/hc/en-us/articles/205809778-Creating-a-multilingual-site-with-Weglot</a> — 03-04-2026</li>
+<li><a href="https://www.canva.com/features/translate/">https://www.canva.com/features/translate/</a> — sin fecha</li>
+<li><a href="https://www.hostinger.com/support/6435770-website-builder-how-to-add-multiple-languages/">https://www.hostinger.com/support/6435770-website-builder-how-to-add-multiple-languages/</a> — 29-10-2026</li>
+<li><a href="https://support.wix.com/en/article/wix-harmony-editor-about-your-sites-brand">https://support.wix.com/en/article/wix-harmony-editor-about-your-sites-brand</a> — 11-10-2026</li>
+<li><a href="https://support.wix.com/en/article/wixel-working-with-brands">https://support.wix.com/en/article/wixel-working-with-brands</a> — 14-12-2026</li>
+<li><a href="https://support.wix.com/en/article/enterprise-solution-setting-up-and-managing-brand-kits">https://support.wix.com/en/article/enterprise-solution-setting-up-and-managing-brand-kits</a> — 05-10-2026</li>
+<li><a href="https://www.canva.com/es_es/precios/">https://www.canva.com/es_es/precios/</a> — sin fecha</li>
+<li><a href="https://www.hostinger.com/support/how-to-design-a-logo-with-hostinger-agent/">https://www.hostinger.com/support/how-to-design-a-logo-with-hostinger-agent/</a> — 15-12-2026</li>
+<li><a href="https://support.wix.com/en/article/changing-your-social-share-image">https://support.wix.com/en/article/changing-your-social-share-image</a> — 25-01-2026</li>
+<li><a href="https://support.squarespace.com/hc/en-us/articles/205812778-Add-social-sharing-images">https://support.squarespace.com/hc/en-us/articles/205812778-Add-social-sharing-images</a> — 09-10-2026</li>
+<li><a href="https://www.canva.com/help/website-settings/">https://www.canva.com/help/website-settings/</a> — sin fecha</li>
+<li><a href="https://www.hostinger.com/support/6466412-hostinger-ai-builder-manual-mode-how-to-add-link-preview-images/">https://www.hostinger.com/support/6466412-hostinger-ai-builder-manual-mode-how-to-add-link-preview-images/</a> — 29-10-2026</li>
+<li><a href="https://impulsaecommerce.com/precios-wix/">https://impulsaecommerce.com/precios-wix/</a> — 27-08-2026, tercero</li>
+<li><a href="https://es.squarespace.com/precios">https://es.squarespace.com/precios</a> — consultada el 16-12-2026</li>
+<li><a href="https://www.canva.com/help/publishing-websites-own-domains/">https://www.canva.com/help/publishing-websites-own-domains/</a> — sin fecha</li>
+<li><a href="https://www.hostinger.com/es/creador-de-paginas-web">https://www.hostinger.com/es/creador-de-paginas-web</a> — consultada el 16-12-2026</li>
+<li><a href="https://support.wix.com/en/article/import-export-site-code">https://support.wix.com/en/article/import-export-site-code</a> — 02-12-2026</li>
+<li><a href="https://support.squarespace.com/hc/en-us/articles/206566687-Exporting-your-site">https://support.squarespace.com/hc/en-us/articles/206566687-Exporting-your-site</a> — 10-12-2026</li>
+<li><a href="https://www.canva.com/help/test-and-export-canva-email/">https://www.canva.com/help/test-and-export-canva-email/</a> — sin fecha</li>
+<li><a href="https://www.hostinger.com/support/10771345-hostinger-ai-builder-agentic-mode-how-to-export-code/">https://www.hostinger.com/support/10771345-hostinger-ai-builder-agentic-mode-how-to-export-code/</a> — 09-12-2026</li>
+<li><a href="https://www.hostinger.com/support/6572573-hostinger-ai-builder-manual-mode-how-to-export-content-to-wordpress/">https://www.hostinger.com/support/6572573-hostinger-ai-builder-manual-mode-how-to-export-content-to-wordpress/</a> — 29-10-2026</li>
+</ol>
+
+
+<h2>Encaje con las reglas</h2>
+<ul>
+  <li><strong>Script.</strong> Ninguna de las seis pone script en la web publicada. El modo presentación lo deja en el
+  editor; las temporadas no se quitan solas por esa misma regla.</li>
+  <li><strong>Webs guardadas.</strong> Todas son opcionales o viven en el editor: ninguna web guardada cambia de aspecto
+  sin que su dueño lo pida. Las que tocan el renderer van con su versión del esquema y su ADR.</li>
+  <li><strong>El acento.</strong> Ya lo usan las épocas. La cinta de temporada sería su segundo uso, como decía el plan,
+  con su tinta medida.</li>
+</ul>
+
+<div class="sheet reco">
+<h3>Mi recomendación para el 46</h3>
+<p><strong>Primero N8</strong> (2 días y sus notas), como quedó escrito al cerrar el día 5. Después, tres ideas que se
+ven y se entienden en una reunión, y que caben juntas:</p>
+<ol>
+  <li><strong>«Sorpréndeme»</strong> (1,5 días): lo que el CEO pidió, y las épocas lo hacen posible ya.</li>
+  <li><strong>Tres alternativas por sección</strong> (2 días): la misma idea a escala de una sección, sin tocar la web
+  publicada.</li>
+  <li><strong>Temporadas</strong> (2,5 días): llega a tiempo para enero y da al acento su segundo uso.</li>
+</ol>
+<p>Son 8 días con N8, y dejan sitio a lo que quede del backlog. El modo oscuro, después: es el que más prueba pide.</p>
+</div>
+</body>
+</html>
