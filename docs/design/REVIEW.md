@@ -14095,3 +14095,27 @@ selectores ya no cuentan con secciones contiguas, y una prueba lo impide. En la 
 **La previsualización no se cortó.** El plan la nombraba como la pieza a cortar. Salió barata porque una época no
 cambia el HTML, solo la hoja: se escribe la hoja que tendría la página y se devuelve la suya al salir.
 
+**Lo que cambió en otras caminatas.** Tres caminatas de las paletas del sprint 38 se pusieron en rojo, por lo
+previsto. Una pulsaba Tab desde la cruz y esperaba «Neutra»: ahora la primera parada es la tarjeta de época que
+lleva la web. Las otras dos pasaban el ratón por tarjetas que han quedado por debajo de la vista del panel. Ahora
+traen la tarjeta a la vista antes de medirla.
+
+**Pruebas y saboteos.** Dos caminatas nuevas. La primera pasa el ratón, pulsa, deshace, quita la época, cambia la
+paleta y abre el ZIP desde disco sin una sola petición fallida. La segunda recorre el teclado. Seis saboteos, todos
+en rojo:
+
+1. La época sin el tema que trae.
+2. La frase siempre visible.
+3. La previsualización que no devuelve la hoja.
+4. La tarjeta sin su etiqueta calculada.
+5. Las flechas que eligen.
+6. El `+` entre secciones de vuelta.
+
+| Comprobación | Resultado |
+|---|---|
+| `pnpm test` | 5 256 en 248 ficheros |
+| `pnpm e2e` | 435 verdes y las 3 del sprint 38 arregladas y verdes después |
+| `test:a11y` | 2 428 en 15 ficheros |
+| `test:golden` | 42: las 3 de las épocas regeneradas, las 35 de antes idénticas |
+| `lint` | los 84 avisos de siempre |
+
