@@ -9,6 +9,7 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import {
   type Browser,
   chromium,
@@ -21,14 +22,17 @@ import { GALLERY_SAMPLE_COUNT } from "@retorika/generator";
 import { encodeQr, qrColours, qrSvg } from "@retorika/qr";
 import { PALETTES } from "@retorika/tokens";
 import { afterAll, beforeAll, it, describe as vitestDescribe } from "vitest";
+import { ciSummaryOf, kb } from "../src/editor/siteReport.ts";
 import {
   afterTheEdit,
   axeSerious,
   extractAll,
+  extractFileBytes,
   focus,
   imageLoaded,
   intoTheCanvas,
   keyboardTo,
+  listZipEntries,
   PHOTO_INPUT,
   PREVIEW,
   pointIn,
@@ -949,6 +953,81 @@ describe("sprint 45 día 11 — el QR con la marca", () => {
       } finally {
         await opened.context().close();
       }
+    } finally {
+      await page.context().close();
+    }
+  }, 120_000);
+});
+
+/**
+ * **Sprint 45 día 12 — el informe de la web** (ADR 0096). «Una hoja que dice cuánto pesa, que no lleva script y que
+ * cabe en móvil, tableta y ordenador.» A generated restaurant downloaded: a notice offers the sheet, whose pages
+ * and weights are the downloaded ZIP's own — each page's bytes gzipped here weigh what the sheet says — whose
+ * engine line carries the saved CI result's date, and which, printed, is the only thing on the paper.
+ */
+describe("sprint 45 día 12 — el informe de la web", () => {
+  it("tras la descarga, el aviso abre el informe: lo medido del ZIP, lo del motor con su fecha, y se imprime solo", async () => {
+    const page = await (
+      await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    ).newPage();
+    try {
+      await intoTheCanvas(page);
+      await page.getByRole("button", { name: "Descargar", exact: true }).click();
+      const warning = page.getByRole("dialog");
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        warning.getByRole("button", { name: "Descargar igualmente" }).click(),
+      ]);
+      const dir = mkdtempSync(join(tmpdir(), "retorika-e2e-informe-"));
+      const zipPath = join(dir, download.suggestedFilename());
+      await download.saveAs(zipPath);
+      const zip = new Uint8Array(readFileSync(zipPath));
+
+      const notice = page.getByTestId("downloaded-notice");
+      await expect(notice).toContainText("Tu web se ha descargado.");
+      await notice.getByRole("button", { name: "Ver el informe de la web" }).click();
+      const sheet = page.getByRole("dialog", { name: "Informe de la web" });
+      await expect(sheet).toBeVisible();
+      await expect(sheet).toContainText("Taberna Santo Domingo · descargada el ");
+
+      // The pages and their weights are the ZIP's: each page's own bytes, gzipped here.
+      const htmlPaths = listZipEntries(zip).filter((path) => /^[^/]+\.html$/.test(path));
+      const rows = sheet.getByTestId("report-pages").getByRole("row");
+      await expect(rows).toHaveCount(htmlPaths.length);
+      for (const path of htmlPaths) {
+        const weight = kb(gzipSync(extractFileBytes(zip, path)).length);
+        await expect(rows.filter({ hasText: path }), path).toContainText(weight);
+      }
+      await expect(sheet).toContainText("El único script es el del menú de la cabecera");
+      await expect(sheet).toContainText(
+        "Cabe sin moverse de lado a 320, 768 y 1280 píxeles de ancho: un móvil, una tableta y un ordenador.",
+      );
+      // The engine's line is the saved result's, with its date — and says it is not this web's.
+      const ci = ciSummaryOf(
+        JSON.parse(
+          readFileSync(
+            join(import.meta.dirname, "../../../docs/design/lighthouse-ci.json"),
+            "utf8",
+          ),
+        ),
+      );
+      if (!ci) throw new Error("no saved CI result");
+      await expect(sheet).toContainText(`sacó entre ${ci.min} y ${ci.max} de 100`);
+      await expect(sheet).toContainText(`(versión ${ci.commit.slice(0, 7)})`);
+      await expect(sheet).toContainText("esta web no se ha pasado por Lighthouse");
+
+      // Printed, the sheet is the only thing on the paper: the editor's bar and its buttons are gone.
+      await page.emulateMedia({ media: "print" });
+      await expect(page.getByRole("button", { name: "Descargar", exact: true })).toBeHidden();
+      await expect(sheet.getByRole("heading", { name: "Informe de la web" })).toBeVisible();
+      await expect(sheet.getByRole("button", { name: "Imprimir" })).toBeHidden();
+      await page.emulateMedia({ media: "screen" });
+
+      await sheet.getByRole("button", { name: "Cerrar" }).click();
+      await expect(sheet).toHaveCount(0);
+      await expect(notice).toBeVisible();
+      await notice.getByRole("button", { name: "Cerrar el aviso" }).click();
+      await expect(notice).toHaveCount(0);
     } finally {
       await page.context().close();
     }
