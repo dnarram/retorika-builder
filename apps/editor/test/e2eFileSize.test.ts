@@ -9,6 +9,11 @@ import { describe, expect, it } from "vitest";
  * bytes of 2 097 152; it grew 91 KB in sprint 41, 54 in sprint 42 and 35 in sprint 43. This fails at
  * 2 000 000, a sprint's growth before the limit, so the day it fails is the day the file is split
  * (costed at one day: its helpers to `e2e/helpers.ts`, the new walks to a file of their own).
+ *
+ * **Split on sprint 45 día 6, before it failed** (the plan's day, at 1 945 672 bytes): `helpers.ts`
+ * 97 442, `critical-flows.e2e.test.ts` 1 818 580 with the walks to sprint 43, and
+ * `sprints-44-y-45.e2e.test.ts` with the rest, where a new walk goes. The guard reads every `.ts` of
+ * `e2e/`, so it holds each of them.
  */
 const LIMIT = 2_000_000;
 

@@ -13905,3 +13905,39 @@ día 6.
 
 **Pruebas.** Hoy no cambia código del editor ni del renderer: la sonda del cromo es una medida (carpeta del
 trabajo), y lo que cambia es documentación y un comentario de `ci.yml`.
+
+### Día 6 — el fichero de caminatas en tres (PR de `test/el-fichero-de-caminatas-en-dos`)
+
+**Lo que ves.** Nada: la CI sigue en dos trozos y las mismas 615 pruebas pasan. Lo que cambia es que el fichero de
+caminatas ya no está a un sprint de que Biome deje de leerlo.
+
+**El corte.** `critical-flows.e2e.test.ts` tenía 1 945 672 bytes, a 54 KB de la guarda de 2 000 000. Un guion lo
+partió por sus sentencias de primer nivel con el analizador de Babel (el TypeScript 7 del repositorio no tiene API
+de JavaScript), cada una con los bytes que la preceden —sus comentarios— intactos:
+
+| Fichero | Bytes | Qué lleva |
+|---|---|---|
+| `e2e/helpers.ts` | 97 442 | Los 80 ayudantes: 41 de encima de la primera caminata y 39 de entre caminatas, exportados |
+| `critical-flows.e2e.test.ts` | 1 818 580 | Las caminatas hasta el sprint 43, el recorrido compartido incluido |
+| `sprints-44-y-45.e2e.test.ts` | 34 082 | Las del 44 y el 45; **una caminata nueva va aquí** |
+
+El plan contaba 45 y 39 ayudantes: los otros seis de arriba son la preparación de cada fichero (`browser`, `page`,
+el trozo, `beforeAll` y `afterAll`), que se queda en cada uno. Ningún ayudante leía el `browser` o la `page` del
+fichero, comprobado uno a uno; y las 615 pruebas tienen el mismo nombre antes y después.
+
+**Un solo servidor.** Hasta hoy el `beforeAll` del único fichero arrancaba `next dev`. Con dos ficheros cada uno
+arrancaría el suyo, y dos `next dev` se pelean por `.next`; así que el servidor es ahora el `globalSetup` del proyecto
+e2e (`e2e/global-setup.ts`): una vez para toda la corrida, y cada fichero solo lanza su Chromium.
+
+**Los dos trozos, medidos antes y después** con las duraciones de cada caminata del último run verde de la CI
+(49682722022): 1 256 s y 1 210 s antes, una diferencia del 4 %, y **los mismos después**. No es casualidad: los cuatro
+bloques que salieron del medio del fichero desplazan a los de detrás un número par de puestos, así que cada uno
+sigue en su trozo, y en el fichero nuevo se alternan igual. Muy por debajo del 20 % del plan: no hace falta repartir
+a mano. `shard.ts` cuenta ya por fichero, y lo dice.
+
+**La guarda** ya leía todos los `.ts` de `e2e/`, así que vigila los tres; su comentario cuenta el corte.
+
+**Pruebas.** Dos caminatas de cada fichero filtradas en una corrida —el recorrido compartido entero y los días 2 y
+4 del 45—, 7 de 7 en 25 s con un solo servidor. Filtrar los flujos 1 y 3 sin el 2 deja al 3 sin el editor que abre
+el 2: el recorrido se filtra entero o no se filtra. Y **el e2e completo**, solo y con `caffeinate -i`: 436 en verde y
+la de cuentas saltada, 2 111 s.
