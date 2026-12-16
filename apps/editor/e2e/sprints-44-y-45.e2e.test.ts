@@ -961,12 +961,12 @@ describe("sprint 45 día 11 — el QR con la marca", () => {
 
 /**
  * **Sprint 45 día 12 — el informe de la web** (ADR 0096). «Una hoja que dice cuánto pesa, que no lleva script y que
- * cabe en móvil, tableta y ordenador.» A generated restaurant downloaded: a notice offers the sheet, whose pages
+ * cabe en móvil, tableta y ordenador.» A generated restaurant downloaded: the top bar offers the sheet, whose pages
  * and weights are the downloaded ZIP's own — each page's bytes gzipped here weigh what the sheet says — whose
  * engine line carries the saved CI result's date, and which, printed, is the only thing on the paper.
  */
 describe("sprint 45 día 12 — el informe de la web", () => {
-  it("tras la descarga, el aviso abre el informe: lo medido del ZIP, lo del motor con su fecha, y se imprime solo", async () => {
+  it("tras la descarga, la barra abre el informe: lo medido del ZIP, lo del motor con su fecha, y se imprime solo", async () => {
     const page = await (
       await browser.newContext({ viewport: { width: 1280, height: 900 } })
     ).newPage();
@@ -983,9 +983,11 @@ describe("sprint 45 día 12 — el informe de la web", () => {
       await download.saveAs(zipPath);
       const zip = new Uint8Array(readFileSync(zipPath));
 
-      const notice = page.getByTestId("downloaded-notice");
-      await expect(notice).toContainText("Tu web se ha descargado.");
-      await notice.getByRole("button", { name: "Ver el informe de la web" }).click();
+      // In the top bar's status row, where it covers nothing a hand presses.
+      const open = page
+        .getByRole("banner")
+        .getByRole("button", { name: "Ver el informe de la web" });
+      await open.click();
       const sheet = page.getByRole("dialog", { name: "Informe de la web" });
       await expect(sheet).toBeVisible();
       await expect(sheet).toContainText("Taberna Santo Domingo · descargada el ");
@@ -1025,9 +1027,8 @@ describe("sprint 45 día 12 — el informe de la web", () => {
 
       await sheet.getByRole("button", { name: "Cerrar" }).click();
       await expect(sheet).toHaveCount(0);
-      await expect(notice).toBeVisible();
-      await notice.getByRole("button", { name: "Cerrar el aviso" }).click();
-      await expect(notice).toHaveCount(0);
+      // And it stays at hand for this download.
+      await expect(open).toBeVisible();
     } finally {
       await page.context().close();
     }

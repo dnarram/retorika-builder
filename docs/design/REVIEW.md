@@ -14212,8 +14212,10 @@ la primera vuelta porque el portátil entró en reposo a las 18:44, con batería
 
 ### Día 12 — el «Informe de la web» (PR de `feat/el-informe-de-la-web`, ADR 0096)
 
-**Lo que ves.** Después de descargar, un aviso abajo: «Tu web se ha descargado. Ver el informe de la web». El informe
-es una hoja con «Imprimir», y al imprimirla sale la hoja sola, sin nada del editor. Se llama «Informe de la web» en
+**Lo que ves.** Después de descargar, en la barra de arriba, junto a «Guardado en este navegador», aparece «Ver el
+informe de la web». El informe es una hoja con «Imprimir», y al imprimirla sale la hoja sola, sin nada del editor.
+La primera versión lo ofrecía en un aviso flotante abajo; el e2e completo lo midió tapando el lienzo (una caminata que
+descarga y sigue editando no podía pulsar el menú de añadir sección), y se fue a la barra, donde no tapa nada. Se llama «Informe de la web» en
 todas partes; «certificado» no aparece en ningún texto, y una prueba lo comprueba.
 
 **Dos voces, separadas.**
@@ -14231,8 +14233,8 @@ del proyecto, no escrita al lado.
 
 **Distinto del plan, decisión de desarrollo para tu veto.** El plan decía «tras la descarga y desde el menú de
 «Descargar»». «Descargar» no tiene menú: es un botón, y ponerle uno añadiría una pulsación justo donde se mide el
-criterio de los diez minutos. El informe se abre desde el aviso de después de la descarga, que es cuando hay algo que
-informar.
+criterio de los diez minutos. El informe se abre desde la barra de arriba después de la descarga, que es cuando hay algo
+que informar.
 
 **Pruebas y saboteos.** La caminata descarga un restaurante generado y comprueba tres cosas: que cada página pesa en
 la hoja lo que su HTML del ZIP comprimido con zlib en Node, byte a byte; que lo del motor lleva la fecha y la versión

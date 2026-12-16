@@ -1293,6 +1293,7 @@ export function EditorShell({
   onUndo,
   onRedo,
   saveStatus,
+  onOpenReport,
   savedWhere = "browser",
   photosMissing = null,
   fontsMissing = null,
@@ -1423,6 +1424,12 @@ export function EditorShell({
   onUndo: () => void;
   onRedo: () => void;
   saveStatus: SaveStatus;
+  /**
+   * The «Informe de la web» of the last download (ADR 0096, sprint 45 día 12): a button in the status row,
+   * where it covers nothing a hand presses — the canvas and the panels keep every pixel. Absent before a
+   * download, and when the sheet could not be made.
+   */
+  onOpenReport?: (() => void) | undefined;
   savedWhere?: SavedWhere | undefined;
   /**
    * How many of this site's own photographs are not in the account.
@@ -2269,6 +2276,16 @@ export function EditorShell({
                     ? accountSentence(photosMissing, fontsMissing, filesMissing)
                     : es["editor.saved"]}
               </span>
+            ) : null}
+
+            {onOpenReport ? (
+              <button
+                type="button"
+                onClick={onOpenReport}
+                className="ui-interactive cursor-pointer whitespace-nowrap rounded-ui-sm border-0 bg-transparent p-0 text-[13px] font-semibold text-ui-brand-deep underline"
+              >
+                {es["report.open"]}
+              </button>
             ) : null}
 
             {onSaveToAccount ? (

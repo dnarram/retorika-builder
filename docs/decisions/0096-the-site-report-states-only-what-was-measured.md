@@ -49,14 +49,17 @@ holds it — save the 100 Lighthouse scores out of, named as the one exception.
 
 ### 3. A sheet of the editor, printed alone
 
-After a download a quiet notice («Tu web se ha descargado. Ver el informe de la web») opens the sheet, a dialog with
-«Imprimir». Printing prints the sheet and nothing else: it is portalled to `body` as `#rb-site-report`, and the
+After a download the editor says so to a screen reader («Tu web se ha descargado.»), and **«Ver el informe de la
+web» stands in the top bar's status row**, beside where the site is saved, for as long as this download is the last.
+It opens the sheet, a dialog with «Imprimir». The first build put the entry in a notice floating at the bottom of the
+window: the full e2e measured it covering the canvas — a walk that downloads and goes on editing could not press the
+section menu under it — so it moved where it covers nothing a hand presses. Printing prints the sheet and nothing else: it is portalled to `body` as `#rb-site-report`, and the
 editor's one `@media print` rule hides every other child of `body` while it is open. It is never a file of the ZIP.
 
 **Different from the plan, development's call for David's veto:** the plan said «tras la descarga y desde el menú de
 «Descargar»». «Descargar» has no menu — it is one button — and a menu added to it would put a second press where the
 ten-minute criterion is measured. The sheet is reached from the notice after the download, and only then: it is the
-report of a download, and there is none to report before one.
+report of a download, and there is none to report before one. The entry is in the top bar after one.
 
 ## What this does not decide
 

@@ -7,51 +7,15 @@ import { useFocusTrap } from "../editor/useFocusTrap.ts";
 import es from "../locales/es.json" with { type: "json" };
 
 /**
- * **The «Informe de la web», on screen and on paper** (ADR 0096, sprint 45 día 12). After a download a quiet
- * notice says the site was downloaded and offers the sheet; the sheet is a dialog the owner prints from the
- * browser. **Printing prints the sheet and nothing else**: it is portalled to `body` under
+ * **The «Informe de la web», on screen and on paper** (ADR 0096, sprint 45 día 12). After a download the
+ * editor says so to a screen reader, and «Ver el informe de la web» stands in the top bar's status row — never
+ * over the canvas, where a floating notice covered what a hand presses (the walk of día 12 measured it); the
+ * sheet is a dialog the owner prints from the browser. **Printing prints the sheet and nothing else**: it is portalled to `body` under
  * `#rb-site-report`, and the editor's one `@media print` rule (`globals.css`) hides every other child of
  * `body` while it is there — the chrome's rule, never the published site's, which has none.
  */
 
 export const REPORT_ROOT_ID = "rb-site-report";
-
-/** The notice after a download: polite, it takes no focus and covers nothing a hand presses. */
-export function DownloadedNotice({
-  onOpen,
-  onDismiss,
-}: {
-  /** Absent when the sheet could not be made: the notice says the download, and nothing it cannot show. */
-  onOpen: (() => void) | undefined;
-  onDismiss: () => void;
-}) {
-  return (
-    <div
-      role="status"
-      data-testid="downloaded-notice"
-      className="pointer-events-auto fixed bottom-4 left-1/2 z-10 flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-3 rounded-ui border border-ui-border bg-white px-4 py-2.5 text-[13px] text-ui-ink shadow-ui-2"
-    >
-      <span>{es["report.notice"]}</span>
-      {onOpen ? (
-        <button
-          type="button"
-          onClick={onOpen}
-          className="ui-interactive cursor-pointer rounded-ui-sm border-0 bg-transparent p-0 font-semibold text-ui-brand-deep underline"
-        >
-          {es["report.open"]}
-        </button>
-      ) : null}
-      <button
-        type="button"
-        aria-label={es["report.dismiss"]}
-        onClick={onDismiss}
-        className="ui-interactive cursor-pointer rounded-ui-sm border-0 bg-transparent px-1 text-[16px] leading-none text-ui-muted"
-      >
-        ×
-      </button>
-    </div>
-  );
-}
 
 export function SiteReportSheet({ report, onClose }: { report: SiteReport; onClose: () => void }) {
   const titleId = useId();

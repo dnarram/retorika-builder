@@ -347,7 +347,7 @@ import { PagesPanel } from "./PagesPanel.tsx";
 import { PhotosPanel } from "./PhotosPanel.tsx";
 import { RevertDialog } from "./RevertDialog.tsx";
 import { SharePanel } from "./SharePanel.tsx";
-import { DownloadedNotice, SiteReportSheet } from "./SiteReport.tsx";
+import { SiteReportSheet } from "./SiteReport.tsx";
 import { StylePanel } from "./StylePanel.tsx";
 
 /** `preparing` is the overflow measurement and the gate; `downloading` the request and the hold.
@@ -11471,6 +11471,7 @@ export function Editor({
         at: new Date(),
       });
       setDownloaded({ report });
+      announce(es["report.notice"]);
     } catch (error) {
       console.error("siteReport: the sheet could not be made", error);
       setDownloaded({ report: undefined });
@@ -11761,12 +11762,6 @@ export function Editor({
        */
       overlay={
         <>
-          {downloaded && !reportOpen ? (
-            <DownloadedNotice
-              onOpen={downloaded.report ? () => setReportOpen(true) : undefined}
-              onDismiss={() => setDownloaded(null)}
-            />
-          ) : null}
           {downloaded?.report && reportOpen ? (
             <SiteReportSheet report={downloaded.report} onClose={() => setReportOpen(false)} />
           ) : null}
@@ -12005,6 +12000,7 @@ export function Editor({
       onUndo={undoFromHistory}
       onRedo={redoFromHistory}
       saveStatus={saveStatus}
+      onOpenReport={downloaded?.report ? () => setReportOpen(true) : undefined}
       savedWhere={savedWhere}
       photosMissing={photosMissing}
       fontsMissing={fontsMissing}

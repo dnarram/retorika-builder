@@ -558,7 +558,6 @@
   "report.close": "Cerrar",
   "report.notice": "Tu web se ha descargado.",
   "report.open": "Ver el informe de la web",
-  "report.dismiss": "Cerrar el aviso",
   "editor.download.warning.title": "Antes de descargar",
   "editor.download.warning.sample.one": "Tu web tiene 1 foto de ejemplo. No es de tu negocio, y quien visite tu web puede pensar que sí.",
   "editor.download.warning.sample.many": "Tu web tiene {n} fotos de ejemplo. No son de tu negocio, y quien visite tu web puede pensar que sí.",
