@@ -13986,3 +13986,86 @@ verbos; en los tokens, el tema de cada época, sus pares, su acento y sus tonos,
 el generador, que nace sin época. Tres saboteos, los tres rojos: la Clásica en Lavanda (la del tema y la del morado),
 una bajada que conserva la id (la ida y vuelta) y el generador poniendo una época. `schema:guard` en verde, las 35
 goldens idénticas, `pnpm test` 5 190 en 245 ficheros, `test:invariants` 27, `lint` con los 84 avisos de siempre.
+
+### Día 8 — el renderer dibuja la época (PR de `feat/el-renderer-dibuja-la-epoca`, notas en las ADR 0094, 0062, 0081 y 0074)
+
+**Lo que ves.** Tres webs nuevas en el corpus, `epoca-moderna`, `epoca-clasica` y `epoca-retro`: la web `capas` en
+una sola página (la portada hecha a mano, con capas y fondo con motivos, y dos secciones del catálogo) vestida con
+cada época. En el editor todavía no se elige: eso es el día 9.
+
+**Lo que dibuja cada época**, lo que elegiste el 16 de diciembre y nada más:
+
+| Época | Forma | Letra | Ornamentos |
+|---|---|---|---|
+| Moderna | esquinas de 2 px en el botón, el de la cabecera, las fotos y el panel | títulos en mayúsculas con espaciado; el de portada al 88 % para que quepa en su línea | una raya de 48 × 2 px bajo cada título |
+| Clásica | el radio pequeño de su medida | la frase de portada en cursiva; versalitas en los títulos | un filete de 72 × 1 px bajo el titular de portada; una flor de 28 px abriendo cada sección tras la primera |
+| Retro | los radios grandes y la píldora de su medida | títulos sin espaciado negativo | una banda de 12 px bajo la primera portada; una línea de puntos abriendo cada sección menos la que sigue a la portada |
+
+Los ornamentos son formas sin palabras, en el `::after` de cada pieza (el `::before` de una sección es el velo de
+sus motivos), y no reciben pulsaciones. **Sin movimiento propio**, como elegiste: la lista de la ADR 0062 no crece y
+la Moderna se mueve exactamente como hoy (una prueba lo asevera declaración por declaración). En el lienzo se
+dibujan igual que publicadas, porque nada en ellas se mueve.
+
+**Medido donde se dibuja.** Una prueba nueva abre las tres en Chromium a 320 y 1280: axe, sin scroll lateral, y
+cada ornamento encontrado en el navegador por su caja real. Comprueba cuántos hay, contados a mano por época. Comprueba
+que ninguno pisa una palabra ni un control. Y mide su contraste a 3:1, el mínimo de lo que no es texto, sobre lo que
+tiene debajo: el fondo, el panel de una capa o el velo sobre el píxel más oscuro y el más claro de los motivos. Las
+palabras sobre los motivos, que axe no sabe medir, se miden con la misma cuenta a 4,5. El único control fuera de la
+cuenta es el «Pedir cita» de `capas`, puesto bajo la foto a propósito a 1280 (ADR 0085), y la excepción lleva su
+nombre.
+
+**Dos hallazgos, y lo que hice. Decisión de desarrollo para tu veto:**
+
+1. **Sobre el velo de los motivos, el filete de la Clásica se leía a 2,97.** El velo se calculaba solo para las
+   palabras. Ahora, en una web con época, también sostiene sus ornamentos a 3:1: la Clásica sobre los motivos de
+   `capas` pasa del 76 % al 77 %, y la Moderna y la Retro no cambian. La vista previa del fondo en el editor y su
+   nota hacen la misma cuenta, así que el panel enseña el velo de la página.
+2. **Tres paletas tienen un acento que no se ve a 3:1 sobre su propio fondo**: Coral y arena (2,64), Mostaza (2,84),
+   que es tu ejemplo de la decisión *c*, una Clásica en Mostaza, y Océano (2,01). Con ellas, los ornamentos se
+   dibujan en el color principal, que toda paleta prueba a 4,5. Con las otras diez, en el acento.
+
+**Distinto del plan.** `radius.md` sigue sin leerse: los dibujos que elegiste usan 2 px, el radio pequeño y los de la
+medida, y no inventé un uso. El movimiento por época se cortó, como el plan preveía y tu elección confirma. Y las
+fixtures no son `capas` tal cual: su «Horario» pasa a la página de inicio, porque con dos secciones la línea de
+puntos de la Retro no se dibujaba nunca y no se habría medido.
+
+**Lo que cuesta.**
+
+| | Moderna | Clásica | Retro |
+|---|---|---|---|
+| Bytes que añade la época, comprimidos | 71 B | 307 B | 100 B |
+| Bytes nuestros de la web (`size`, tope 20 KB) | 6,6 KB | 6,9 KB | 6,7 KB |
+
+Lighthouse sobre la web de muestra, la mediana de tres: sin época, 99 · 100 · 100 · 100 con LCP de 1,80 s; **la misma
+en Retro**, la que más letra carga (60,7 KB de fuentes frente a 52,3), 99 · 100 · 100 · 100 con LCP de 1,80 s.
+
+**Lo que cambia en una web guardada, contado.** Nada: la época se dibuja solo en el documento que la lleva, las 35
+goldens de antes salen idénticas y una prueba asevera que ningún documento sin época gana un byte. Cuentas: la
+consulta del día 7 debe dar 0, y ningún camino del editor puede poner una época hasta el día 9.
+
+**Pruebas y saboteos.** Nueve saboteos, todos en rojo:
+
+1. La época dibujada en todo documento.
+2. Un ornamento con texto.
+3. El acento leído fuera de una época.
+4. El ornamento siempre en el acento.
+5. El velo sin los ornamentos: la Clásica vuelve a 2,97.
+6. Una raya encima de las palabras.
+7. La banda de la Retro sobre toda la portada.
+8. La raya de la Moderna sobre la foto.
+9. Los puntos de la Retro también tras la portada: tres ornamentos donde van dos.
+
+Un décimo, una época que se mueve, pone en rojo las tres pruebas del movimiento. El sexto lo cazó la medida de axe
+antes que la mía, y por eso el séptimo existe: prueba la mía sola.
+
+| Comprobación | Resultado |
+|---|---|
+| `pnpm test` | 5 238 en 246 ficheros |
+| `test:a11y` | 2 428 en 15 ficheros |
+| `test:invariants` | 27 |
+| `test:golden` | 42 pruebas: las 35 goldens de antes idénticas y 3 nuevas |
+| `lint` | los 84 avisos de siempre |
+| `schema:guard` | sin cambio de forma |
+
+Las caminatas del fondo del sprint 40 pasan contra el editor real.
+

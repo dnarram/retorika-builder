@@ -14,7 +14,9 @@ import {
   type OwnFont,
   parseDocument,
   type RetorikaDocument,
+  setEpoch,
 } from "@retorika/schema";
+import { epochOrigin, withEpoch } from "@retorika/tokens";
 import { type LaunchedChrome, launch } from "chrome-launcher";
 import lighthouse from "lighthouse";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -525,6 +527,36 @@ describe("Part 8.5 — Lighthouse over a sample site, the three compositions", (
     expect(index).toContain('data-rails="left right"');
     expect(index).toContain('<details class="rb-nav-fold" data-mobile="fold">');
     await judge("cabecera-con-marca · en columnas", bundle);
+  }, 180_000);
+
+  /**
+   * **A site that wears an época** (ADR 0094, sprint 45 día 8): the sample site dressed in Retro — of the
+   * three, the one that carries the most bytes of letter (Rokkitt and Karla, 60.7 KB of faces against
+   * 52.3 undressed, measured on día 8) and an ornament above the fold, the band under the cover. The
+   * ornaments are CSS with no image and no movement, so what is measured is what the época costs a phone.
+   */
+  it(`a site in the época Retro: performance and accessibility at ${FLOOR * 100} or more`, async () => {
+    const generated = sampleDocument(VARIANTS[0] as (typeof VARIANTS)[number]);
+    const document = setEpoch(
+      generated,
+      "retro",
+      withEpoch(generated.theme, "retro"),
+      epochOrigin("retro"),
+    );
+    const bundle = buildSite(document, {
+      siteId: "lighthouse",
+      assets: sampleAssets(document),
+      fonts: readFontBundle(document),
+    });
+    const index = new TextDecoder().decode(
+      bundle.files.find((file) => file.path === "index.html")?.contents ?? new Uint8Array(),
+    );
+    // The subject is what it says: the band under the cover, and Retro's two families shipped.
+    expect(index).toContain("main > .rb-cover:first-child::after");
+    expect(bundle.files.filter((file) => /^fonts\/(rokkitt|karla)-/.test(file.path))).toHaveLength(
+      4,
+    );
+    await judge("muestra · época Retro", bundle);
   }, 180_000);
 
   it(`a page drawn per entry: performance and accessibility at ${FLOOR * 100} or more`, async () => {

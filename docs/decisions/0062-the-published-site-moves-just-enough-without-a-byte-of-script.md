@@ -296,3 +296,13 @@ The rule is now `main > .rb-section > :not([data-rb-chrome]) { animation: none !
 is page content, which `canvasStillness.test.ts` still holds against the renderer's sheet — and the
 chrome, which never travels to a published page, keeps the motion the editor's budget allows it
 (`motionBudget.test.ts`). Recorded by development; it changes no published byte.
+
+## Note — sprint 45 día 8: the épocas move as the page moves (ADR 0094)
+
+The plan widened this list per época — a variant or none for each, inside the `no-preference` query — and named
+that the piece to cut if the day ran short. David chose no movement of the épocas' own (16 December 2026), and his
+note 2 on approving the sprint holds Moderna to moving no less than today. So **the list does not grow**: an época
+draws shapes and ornaments and nothing that moves, and `motion.test.ts` asserts that each of the three épocas' pages
+moves exactly as the same page without it, declaration for declaration. Recorded by development; for a site without
+an época it changes no published byte.
+
