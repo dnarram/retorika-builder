@@ -621,6 +621,18 @@ importers:
         specifier: workspace:*
         version: link:../tokens
 
+  packages/qr:
+    devDependencies:
+      '@retorika/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@retorika/tokens':
+        specifier: workspace:*
+        version: link:../tokens
+      jsqr:
+        specifier: 1.4.0
+        version: 1.4.0
+
   packages/renderer:
     dependencies:
       '@retorika/catalog':
@@ -2308,6 +2320,9 @@ packages:
 
   json-schema-traverse@1.0.0:
     resolution: {integrity: sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==}
+
+  jsqr@1.4.0:
+    resolution: {integrity: sha512-dxLob7q65Xg2DvstYkRpkYtmKm2sPJ9oFhrhmudT1dZvNFFTlroai3AWSpLey/w5vMcLBXRgOJsbXpdN9HzU/A==}
 
   legacy-javascript@0.0.4:
     resolution: {integrity: sha512-UTmeKBVxnfJcpmpOvzzNnLsQT99BXHpPlc/ZKddIRmWmrR0fw6335I3lq4+sJoP60UTbBNaYsGYVPc65YB1x3A==}
@@ -4169,6 +4184,8 @@ snapshots:
   js-tokens@10.0.0: {}
 
   json-schema-traverse@1.0.0: {}
+
+  jsqr@1.4.0: {}
 
   legacy-javascript@0.0.4: {}
 

@@ -1,0 +1,15 @@
+{
+  "name": "@retorika/qr",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "QR codes for a site's address, encoded here and drawn as SVG: no dependency",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@retorika/schema": "workspace:*",
+    "@retorika/tokens": "workspace:*",
+    "jsqr": "1.4.0"
+  }
+}
