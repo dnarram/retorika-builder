@@ -92,7 +92,9 @@ describe("a background with motifs, in the stylesheet", () => {
   it("emits nothing at all for a document without one, which is every document before 1.22.0", () => {
     for (const entry of corpus) {
       // `capas` (sprint 41 día 7) carries a section background under its stack.
+      // And the three épocas (sprint 45 día 8), which are `capas` dressed in each.
       if (entry.name === "fondo-con-motivos" || entry.name === "capas") continue;
+      if (entry.name.startsWith("epoca-")) continue;
       expect(buildCss(entry.document, "html"), entry.name).not.toContain("background-image");
     }
   });

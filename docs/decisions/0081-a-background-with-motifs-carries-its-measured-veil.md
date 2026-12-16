@@ -227,3 +227,14 @@ brand: the owner who uploads a pattern did not say anything about the headings' 
 **The section's door** (what día 6 cut, under adjustment 4): the ninth verb «Fondo» in the section's
 cluster, after «Campos» and before «Borrar». It opens «Campos» on the section and takes the view and the
 keyboard to the background block, also when «Campos» was already open there.
+
+## Note — sprint 45 día 8: the veil holds an época's ornaments too (ADR 0094)
+
+On a site that wears an época its ornaments lie on the veil — a rule under a heading, a fleuron, a band — and, measured
+in Chromium on `capas`'s motif, Clásica's fillet read 2.97 under the veil the words alone asked for. `veilFor` takes
+one more colour on such a site, the ornaments' (`ornamentColour`), and holds it at **3:1**, the floor of what is not
+text, beside the words' 4.5. At 100 the ornament is on the surface, where `ornamentKey` chose a colour that clears it,
+so an answer still always exists. Clásica's veil there goes from 76 to 77 hundredths; Moderna's and Retro's do not
+move. The editor's preview and its note ask the same question. A site without an época passes no ornament: its veil,
+and every published byte of it, is what it was. Development's call, for David's veto (ADR 0094's note of día 8).
+

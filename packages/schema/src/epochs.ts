@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { AA_NON_TEXT, contrastRatio } from "./colour.ts";
+import type { Theme } from "./tokens.ts";
 
 /**
  * **The épocas a site may be dressed in** (ADR 0094, schema 1.29.0, sprint 45 día 7): a closed list,
@@ -23,3 +25,22 @@ export type EpochId = (typeof EPOCH_IDS)[number];
  */
 export const epochSchema = z.strictObject({ id: z.enum(EPOCH_IDS) });
 export type Epoch = z.infer<typeof epochSchema>;
+
+/**
+ * **The colour an época's ornaments are drawn in** (sprint 45 día 8): the accent — ADR 0074's note gives it to
+ * them — **where it clears 3:1 on the surface**, and the primary, which every theme proves at 4.5 there,
+ * where it does not. Decision *c* keeps an época when the palette changes, and three palettes' accents do not
+ * clear it: «Coral y arena» at 2.64, «Mostaza» at 2.84 — ADR 0094's own example, a Clásica site over
+ * Mostaza — and «Océano» at 2.01. Derived when the page is drawn, never stored, so a palette change is a new
+ * answer; read by the renderer, which draws with it, and by the veil (`veilFor`), which holds it over a motif.
+ */
+export function ornamentKey(theme: Theme): "color.accent" | "color.primary" {
+  return contrastRatio(theme["color.accent"], theme["color.surface"]) >= AA_NON_TEXT
+    ? "color.accent"
+    : "color.primary";
+}
+
+/** The ornaments' colour on a site that wears an época, for the veil to hold; none on one that does not. */
+export function ornamentColour(theme: Theme, epoch: Epoch | undefined): string | undefined {
+  return epoch === undefined ? undefined : theme[ornamentKey(theme)];
+}

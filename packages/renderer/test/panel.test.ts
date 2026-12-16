@@ -141,6 +141,10 @@ describe("the panel behind text over an image", () => {
     // with a motif under the site: the panel is what keeps the words on the surface there too.
     expect(panels.sort()).toEqual([
       "capas/sec-cover",
+      // The three épocas (sprint 45 día 8) are `capas` dressed in each, its cover included.
+      "epoca-clasica/sec-cover",
+      "epoca-moderna/sec-cover",
+      "epoca-retro/sec-cover",
       "fondo-con-motivos/sec-cover-full",
       "hidden-and-embed/sec-cover",
       "image-background-full/sec-cover-full",

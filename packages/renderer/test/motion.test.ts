@@ -115,6 +115,23 @@ describe("the published page's motion", () => {
     }
   });
 
+  /**
+   * **An época adds no movement** (ADR 0094, sprint 45 día 8). The plan widened this vocabulary per época, and
+   * named that the piece to cut; David chose no movement of their own, and his note 2 holds Moderna to moving
+   * no less than today. So each época's page moves exactly as the same page without it, declaration for
+   * declaration — the closed list above does not grow.
+   */
+  it("is the same with an época as without it, for each of the three", () => {
+    const dressed = corpus.filter((entry) => entry.document.epoch !== undefined);
+    expect(dressed).toHaveLength(3);
+    for (const entry of dressed) {
+      const { epoch: _id, ...without } = entry.document;
+      const bare = motionIn(render(without as RetorikaDocument, "html").css);
+      expect(bare.length, entry.name).toBeGreaterThan(0);
+      expect(motionIn(render(entry.document, "html").css), entry.name).toEqual(bare);
+    }
+  });
+
   it("reveals every section after the first on a view timeline, inside @supports, the shorthand first (adjustments 3 and 6)", () => {
     const sheet = render(fixture("menu-y-paginas"), "html").css;
     const rule =

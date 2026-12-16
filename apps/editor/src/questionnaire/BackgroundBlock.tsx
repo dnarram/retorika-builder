@@ -4,6 +4,7 @@ import {
   BACKGROUND_PAINTS,
   type Background,
   type BackgroundPaint,
+  type Epoch,
   relativeLuminance,
   type Theme,
   veilFor,
@@ -41,6 +42,8 @@ export interface BackgroundBlockProps {
   /** Which block, for its file input's test id. */
   scope: "site" | "section";
   theme: Theme;
+  /** The época the site wears, whose ornaments the veil holds too (ADR 0094, sprint 45 día 8). */
+  epoch?: Epoch | undefined;
   current: Background | undefined;
   /** The object URL the current picture is drawn from in this browser, when its bytes are here. */
   currentUrl: string | undefined;
@@ -69,6 +72,7 @@ export function BackgroundBlock({
   legend,
   scope,
   theme,
+  epoch,
   current,
   currentUrl,
   onUse,
@@ -132,8 +136,8 @@ export function BackgroundBlock({
     : current
       ? { url: currentUrl, ...current }
       : null;
-  const alpha = shown ? veilFor(veilColoursOf(theme), shown.extremes) : 0;
-  const reason = shown ? veilReason(theme, shown.extremes) : null;
+  const alpha = shown ? veilFor(veilColoursOf(theme, epoch), shown.extremes) : 0;
+  const reason = shown ? veilReason(theme, shown.extremes, epoch) : null;
 
   return (
     <PanelSection legend={legend} data-background={scope}>

@@ -23,6 +23,7 @@ import {
   isLayered,
   mapHref,
   mobileSequence,
+  ornamentColour,
   overlaps,
   type Page,
   type Placement,
@@ -38,6 +39,7 @@ import {
   type VeilColours,
   veilFor,
 } from "@retorika/schema";
+import { epochCss } from "./epochs.ts";
 import { cssAttributeValue, cssThemeValue, NEUTRALISED_URL, safeUrl } from "./escape.ts";
 import { fillVars } from "./fill.ts";
 import { fontFaceCss } from "./fonts.ts";
@@ -1542,6 +1544,9 @@ export function buildCss(doc: RetorikaDocument, target: "html" | "dom"): string 
     "  box-shadow: 0 24px 48px -24px color-mix(in srgb, var(--color-ink) 40%, transparent); }",
     ".rb-panel ~ :not(img) { z-index: 2; }",
     "",
+    // The época's shapes and ornaments (ADR 0094, día 8), right after the rules they reshape and before
+    // every rule an owner wrote on one element: `[]` for a document that wears none.
+    ...epochCss(doc),
     ...motionCss(doc, target),
     // The header (ADR 0057; `header.ts`): the brand, the two menus and the button, with the strip's
     // own rules that used to sit here. Only for a site that draws one — the eighteen corpus sites
@@ -1617,12 +1622,15 @@ function cssUrl(src: string): string {
 function backgroundCss(doc: RetorikaDocument): string[] {
   const rules: string[] = [];
   const mobile: string[] = [];
+  // On a site that wears an época its ornaments lie on the veil too, held at 3:1 (ADR 0094, día 8).
+  const ornament = ornamentColour(doc.theme, doc.epoch);
   const colours: VeilColours = {
     "color.surface": doc.theme["color.surface"],
     "color.ink": doc.theme["color.ink"],
     "color.primary": doc.theme["color.primary"],
     "color.secondary": doc.theme["color.secondary"],
     "color.muted": doc.theme["color.muted"],
+    ...(ornament === undefined ? {} : { ornament }),
   };
   const paint = (selector: string, background: Background) => {
     const alpha = veilFor(colours, background.extremes);

@@ -38,7 +38,8 @@ describe("a section with a stack of its own (ADR 0085)", () => {
 
   it("is in no other document of the corpus, so every other site keeps its bytes", () => {
     for (const entry of corpus) {
-      if (entry.name === "capas") continue;
+      // The three épocas (sprint 45 día 8) are `capas` dressed in each, its stack included.
+      if (entry.name === "capas" || entry.name.startsWith("epoca-")) continue;
       const other = render(entry.document, "html").html;
       expect(other, entry.name).not.toContain("rb-layered");
       expect(other, entry.name).not.toMatch(/grid-row:[^"]*;z-index:/);

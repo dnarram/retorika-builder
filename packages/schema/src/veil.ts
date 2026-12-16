@@ -1,4 +1,4 @@
-import { AA_NORMAL_TEXT, contrastRatio, mixHex } from "./colour.ts";
+import { AA_NON_TEXT, AA_NORMAL_TEXT, contrastRatio, mixHex } from "./colour.ts";
 
 /**
  * **The veil a motif needs so the words over it still read** (ADR 0081, sprint 40 día 5).
@@ -23,6 +23,13 @@ import { AA_NORMAL_TEXT, contrastRatio, mixHex } from "./colour.ts";
  * document (`INV_5`). At 100 the mix is the surface itself and every pair is a palette's own proof —
  * so a theme `validateTheme` accepts always has an answer; a theme it does not is answered 100 and
  * refused elsewhere.
+ *
+ * **And an época's ornaments** (ADR 0094, sprint 45 día 8): on a site that wears one, its ornaments are drawn
+ * over the veil too — a rule under a heading, a fleuron, a band — so their colour (`ornamentColour`) joins the
+ * words, held at the 3:1 a mark needs rather than the 4.5 of text. Measured on día 8: Clásica's accent over
+ * `capas`'s motif read 2.97 under the veil the words alone asked for. At 100 the ornament is on the surface,
+ * where `ornamentKey` chose a colour that clears it, so the answer still always exists. A site without an época
+ * passes no ornament and gets the veil it always had.
  */
 
 /** The colours written over the surface, which is what a veil has to keep readable. */
@@ -33,7 +40,10 @@ export const VEIL_TEXT_KEYS = [
   "color.muted",
 ] as const;
 
-export type VeilColours = Record<(typeof VEIL_TEXT_KEYS)[number] | "color.surface", string>;
+export type VeilColours = Record<(typeof VEIL_TEXT_KEYS)[number] | "color.surface", string> & {
+  /** The épocas' ornaments' colour, on a site that wears one (`ornamentColour`). */
+  ornament?: string;
+};
 
 /** A motif's darkest and lightest visible pixels, as `#rrggbb`. */
 export interface Extremes {
@@ -48,7 +58,11 @@ export function veilFor(colours: VeilColours, extremes: Extremes): number {
   for (let alpha = 0; alpha <= 100; alpha += 1) {
     const clears = [extremes.darkest, extremes.lightest].every((under) => {
       const behind = mixHex(surface, under, alpha / 100);
-      return VEIL_TEXT_KEYS.every((key) => contrastRatio(colours[key], behind) >= AA_NORMAL_TEXT);
+      const ornament = colours.ornament;
+      return (
+        VEIL_TEXT_KEYS.every((key) => contrastRatio(colours[key], behind) >= AA_NORMAL_TEXT) &&
+        (ornament === undefined || contrastRatio(ornament, behind) >= AA_NON_TEXT)
+      );
     });
     if (clears) return alpha;
   }

@@ -85,7 +85,16 @@ describe("the fine grid's stylesheet", () => {
       .sort();
     // `foto-con-forma` joined on sprint 41 día 4, a free cover with a shaped photograph.
     // And `capas` on día 7, a free cover with a stack of its own.
-    expect(withIt).toEqual(["capas", "foto-con-forma", "hidden-and-embed", "physio-free-cover"]);
+    // And the three épocas on sprint 45 día 8, which are `capas` dressed in each.
+    expect(withIt).toEqual([
+      "capas",
+      "epoca-clasica",
+      "epoca-moderna",
+      "epoca-retro",
+      "foto-con-forma",
+      "hidden-and-embed",
+      "physio-free-cover",
+    ]);
   });
 });
 

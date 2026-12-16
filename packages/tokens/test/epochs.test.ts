@@ -1,4 +1,6 @@
-import { EPOCH_IDS, type Theme } from "@retorika/schema";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { EPOCH_IDS, ornamentKey, parseDocument, type Theme } from "@retorika/schema";
 import { describe, expect, it } from "vitest";
 import {
   buildTheme,
@@ -129,5 +131,47 @@ describe("identifyEpoch and epochLabel", () => {
 
   it("give an época's colours the origin of its palette", () => {
     expect(epochOrigin("moderna")).toEqual({ kind: "palette", id: "graphite" });
+  });
+});
+
+/**
+ * **The three fixtures are this function's witnesses** (sprint 45 día 8): `epoca-*` are `capas` on one page,
+ * with each id and the theme `withEpoch` writes over `capas`'s own, byte for byte — never typed by hand.
+ */
+describe("the épocas' fixtures", () => {
+  const fixture = (name: string) =>
+    parseDocument(
+      JSON.parse(
+        readFileSync(
+          join(import.meta.dirname, "..", "..", "..", "fixtures", "documents", `${name}.json`),
+          "utf8",
+        ),
+      ),
+    );
+  it("carry exactly the theme withEpoch writes over capas's", () => {
+    const capas = fixture("capas");
+    for (const id of EPOCH_IDS) {
+      const dressed = fixture(`epoca-${id}`);
+      expect(dressed.epoch, id).toEqual({ id });
+      expect(dressed.theme, id).toEqual(withEpoch(capas.theme, id));
+    }
+  });
+});
+
+/**
+ * **The ornaments under every palette** (sprint 45 día 8; decision *c*: the época stays when the palette
+ * changes). The accent where it clears 3:1 on the surface; the primary under the three palettes whose accent
+ * does not — written here by hand, so a palette whose accent moves is a deliberate change to this list.
+ */
+describe("the épocas' ornaments under every palette", () => {
+  it("are drawn in the primary under «Coral y arena», «Mostaza» and «Océano», and in the accent under the rest", () => {
+    const clasica = withEpoch(start, "clasica");
+    const toPrimary = PALETTES.filter(
+      (palette) => ornamentKey(withPalette(clasica, palette.id)) === "color.primary",
+    ).map((palette) => palette.id);
+    expect(toPrimary.sort()).toEqual(["coral-sand", "mustard", "ocean"]);
+    for (const id of EPOCH_IDS) {
+      expect(ornamentKey(withEpoch(start, id)), id).toBe("color.accent");
+    }
   });
 });

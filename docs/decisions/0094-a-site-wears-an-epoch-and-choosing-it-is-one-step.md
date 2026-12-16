@@ -85,7 +85,8 @@ of its own, no flat shadow.
 
 ## What this does not decide
 
-- **How each ornament is drawn**, and the motion per época (ADR 0062's list): día 8, with fixtures and goldens.
+- **How each ornament is drawn**, and the motion per época (ADR 0062's list): día 8, with fixtures and goldens —
+  the note below.
 - **The cards in «Estilo»**, their preview and the sentence under «Sin época»: día 9.
 - **Épocas beyond three**, or an época the owner makes: not asked.
 
@@ -109,3 +110,50 @@ select count(*) from public.sites where document ? 'epoch';
   names in `es.json`; the tests of each época's theme, its pairs, its accent and its hues.
 - `packages/generator`: a test that it never writes an época.
 - A note in ADR 0074 (the accent).
+
+## Note — sprint 45 día 8: how each ornament is drawn, measured where it is drawn (16 December 2026)
+
+The renderer draws the half only the id says (`packages/renderer/src/epochs.ts`, `epochCss`), placed in `buildCss`
+after the rules it reshapes and before every rule an owner wrote on one element — so a radius set by hand on one
+photograph still wins. **`[]` for a document without an época**: the 35 goldens of before pass unregenerated, and a
+test asserts that no document without one gains a byte. The same block in both targets, because nothing in it moves.
+
+| Época | Shape | Letter | Ornaments |
+|---|---|---|---|
+| Moderna | 2 px corners on the button, the header's button, the photographs and the panel | headings in capitals, tracked 0.08 em; the cover's at 88 % so its capitals keep their line | a 48 × 2 px rule under every heading |
+| Clásica | the scale's small radius on the same | the cover's line in italic; small capitals on the titles | a 72 × 1 px fillet under the cover's headline; a 28 px four-pointed flower opening every section after the first |
+| Retro | the generous scale's own radii and the pill | no negative tracking on the headings | a 12 px band under the first cover; a 4 px dotted line, up to 320 px, opening every section but the one after the cover |
+
+Every ornament is a pseudo-element with `content: ""` — a shape, never a word — and a section's is its `::after`,
+because its `::before` is a motif's veil (ADR 0081). **No motion of its own**: ADR 0062's list does not grow (its note
+of today). `radius.md`, which the plan expected «por fin leído», stays unread: the drawings David chose use 2 px, the
+small radius and the scale's own, and none was invented to read it.
+
+**Measured in Chromium** (`epochs.browser.test.ts`) on three fixtures — `capas` on one page, dressed in each: a
+hand-designed cover over a background with motifs, its headline on a layer over the photograph, then two catalog
+sections, so every ornament is drawn once at least. At 320 and 1280: axe, no sideways scroll, and every ornament
+found in the browser by the DevTools protocol's box model of the pseudo-element itself — **counted** (written by hand
+per época), **clear** of every line of text and every control, and **legible at 3:1** (WCAG's floor for what is not
+text) on what lies under it: the surface, a layer's panel, or the veil composited over the motif's darkest and
+lightest pixels. The words over the motif, which axe cannot measure, are measured by the same arithmetic at 4.5. Two
+findings, and **two calls of development's, for David's veto**:
+
+1. **The veil holds the ornaments too.** Clásica's fillet read **2.97** on `capas`'s motif under the veil the words
+   alone asked for. `veilFor` now takes, on a site that wears an época, the ornaments' colour, held at 3:1: Clásica's
+   veil there goes from 76 to 77 hundredths; Moderna's and Retro's accents already cleared, so theirs stay. The editor's
+   preview of a background and its note ask the same question (`veilColoursOf(theme, epoch)`), so the panel shows the
+   page's veil. A site without an época passes no ornament and keeps the veil it had.
+2. **The ornaments take the primary where the accent cannot be seen.** Decision *c* keeps an época over any palette,
+   and three palettes' accents do not clear 3:1 on their own surface: «Coral y arena» 2.64, «Mostaza» 2.84 — this ADR's
+   own example — and «Océano» 2.01. `ornamentKey` (in the schema, where the renderer and the editor both read it) draws
+   them in the accent where it clears 3:1 and in the primary, which every theme proves at 4.5 there, where it does not.
+
+**What it costs.** Of our own bytes, gzipped, the época adds 71 B (Moderna), 307 B (Clásica, the flower's mask) and
+100 B (Retro) to the fixtures' page; `size` puts each fixture at 6.6–6.9 KB of ours against 20. Lighthouse over the
+sample site, the median of three: undressed 99 · 100 · 100 · 100 with LCP 1.80 s; **the same site in Retro** — the
+heaviest in faces, 60.7 KB against 52.3 — 99 · 100 · 100 · 100 with LCP 1.80 s.
+
+**What changes in a saved site, counted.** Nothing: an época is drawn only for a document that wears one, the 35
+goldens of before are identical, and the accounts must count 0 by the query above, which no editor path could yet
+change — the cards in «Estilo» are día 9.
+

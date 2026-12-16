@@ -144,3 +144,9 @@ a heading, Clásica's fleuron and its rule under the cover's headline, Retro's b
 later, the seasons' ribbon. They are decorative marks drawn as pseudo-elements, never text, so no text pair is
 added; each época's accent is measured on its surface at 3:1 or more instead (8.25, 4.78 and 4.96). Día 8 draws them
 and turns the three tests that hold the accent unread into «unread outside an época». The fill pair is untouched.
+
+**Día 8, as done.** Of the three tests, the corpus-wide one now reads «the accent in no document without an época,
+and in every one that wears one»; the other two stand unchanged because they are still true — the first document of
+the corpus wears no época, and the accent is still in no text pair (`CONTRAST_PAIRS`). Its floor is the ornaments'
+own, 3:1 (`AA_NON_TEXT`), and where an accent does not clear it on its surface — «Coral y arena», «Mostaza» and
+«Océano» — the ornaments are drawn in the primary instead (`ornamentKey`, ADR 0094's note of día 8).
