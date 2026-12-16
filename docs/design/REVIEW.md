@@ -14210,3 +14210,38 @@ la primera vuelta porque el portátil entró en reposo a las 18:44, con batería
 | `schema:guard` | sin cambio de forma |
 | `lint` | los 84 avisos de siempre |
 
+### Día 12 — el «Informe de la web» (PR de `feat/el-informe-de-la-web`, ADR 0096)
+
+**Lo que ves.** Después de descargar, un aviso abajo: «Tu web se ha descargado. Ver el informe de la web». El informe
+es una hoja con «Imprimir», y al imprimirla sale la hoja sola, sin nada del editor. Se llama «Informe de la web» en
+todas partes; «certificado» no aparece en ningún texto, y una prueba lo comprueba.
+
+**Dos voces, separadas.**
+
+- **Lo que medimos de esta web**, leído del ZIP que acabas de descargar: las páginas y lo que pesa cada una
+  comprimida; el único script, el del menú de la cabecera, con su tamaño; que cabe sin moverse de lado a 320, 768 y
+  1280 píxeles (un móvil, una tableta, un ordenador); los pares de colores y el más justo; tus fotos y las de
+  ejemplo; las letras que viajan con la web.
+- **Lo que medimos del motor**, leído del resultado de Lighthouse que guarda la CI, con su fecha y su versión, y
+  dicho como del motor y no de tu web. Si ese resultado no está o no pasó, la frase no lleva número.
+
+**Ningún número inventado.** Todos llegan de una medida o del fichero guardado: los textos no llevan cifras propias,
+salvo el 100 de la escala de Lighthouse, que es la excepción con nombre. La palabra de cada ancho sale de los umbrales
+del proyecto, no escrita al lado.
+
+**Distinto del plan, decisión de desarrollo para tu veto.** El plan decía «tras la descarga y desde el menú de
+«Descargar»». «Descargar» no tiene menú: es un botón, y ponerle uno añadiría una pulsación justo donde se mide el
+criterio de los diez minutos. El informe se abre desde el aviso de después de la descarga, que es cuando hay algo que
+informar.
+
+**Pruebas y saboteos.** La caminata descarga un restaurante generado y comprueba tres cosas: que cada página pesa en
+la hoja lo que su HTML del ZIP comprimido con zlib en Node, byte a byte; que lo del motor lleva la fecha y la versión
+del fichero; y que, impresa, solo queda la hoja. Seis saboteos, todos en rojo:
+
+1. Una cifra del motor sin resultado guardado.
+2. Un número escrito a mano en un texto.
+3. El umbral del ordenador movido.
+4. El peso tomado del ZIP en vez del gzip.
+5. «Certificado» en el título.
+6. La hoja impresa con el editor detrás.
+
