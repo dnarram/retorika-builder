@@ -49,7 +49,9 @@ describe("encodeQr", () => {
     }
     // And every version from 1 to 10 among them.
     expect([...versions].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  });
+    // Two hundred decodes: 615 ms on this Mac, 6 751 ms in CI's `unit` job under coverage (the run of PR
+    // #468) — past the default five seconds, so the timer is the test's own.
+  }, 30_000);
 
   it("holds what the standard's table says at level M, and takes the smallest version that does", () => {
     // ISO/IEC 18004, table 7, byte mode, level M — written here by hand, so the arithmetic is not its
