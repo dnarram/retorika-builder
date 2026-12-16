@@ -1487,3 +1487,45 @@ describe("putEntryPhoto", () => {
     ).toThrow();
   });
 });
+
+/**
+ * **A slug already saved is its file's name, and nothing re-mints it** (sprint 45 día 4, note in ADR
+ * 0040): the 48 of `SLUG_MAX` is a rule for minting, not for what a document may carry. A carta saved
+ * before the rule, one of whose dishes has a 60-character file name, keeps all twelve names when a
+ * thirteenth dish arrives, and only the new one is cut at a word.
+ */
+describe("a slug saved before the 48 stays", () => {
+  it("keeps every existing slug, a long one included, and cuts only the new entry's", () => {
+    const fixture = JSON.parse(
+      readFileSync(
+        join(
+          import.meta.dirname,
+          "..",
+          "..",
+          "..",
+          "fixtures",
+          "documents",
+          "una-pagina-por-ficha.json",
+        ),
+        "utf8",
+      ),
+    );
+    const long = "ensaladilla-rusa-con-atun-huevo-y-mayonesa-casera-de-la-casa";
+    expect(long.length).toBeGreaterThan(48);
+    fixture.collections[0].entries[0].slug = long;
+    const before = parseDocument(fixture);
+    const slugs = (doc: RetorikaDocument) => doc.collections[0]?.entries.map((entry) => entry.slug);
+
+    const after = addEntry(before, "col-carta", {
+      nombre: {
+        text: "Croquetas caseras de jamón ibérico con bechamel de la abuela, ocho unidades",
+      },
+      detalle: { text: "Fritas al momento." },
+      precio: { text: "9 €" },
+    });
+    expect(slugs(after)?.slice(0, 12)).toEqual(slugs(before));
+    expect(slugs(after)?.[0]).toBe(long);
+    expect(slugs(after)?.[12]).toBe("croquetas-caseras-de-jamon-iberico-con-bechamel");
+    expect(slugs(after)?.[12]?.length).toBeLessThanOrEqual(48);
+  });
+});

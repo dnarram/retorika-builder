@@ -11044,6 +11044,53 @@ describe("sprint 45 día 2 — Tab llega a los verbos de la sección", () => {
   }, 120_000);
 });
 
+/**
+ * **Sprint 45 día 4 — «Bórrala y quita esos enlaces».** Deleting a page in «Páginas» named the links that
+ * would lead nowhere and left them there (cut from sprint 42 día 5). Now the dialog offers to hide them
+ * with the page, in one step: the «Avance» a section left behind when it became a page loses its link,
+ * and **one** «Deshacer» gives back the page and the link together.
+ */
+describe("sprint 45 día 4 — borrar una página quita los enlaces que llevaban a ella", () => {
+  it("el diálogo nombra el enlace, lo quita con la página en un paso, y un «Deshacer» devuelve los dos", async () => {
+    const page = await (
+      await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    ).newPage();
+    const press = async (target: Locator) => {
+      const at = await pointIn(target);
+      await page.mouse.click(at.x, at.y);
+    };
+    try {
+      await intoTheCanvas(page);
+      const frame = page.frameLocator(PREVIEW).first();
+      await press(frame.locator('[data-section="sec-services"]'));
+      await press(
+        frame.locator(
+          '[data-section="sec-services"] .rb-action[aria-label="Hacer página con esta sección"]',
+        ),
+      );
+      const tabs = page.locator('[data-testid="page-tabs"] button');
+      await expect(tabs).toHaveCount(2);
+      const link = frame.locator(".rb-teaser a[data-id]");
+      await expect(link).toHaveCount(1);
+
+      await press(page.getByRole("button", { name: "Páginas", exact: true }));
+      const remove = page.getByRole("button", { name: "Borrar", exact: true });
+      await expect(remove).toHaveCount(1);
+      await press(remove);
+      await expect(page.getByText(/dejará de llevar a ningún sitio/)).toBeVisible();
+      await press(page.getByRole("button", { name: "Bórrala y quita esos enlaces" }));
+
+      await expect(tabs).toHaveCount(1);
+      await expect(link).toHaveCount(0);
+      await press(page.getByRole("button", { name: "Deshacer" }).first());
+      await expect(tabs).toHaveCount(2);
+      await expect(link).toHaveCount(1);
+    } finally {
+      await page.context().close();
+    }
+  }, 120_000);
+});
+
 describe("abrir un panel no tapa la página ni la convierte en otra", () => {
   /**
    * David reported on 5 October 2026 that the middle of the editor behaved differently depending

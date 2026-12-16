@@ -72,7 +72,10 @@ export function PagesPanel({
   onSelectPage: (pageId: string) => void;
   onRenamePage: (pageId: string, title: string) => void;
   onMovePage: (pageId: string, toIndex: number) => void;
-  onDeletePage: (pageId: string) => void;
+  onDeletePage: (
+    pageId: string,
+    hideLinks?: readonly { sectionId: string; elementId: string }[],
+  ) => void;
   /** Fold the page back into the section it came from — ADR 0022's conversion, undone. */
   onPageToSection: (pageId: string) => void;
   /** A section to another place on its page (`moveSection`), from its row. */
@@ -86,9 +89,13 @@ export function PagesPanel({
    * button and the verb cannot drift apart. */
   canFold: (pageId: string) => boolean;
   /** The visible links that point at a page, each said as the owner reads it — «Reservar» en
-   * Portada (sprint 42 día 5). Read *before* a delete, which is the only moment it is worth saying —
-   * afterwards those links are merely dead. */
-  linksTo: (pageId: string) => readonly string[];
+   * Portada (sprint 42 día 5) — and, for those the delete would leave dead, where they are, so they
+   * can be hidden with it (sprint 45 día 4). Read *before* a delete, which is the only moment it is
+   * worth saying — afterwards those links are merely dead. */
+  linksTo: (pageId: string) => readonly {
+    name: string;
+    hide?: { sectionId: string; elementId: string };
+  }[];
   /** Which entry a page drawn per entry is being shown for (ADR 0040), and the owner choosing
    * another. The editor resolves the choice against the document; this only draws it. */
   entryShown: (pageId: string) => string | undefined;
@@ -420,7 +427,7 @@ export function PagesPanel({
                           pointing.length === 1
                             ? "editor.pages.deleteWithLinks.named.one"
                             : "editor.pages.deleteWithLinks.named.many"
-                        ].replace("{links}", linkList(pointing))
+                        ].replace("{links}", linkList(pointing.map((link) => link.name)))
                       : es["editor.pages.deleteConfirm"]}
                   </Note>
                   <div className="mt-2 flex gap-1.5">
@@ -432,6 +439,24 @@ export function PagesPanel({
                         onDeletePage(page.id);
                       }}
                     />
+                    {/* **«Bórrala y quita esos enlaces»** (sprint 45 día 4; cut from sprint 42 día 5,
+                        where a section's delete got it): the links the delete would leave leading
+                        nowhere, hidden in the same step — never removed (document rule 3), and one
+                        «Deshacer» gives back the page and the links together. Only when there is a
+                        link to hide: the header's button goes with the page anyway. */}
+                    {pointing.some((link) => link.hide) && (
+                      <SmallButton
+                        label={es["editor.pages.deleteAndUnlink"]}
+                        danger
+                        onClick={() => {
+                          setConfirming(null);
+                          onDeletePage(
+                            page.id,
+                            pointing.flatMap((link) => (link.hide ? [link.hide] : [])),
+                          );
+                        }}
+                      />
+                    )}
                     <SmallButton
                       label={es["editor.pages.deleteNo"]}
                       onClick={() => setConfirming(null)}

@@ -281,7 +281,7 @@ export {
   type SiteUrlReading,
   siteUrlIssue,
 } from "./siteUrl.ts";
-export { mintSlug, SLUG_PATTERN, slugFrom } from "./slug.ts";
+export { mintSlug, SLUG_MAX, SLUG_PATTERN, slugFrom } from "./slug.ts";
 export type { HeaderStyleException, StyleException } from "./style.ts";
 export {
   listHeaderStyleExceptions,

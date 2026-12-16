@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseDocument } from "../src/parse.ts";
-import { mintSlug, SLUG_PATTERN, slugFrom } from "../src/slug.ts";
+import { mintSlug, SLUG_MAX, SLUG_PATTERN, slugFrom } from "../src/slug.ts";
 import { type Theme, TOKEN_KEYS } from "../src/tokens.ts";
 
 /**
@@ -111,6 +111,55 @@ describe("mintSlug", () => {
   it("falls back to a real word when the title yields nothing", () => {
     expect(mintSlug("🎨", [])).toBe("pagina");
     expect(mintSlug("🎨", ["pagina"])).toBe("pagina-2");
+  });
+});
+
+describe("mintSlug cuts at a word, at 48 at most (sprint 45 día 4)", () => {
+  /** The caption a generated restaurant's gallery names its first entry by: the bank record's `alt`. */
+  const CAPTION =
+    "Mesa de madera con mantel de lino junto a una ventana, con una copa de vino tinto y un panecillo en un plato; al fondo, la barra de madera del local.";
+
+  it("mints the generated gallery's caption as a name a person could read", () => {
+    expect(SLUG_MAX).toBe(48);
+    expect(slugFrom(CAPTION)?.length).toBe(145);
+    const slug = mintSlug(CAPTION, []);
+    expect(slug).toBe("mesa-de-madera-con-mantel-de-lino-junto-a-una");
+    expect(slug).toHaveLength(45);
+  });
+
+  it("leaves a slug that fits alone, and cuts nothing at exactly 48", () => {
+    expect(mintSlug("Precios", [])).toBe("precios");
+    const exactly = "a".repeat(20) + "-" + "b".repeat(27);
+    expect(exactly).toHaveLength(48);
+    expect(mintSlug(exactly, [])).toBe(exactly);
+    expect(mintSlug(`${exactly} c`, [])).toBe(exactly);
+  });
+
+  it("cuts a single word longer than 48 at 48, the one case with no word to cut at", () => {
+    expect(mintSlug("x".repeat(60), [])).toBe("x".repeat(48));
+  });
+
+  it("gives two captions that cut alike the counter, inside the 48", () => {
+    // Both cut to the same 45 characters: the second gets `-2`, which fits beside them (47).
+    const first = mintSlug(`${CAPTION}`, []);
+    const second = mintSlug(
+      "Mesa de madera con mantel de lino junto a una puerta, con dos platos.",
+      [first],
+    );
+    expect(second).toBe("mesa-de-madera-con-mantel-de-lino-junto-a-una-2");
+    expect(second.length).toBeLessThanOrEqual(48);
+  });
+
+  it("cuts a word more when the counter does not fit beside the first cut", () => {
+    // The cut is exactly 48; with `-2` beside it that would be 50, so the counter's name drops a word.
+    const title = `${"a".repeat(20)} ${"b".repeat(20)} cccccc dd`;
+    const root = mintSlug(title, []);
+    expect(root).toBe(`${"a".repeat(20)}-${"b".repeat(20)}-cccccc`);
+    expect(root).toHaveLength(48);
+    const next = mintSlug(title, [root]);
+    expect(next).toBe(`${"a".repeat(20)}-${"b".repeat(20)}-2`);
+    expect(next.length).toBeLessThanOrEqual(48);
+    expect(mintSlug(title, [root, next])).toBe(`${"a".repeat(20)}-${"b".repeat(20)}-3`);
   });
 });
 
