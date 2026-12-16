@@ -1,4 +1,6 @@
-import { EPOCH_IDS, type Theme } from "@retorika/schema";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { EPOCH_IDS, parseDocument, type Theme } from "@retorika/schema";
 import { describe, expect, it } from "vitest";
 import {
   buildTheme,
@@ -129,5 +131,29 @@ describe("identifyEpoch and epochLabel", () => {
 
   it("give an época's colours the origin of its palette", () => {
     expect(epochOrigin("moderna")).toEqual({ kind: "palette", id: "graphite" });
+  });
+});
+
+/**
+ * **The three fixtures are this function's witnesses** (sprint 45 día 8): `epoca-*` are `capas` with each
+ * id and the theme `withEpoch` writes over `capas`'s own, byte for byte — never typed by hand.
+ */
+describe("the épocas' fixtures", () => {
+  const fixture = (name: string) =>
+    parseDocument(
+      JSON.parse(
+        readFileSync(
+          join(import.meta.dirname, "..", "..", "..", "fixtures", "documents", `${name}.json`),
+          "utf8",
+        ),
+      ),
+    );
+  it("carry exactly the theme withEpoch writes over capas's", () => {
+    const capas = fixture("capas");
+    for (const id of EPOCH_IDS) {
+      const dressed = fixture(`epoca-${id}`);
+      expect(dressed.epoch, id).toEqual({ id });
+      expect(dressed.theme, id).toEqual(withEpoch(capas.theme, id));
+    }
   });
 });

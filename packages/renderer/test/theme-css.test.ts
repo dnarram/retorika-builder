@@ -75,11 +75,23 @@ describe("the theme's custom properties", () => {
     }
   });
 
-  it("reads no accent in any document of the corpus, not just the first", () => {
+  /**
+   * **The accent is the épocas'** (ADR 0074's note and ADR 0094, sprint 45 día 8; David's answer 8):
+   * their ornaments are the first rules to read it. So no rule reads it in a site that wears no época —
+   * every site saved before 1.29.0 and every one the generator makes — and every época reads it.
+   */
+  it("reads the accent in no document without an época, and in every one that wears one", () => {
+    let dressed = 0;
     for (const entry of corpus) {
       const used = variablesUsed(cssOf(render(entry.document, "html").html));
-      expect(used, entry.name).not.toContain("--color-accent");
+      if (entry.document.epoch === undefined) {
+        expect(used, entry.name).not.toContain("--color-accent");
+      } else {
+        expect(used, entry.name).toContain("--color-accent");
+        dressed += 1;
+      }
     }
+    expect(dressed).toBe(3);
   });
 });
 
