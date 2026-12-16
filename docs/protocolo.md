@@ -87,6 +87,7 @@ del código**, que es más fácil de cumplir y no depende del juicio del momento
 | `packages/renderer` | Su salida es la web del cliente y viaja en el ZIP. Un fallo aquí se publica. |
 | `packages/catalog` | Define los huecos y las cardinalidades de cada sección; de ahí depende que volver a la original no pierda contenido. |
 | `packages/publisher` | Es quien construye el ZIP. El motivo del renderizador se aplica palabra por palabra: su salida es la web del cliente y viaja en el ZIP. |
+| `packages/qr` | Su salida se imprime y se pega en una mesa: un QR mal codificado lleva a otra dirección o a ninguna, y lo descubre un cliente al escanearlo, no alguien que pueda arreglarlo (ADR 0095, sprint 45). |
 | `apps/serve` | Asignar un subdominio a un sitio es multitenencia: un error sirve la web de un cliente bajo el dominio de otro. Es también donde se referencian las credenciales del almacenamiento. |
 | Migraciones de base de datos | Irreversibles en producción. |
 | Cualquier cosa que toque dinero | Stripe, precios, webhooks, facturación. |

@@ -69,6 +69,19 @@ export default defineConfig({
                 hookTimeout: 60_000,
               },
             },
+            // The QR painted with its colour and read from Chromium's pixels (ADR 0095, sprint 45 día 11):
+            // a browser suite like the matrix above, so behind the same switch and run by the same
+            // `pnpm test:a11y`.
+            {
+              test: {
+                name: "qr-painted",
+                root: "./packages/qr",
+                include: ["test/**/*.browser.test.ts"],
+                environment: "node",
+                testTimeout: 60_000,
+                hookTimeout: 60_000,
+              },
+            },
           ]
         : []),
       {
@@ -133,6 +146,15 @@ export default defineConfig({
             },
           ]
         : []),
+      {
+        test: {
+          name: "qr",
+          root: "./packages/qr",
+          environment: "node",
+          // The painted suite, which launches Chromium, belongs to "qr-painted" below.
+          exclude: [...configDefaults.exclude, "**/*.browser.test.ts"],
+        },
+      },
       {
         test: {
           name: "tokens",

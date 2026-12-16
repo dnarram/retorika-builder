@@ -14153,3 +14153,60 @@ altura.
 | Gira de motores del editor | 19 gestos en los tres motores |
 | `engines.browser` | 48 en tres motores |
 
+### Día 11 — el QR con la marca (PR de `feat/el-qr-con-la-marca`, ADR 0095)
+
+**Lo que ves.** «Compartir» tiene un bloque nuevo, **QR PARA IMPRIMIR**. Escribes la dirección de tu web y aparece su
+QR, en el color de tu marca, con el nombre del negocio y la dirección escritos debajo. «Descargar el QR» te da un SVG
+que abres e imprimes desde el navegador: sale a su tamaño, 1,2 mm por módulo.
+
+- **Solo ofrece lo que la web tiene.** La web y cada PDF al que lleva un botón visible necesitan la dirección; sin
+  ella el panel lo dice. Cada número de WhatsApp al que lleva un botón visible tiene su QR, haya dirección o no.
+- **Nunca entra en el ZIP.** Si entrara, cambiaría lo publicado de toda web guardada con dirección.
+- **El color.** El QR va en tu color si se distingue a 4:1 sobre el fondo; si no, en tinta oscura, y el panel lo dice.
+  Siempre oscuro sobre claro: las paletas oscuras imprimen sobre blanco, en su superficie oscura.
+
+| Caso | Módulos | Medido pintado |
+|---|---|---|
+| Las 10 paletas claras | su color de marca | 4:1 o más |
+| Las 3 paletas oscuras | su superficie oscura, sobre blanco | 4:1 o más |
+| El logo amarillo | su tinta (el amarillo leería a 1,44:1) | 4:1 o más |
+
+**El codificador es nuestro** (`packages/qr`, sin dependencias): modo byte, corrección M, versiones 1 a 10 y la
+máscara por la penalización de la norma. Es determinista: la misma dirección da los mismos bytes en cualquier máquina
+y cualquier día.
+
+**Cómo se prueba.** Un decodificador que no escribimos, `jsqr`, solo en las pruebas, lee de vuelta 200 direcciones
+de 1 a 213 bytes, en las diez versiones y con las ocho máscaras. Las capacidades coinciden con la tabla de la norma,
+escrita a mano. Tres QR quedan fijados por el hash de su SVG. Y el QR **pintado**: Chromium dibuja el SVG de cada
+paleta y del logo amarillo, el decodificador lo lee de los píxeles, y el contraste se mide en los píxeles pintados.
+
+**La media jornada del día 14 no hace falta.** El panel y su caminata cupieron hoy.
+
+**Saboteos**, todos en rojo:
+
+1. Una máscara mal escrita en el formato: no se lee ninguna dirección.
+2. El QR de una dirección vacía.
+3. El relleno claro sin la tinta: no se lee, y el contraste pintado da de 1,27 a 2,14.
+4. Un cuerpo de Galois equivocado en Reed–Solomon.
+5. La penalización ignorada.
+
+El tercero cazaba primero la lectura y escondía la medida del contraste. La lectura pasó a ser una aserción blanda,
+y ahora fallan las dos, cada una con su número.
+
+**`packages/qr` entra en las zonas que no se delegan**, en la Parte 2 del protocolo y en `CLAUDE.md`, como nombraba
+el plan.
+
+**Lo que cambió en otras caminatas.** El botón nuevo, «Descargar el QR», contiene «Descargar», y tres caminatas
+buscaban el botón «Descargar» de la barra sin nombre exacto con «Compartir» abierto: encontraban dos. Los 35
+localizadores de ese botón pasan a nombre exacto en este mismo cambio. Otras tres caminatas agotaron su tiempo en
+la primera vuelta porque el portátil entró en reposo a las 18:44, con batería; en la segunda vuelta pasaron.
+
+| Comprobación | Resultado |
+|---|---|
+| `pnpm test` | 5 277 en 252 ficheros |
+| `test:a11y` | 2 452 en 16 ficheros, con las 15 del QR pintado |
+| `pnpm e2e` | 439 verdes, 1 saltada (la de siempre) |
+| `test:golden` | 42, idénticas |
+| `schema:guard` | sin cambio de forma |
+| `lint` | los 84 avisos de siempre |
+

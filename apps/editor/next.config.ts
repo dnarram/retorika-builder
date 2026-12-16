@@ -51,6 +51,7 @@ const config: NextConfig = {
     "@retorika/copybank",
     "@retorika/generator",
     "@retorika/publisher",
+    "@retorika/qr",
     "@retorika/tokens",
   ],
   env: {

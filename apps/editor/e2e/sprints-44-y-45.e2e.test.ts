@@ -18,6 +18,8 @@ import {
   type Page,
 } from "@playwright/test";
 import { GALLERY_SAMPLE_COUNT } from "@retorika/generator";
+import { encodeQr, qrColours, qrSvg } from "@retorika/qr";
+import { PALETTES } from "@retorika/tokens";
 import { afterAll, beforeAll, it, describe as vitestDescribe } from "vitest";
 import {
   afterTheEdit,
@@ -874,6 +876,79 @@ describe("sprint 45 día 9 — las épocas en «Estilo»", () => {
       // And a second Tab leaves the group: one stop.
       await page.keyboard.press("Tab");
       expect(await focusedName()).not.toMatch(/^(Sin época|Moderna|Clásica|Retro)$/);
+    } finally {
+      await page.context().close();
+    }
+  }, 120_000);
+});
+
+/**
+ * **Sprint 45 día 11 — el QR con la marca** (ADR 0095). «El restaurante imprime su QR desde el editor.» A
+ * generated restaurant opens «Compartir»: with no address there is nothing a QR can lead to, and the panel
+ * says so; with its address written, the QR of the web is drawn, and «Descargar el QR» hands over the very
+ * SVG the encoder gives for that address in the site's colours — its decoding is the encoder's own suite,
+ * read back by `jsqr` — which opens from disk as the image it is.
+ */
+describe("sprint 45 día 11 — el QR con la marca", () => {
+  it("sin dirección lo dice; con ella dibuja el QR de la web y lo descarga tal cual, con el nombre y la dirección", async () => {
+    const page = await (
+      await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    ).newPage();
+    try {
+      await intoTheCanvas(page);
+      await page.getByRole("button", { name: "Compartir", exact: true }).click();
+      const qr = page.getByRole("group", { name: "QR PARA IMPRIMIR", exact: true });
+      await expect(
+        qr.getByText(
+          "Todavía no hay nada a lo que pueda llevar un QR: escribe arriba la dirección de tu web.",
+        ),
+      ).toBeVisible();
+      await expect(qr.getByRole("button", { name: "Descargar el QR" })).toHaveCount(0);
+
+      const address = page.getByLabel("Dirección de tu web");
+      await address.fill("tabernasantodomingo.es");
+      await address.press("Tab");
+      const preview = qr.getByRole("img", { name: "El QR de «Tu web»" });
+      await expect(preview).toBeVisible();
+      await expect
+        .poll(() => preview.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+        .toBeGreaterThan(0);
+
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        qr.getByRole("button", { name: "Descargar el QR" }).click(),
+      ]);
+      expect(download.suggestedFilename()).toBe("qr-web.svg");
+      const dir = mkdtempSync(join(tmpdir(), "retorika-e2e-qr-"));
+      const path = join(dir, "qr-web.svg");
+      await download.saveAs(path);
+      const svg = readFileSync(path, "utf8");
+      // The encoder's own output for the address, in the start's colours: «Neutra», blue on white.
+      const neutral = PALETTES.find((palette) => palette.id === "neutral")?.colors;
+      if (!neutral) throw new Error("no neutral palette");
+      const expected = qrSvg(encodeQr("https://tabernasantodomingo.es"), {
+        ...qrColours({
+          surface: neutral["color.surface"],
+          ink: neutral["color.ink"],
+          primary: neutral["color.primary"],
+        }),
+        lines: ["Taberna Santo Domingo", "tabernasantodomingo.es"],
+      });
+      expect(svg).toBe(expected);
+
+      // Opened from disk, as an owner opens it to print: an image the size it was drawn.
+      const opened = await (await browser.newContext()).newPage();
+      try {
+        await opened.goto(`file://${path}`);
+        const size = await opened.evaluate(() => {
+          const root = document.documentElement;
+          return { tag: root.tagName, width: root.getAttribute("width") };
+        });
+        expect(size.tag).toBe("svg");
+        expect(size.width).toMatch(/mm$/);
+      } finally {
+        await opened.context().close();
+      }
     } finally {
       await page.context().close();
     }

@@ -43,10 +43,13 @@ If a task seems to require breaking one, the task is wrong. Write an ADR before 
 
 ## Zones only Claude touches
 
-`packages/schema`, `packages/renderer`, `packages/catalog`, `packages/publisher`, `apps/serve`,
-`packages/db`, database migrations, anything that touches money, and anything that touches
+`packages/schema`, `packages/renderer`, `packages/catalog`, `packages/publisher`, `packages/qr`,
+`apps/serve`, `packages/db`, database migrations, anything that touches money, and anything that touches
 permissions or ownership. Never delegated to OpenCode, regardless of how mechanical the change
 looks.
+
+`packages/qr` joined on sprint 45 día 11 (ADR 0095), in Part 2 and here on the same day: what it draws is
+printed and handed to customers, and the sprint's plan named it among the packages that are not delegated.
 
 `packages/db` is named explicitly since sprint 15 rather than left to "database migrations": it
 holds the row-level security policies, which are where ownership is actually enforced, so it is
