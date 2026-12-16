@@ -181,3 +181,12 @@ selectors are now `.rb-section ~ .rb-section` and `:first-of-type` — the same 
 three fixtures gained a footer, as every generated site has one: the fleuron and the dots open it too, on the
 surface, at 4.78 and 4.96. The three goldens moved by those lines and the footer; the other 35 are identical.
 
+## Note — sprint 45 día 10: the three engines (16 December 2026)
+
+Every ornament is painted in Chromium 153, WebKit 26.6 and Firefox 155, measured in the pixels of its region
+against the same region without the época (`engines.browser.test.ts`). Clásica's flower — a `mask` with its
+`-webkit-` twin — inks 127–128 px of its 28 px square in the three, under a ceiling that a square without its mask
+(784 px) breaks; Retro's dots are round in Chromium and Firefox and square in WebKit, the same `dotted` drawn as each
+engine draws it. The editor's engine tour chooses Clásica under the mouse, presses it and undoes it in the three.
+David asked for no adjustment when he chose, and no veto of día 8's two calls is recorded.
+
