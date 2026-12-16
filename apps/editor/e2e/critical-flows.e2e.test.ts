@@ -31041,8 +31041,11 @@ describe("sprint 38 día 6 — las paletas son tarjetas", () => {
       .evaluate(() => document.documentElement.style.getPropertyValue("--color-primary"));
   const undo = (page: Page) => page.locator('button[aria-label="Deshacer"]');
   const card = (page: Page, name: string) => page.getByRole("radio", { name, exact: true });
-  /** The mouse over a card's middle — where it is drawn, not `hover()`, which scrolls. */
+  /** The mouse over a card's middle — where it is drawn, not `hover()`, which scrolls. Brought into the
+   * panel's view first: since sprint 45 día 9 «Época» stands above the palettes, and a card below the
+   * panel's fold has a box the mouse cannot reach. */
   const over = async (page: Page, name: string) => {
+    await card(page, name).scrollIntoViewIfNeeded();
     const box = await card(page, name).boundingBox();
     if (!box) throw new Error(`no card «${name}» on screen`);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -31083,8 +31086,11 @@ describe("sprint 38 día 6 — las paletas son tarjetas", () => {
         );
       expect((await order()).slice(0, 3)).toEqual(["neutral", "classic-blue", "palette-swatches"]);
 
-      // Tab from the cross lands on the chosen card, and the arrows move from there.
+      // Tab from the cross lands on the chosen card, and the arrows move from there. Since sprint 45 día
+      // 9 «Época» stands first, one stop of its own: the first Tab is its chosen card, the second ours.
       await studio.getByRole("button", { name: "Cerrar el estilo" }).focus();
+      await studio.keyboard.press("Tab");
+      await expect(studio.locator(":focus")).toHaveAttribute("data-epoch", "none");
       await studio.keyboard.press("Tab");
       expect(await focusedWords(studio)).toBe("Neutra");
       const before = await serial(frame);
