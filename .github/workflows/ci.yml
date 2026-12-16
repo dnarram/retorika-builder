@@ -269,8 +269,9 @@ jobs:
       # every run would make this the slowest job here by a wide margin instead of a comparable one.
       - uses: ./.github/actions/chromium
 
-      # Three of the five critical flows the protocol names — see the doc comment at the top
-      # of apps/editor/e2e/critical-flows.e2e.test.ts for which two are missing and why.
+      # Four of the five critical flows the protocol names — see the doc comment at the top
+      # of apps/editor/e2e/critical-flows.e2e.test.ts for the one missing (payment and publication,
+      # on hold with no plan) and why.
       # Verbose, so a run killed at the limit still says which walks it had passed — vitest's
       # default reporter prints nothing at all before a kill, which cost a diagnosis on 22 October.
       # It was the retired `e2e (swap)` job that carried this flag; the lesson outlived the job.

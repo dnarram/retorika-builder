@@ -12001,7 +12001,7 @@ desarrollo para el veto de David.
 6. **Fuera del sprint, con nombre en su plan**: mover un elemento a otra sección; el interior de la tarjeta
    como plantilla (3–4 días, ADR); mover sin el interruptor; foto por entrada (ADR 0033); el mapa como imagen;
    un cubo de tableta; lo que dejó el 39.
-7. **El editor sigue sin verse fuera de Chromium**; la web publicada sí, en tres motores.
+7. ~~**El editor sigue sin verse fuera de Chromium**; la web publicada sí, en tres motores.~~ *(Tachado el 16 de diciembre de 2026, sprint 45 día 5: visto en WebKit y Firefox desde el sprint 44 día 10, con la gira de motores.)*
 8. **El sprint 42, sin planificar.**
 
 ## Sprint 42 — «Todo lo que se pulsa lleva a algún sitio» (desde el 28 de noviembre de 2026)
@@ -12450,7 +12450,7 @@ fusionar.
 6. **El corte**: «Quitar esos enlaces» en el diálogo de página.
 7. **El sprint 43, costado en el inventario**: el PDF adjunto con su cubo `archivos` (1,5), la letra exacta de la
    cabecera en el móvil (0,5–1), y el resto de F12–F19 y N3–N12; el backlog los lista.
-8. **El editor sigue sin verse fuera de Chromium.**
+8. ~~**El editor sigue sin verse fuera de Chromium.**~~ *(Tachado el 16 de diciembre de 2026, sprint 45 día 5: visto en WebKit y Firefox desde el sprint 44 día 10, con la gira de motores.)*
 9. **El sprint 43, sin planificar.**
 
 ## Sprint 43 — «Lo que se ve, y lo que se adjunta» (desde el 2 de diciembre de 2026)
@@ -12971,7 +12971,7 @@ sin secciones por una edición (F13, día 2).
 
 | Partida | Coste | Nota |
 |---|---|---|
-| Leer el cuerpo de la descarga por partes | 1 día | Solo si Render pasa de 350 MB |
+| Leer el cuerpo de la descarga por partes | 1 día *(1,5 en el costado del 45: la misma partida, contada otra vez con la prueba en Render; vale el 1,5)* | Solo si Render pasa de 350 MB |
 | N12, desbordes a tres anchos | 1 | «Y huecos», aparte |
 | N10, «volver a lo automático» en el móvil | 1 | |
 | N3, foto por entrada de una lista | 2,5 + ADR | |
@@ -13852,3 +13852,56 @@ En el historial, el borrado con enlaces en un paso y un «Deshacer», y sin ello
 45 día 4»: «Hacer página» con «Qué ponemos», «Páginas», «Borrar», el aviso del enlace, «Bórrala y quita esos
 enlaces», el enlace del «Avance» fuera y una pestaña; un «Deshacer», las dos pestañas y el enlace. **Saboteos**:
 sin el corte, las seis del esquema en rojo; el historial sin ocultar, la del historial y la caminata en rojo.
+
+### Día 5 — el cromo de la tarjeta, medido y cortado; N8 al 46; «ningún bug conocido» (PR de `fix/el-cromo-de-la-tarjeta-no-tapa-el-titulo`)
+
+**El cromo de la tarjeta: medido, y cortado por la regla del día.** La cruz, las dos flechas y el asa están
+arriba a la derecha de la tarjeta y salen con el ratón encima. Medido en el editor con un título de «Qué ponemos»
+de dos líneas («Menú del día con primer plato, segundo plato, postre y bebida»): el grupo ocupa **185 px del marco
+a 1024** (zoom 0,6) y 141 a 1280, y tapa **2 282 px² de letras pintadas del título a 1024 y 1 492 a 1280**. Probé,
+solo con la hoja de estilo, dos sitios más:
+
+| Dónde | Su título | Cualquier palabra |
+|---|---|---|
+| Hoy, dentro de la esquina | 2 282 / 1 492 px² | lo mismo |
+| Centrado sobre el borde de arriba | 1 304 / 514 | lo mismo |
+| Entero encima del borde | **0 / 0** | **2 140 / 824**: la entradilla sobre la primera fila, o la última línea de la tarjeta de encima |
+
+Ningún sitio deja libres todas las palabras sin sacar el grupo de la tarjeta, que es justo el corte del plan («se
+corta el cromo si exige mover el grupo entero»). **Tuyo, costado**: (a) encima del borde —el título siempre libre,
+lo de encima tapado mientras está el ratón—, 0,25 días; (b) un solo botón «…» de 24 px que abre los cuatro en un
+menú pequeño —40 px del final de la primera línea en vez de 185—, 0,75 días; (c) que el lienzo dé a cada fila de
+tarjetas el alto del cromo como hueco de más —nada tapado, pero el lienzo deja de componer exactamente como la
+página publicada—, 0,5 días y una ADR. Hoy no cambia nada. Está en el backlog con las medidas.
+
+**N8 al sprint 46, por escrito.** El enlace por tarjeta como campo de la ficha (dos días y notas) se mueve al 46
+como su primer día, tu respuesta 2 al planificar este sprint: nota en la ADR 0040.
+
+**Documentación.** La ADR 0093 ya no dice que «hoy nada en el editor puede crear la foto de una ficha» (puede
+desde los días 7 y 8 del 44) ni que la PR es un borrador hasta tu decisión (se fusionó; lo que falta es la
+decisión del día 9 y los tres números de su consulta, y siguen siendo tuyos). El comentario de `ci.yml` dice
+«cuatro de los cinco flujos», como el fichero. La lectura de la descarga por partes, costada a 1 en el backlog del
+44 y a 1,5 en el del 45, dice cuál vale (1,5). Y las listas abiertas del 41 y el 42 —en REVIEW y en el backlog— ya
+no dicen que el editor no se ha visto fuera de Chromium: tachado, con la gira de motores del sprint 44 día 10.
+
+**Ningún bug conocido, salvo estos, con nombre.** Después de los días 1 a 5 de este sprint, lo que se sabe que
+falla o falta, y nada más:
+
+| | Qué | Qué es |
+|---|---|---|
+| A4 | El cromo de una tarjeta tapa un título largo con el ratón encima | Defecto; medido y cortado hoy, tres opciones tuyas |
+| A5 | Enlaces de marca de 21 px en un teléfono | Dentro de la excepción de espaciado de la WCAG 2.5.8, medido |
+| A6 | El teclado desde el texto de una tarjeta a su lista | Corte del 41, sin fallo reproducido |
+| A7 | Asas de dedo en una sección del catálogo y laterales en cajas bajas | Función cortada, no defecto |
+| A8 | Los fondos no se listan en «Fotos» | Función, no defecto |
+| B4 | «sprint 14 día 5 — el panel de listas», intermitente antiguo | Causa no probada |
+| B5 | Ninguna muestra de Lighthouse dibuja la carta con fotos | Hueco de la medida |
+| B6 | `test:db` no corre en la CI | Hueco de la medida |
+| B7 | 84 avisos de lint (`noImgElement`) | Deuda, no defecto |
+| B8 | Dos caminatas con un rojo cada una en 200 runs, el 15 de diciembre: «el interruptor de diseño llega a la cuenta» y «sprint 20 día 2», relanzadas en verde | Intermitentes; una pulsa con `click()`, que hace scroll |
+
+Y aparte, porque no es un fallo sino trabajo con día: el fichero de caminatas a unos 60 KB de su guarda, que es el
+día 6.
+
+**Pruebas.** Hoy no cambia código del editor ni del renderer: la sonda del cromo es una medida (carpeta del
+trabajo), y lo que cambia es documentación y un comentario de `ci.yml`.
