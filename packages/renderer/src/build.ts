@@ -23,6 +23,7 @@ import {
   isLayered,
   mapHref,
   mobileSequence,
+  ornamentColour,
   overlaps,
   type Page,
   type Placement,
@@ -1621,12 +1622,15 @@ function cssUrl(src: string): string {
 function backgroundCss(doc: RetorikaDocument): string[] {
   const rules: string[] = [];
   const mobile: string[] = [];
+  // On a site that wears an época its ornaments lie on the veil too, held at 3:1 (ADR 0094, día 8).
+  const ornament = ornamentColour(doc.theme, doc.epoch);
   const colours: VeilColours = {
     "color.surface": doc.theme["color.surface"],
     "color.ink": doc.theme["color.ink"],
     "color.primary": doc.theme["color.primary"],
     "color.secondary": doc.theme["color.secondary"],
     "color.muted": doc.theme["color.muted"],
+    ...(ornament === undefined ? {} : { ornament }),
   };
   const paint = (selector: string, background: Background) => {
     const alpha = veilFor(colours, background.extremes);

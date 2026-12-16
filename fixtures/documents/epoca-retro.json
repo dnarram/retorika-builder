@@ -228,14 +228,7 @@
               ]
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "page-2",
-      "slug": "horario",
-      "title": "Horario",
-      "sections": [
+        },
         {
           "id": "sec-horario",
           "preset": {

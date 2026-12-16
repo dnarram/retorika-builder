@@ -1,4 +1,4 @@
-import type { Theme } from "@retorika/schema";
+import { type Theme, veilFor } from "@retorika/schema";
 import { PALETTES, withTextMargin } from "@retorika/tokens";
 import { describe, expect, it } from "vitest";
 import {
@@ -7,6 +7,7 @@ import {
   backgroundSrcFor,
   backgroundTypeFor,
   VEIL_NOTE_AT,
+  veilColoursOf,
   veilNoteText,
   veilReason,
 } from "../src/editor/backgroundMotif.ts";
@@ -167,5 +168,34 @@ describe("veilReason — why the veil is as high as it is", () => {
       expect(veilNoteText(reason)).toBe(es[`editor.background.note.${reason}`]);
     }
     expect(VEIL_NOTE_AT).toBe(70);
+  });
+});
+
+/**
+ * **The preview's veil is the page's, on a site that wears an época** (sprint 45 día 8): the page holds the
+ * ornaments at 3:1 over the veil, so the colours the panel asks `veilFor` about carry them too.
+ */
+describe("veilColoursOf — the épocas' ornaments", () => {
+  const palette = (id: string): Theme => {
+    const found = PALETTES.find((candidate) => candidate.id === id);
+    if (!found) throw new Error(`no palette ${id}`);
+    return found.colors as unknown as Theme;
+  };
+
+  it("carries the ornaments' colour with an época, and none without", () => {
+    const wine = palette("deep-wine");
+    expect(veilColoursOf(wine)).not.toHaveProperty("ornament");
+    expect(veilColoursOf(wine, { id: "clasica" }).ornament).toBe(wine["color.accent"]);
+    // «Mostaza»'s accent does not clear 3:1 on its surface: the ornaments are the primary's.
+    const mustard = palette("mustard");
+    expect(veilColoursOf(mustard, { id: "clasica" }).ornament).toBe(mustard["color.primary"]);
+  });
+
+  it("raises the veil the note is judged by, as the page does", () => {
+    const wine = palette("deep-wine");
+    const capas = { darkest: "#1A2949", lightest: "#B45309" };
+    expect(veilFor(veilColoursOf(wine, { id: "clasica" }), capas)).toBeGreaterThan(
+      veilFor(veilColoursOf(wine), capas),
+    );
   });
 });

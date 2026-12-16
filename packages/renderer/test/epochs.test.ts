@@ -34,15 +34,50 @@ describe("the épocas in the stylesheet", () => {
     }
   });
 
-  it("add one block to the stylesheet and move nothing else", () => {
+  it("add one block to the stylesheet and move nothing else but a motif's veil", () => {
+    // The veil's number is the one other thing an época may move — the test below says when.
+    const veilless = (css: string) =>
+      css.replace(/var\(--color-surface\) \d+%, transparent\)/g, "VEIL");
     for (const entry of dressed) {
       const { epoch: _id, ...without } = entry.document;
       const plain = buildCss(without as RetorikaDocument, "html");
       const css = buildCss(entry.document, "html");
       const block = epochCss(entry.document).join("\n");
       expect(css.includes(block), entry.name).toBe(true);
-      expect(css.replace(`${block}\n`, ""), entry.name).toBe(plain);
+      expect(veilless(css.replace(`${block}\n`, "")), entry.name).toBe(veilless(plain));
     }
+  });
+
+  /**
+   * **The veil holds the ornaments at 3:1 over a motif** (día 8's measure: Clásica's fillet read 2.97 on
+   * `capas`'s motif under the veil the words asked for). Clásica's veil rises; Moderna's and Retro's
+   * accents already cleared, so theirs stay — written by hand, so the arithmetic is not its own witness.
+   */
+  it("raise a motif's veil only where the ornaments need it", () => {
+    const veil = (doc: RetorikaDocument) =>
+      Number(
+        /\[data-section="sec-cover"\]::before[^}]*var\(--color-surface\) (\d+)%/.exec(
+          buildCss(doc, "html"),
+        )?.[1],
+      );
+    const rises = Object.fromEntries(
+      dressed.map((entry) => {
+        const { epoch: _id, ...without } = entry.document;
+        return [entry.name, veil(entry.document) > veil(without as RetorikaDocument)];
+      }),
+    );
+    expect(rises).toEqual({ "epoca-clasica": true, "epoca-moderna": false, "epoca-retro": false });
+  });
+
+  it("are drawn in the primary where the accent does not clear 3:1 on the surface (decision c)", () => {
+    const clasica = dressed.find((entry) => entry.name === "epoca-clasica")?.document;
+    if (!clasica) throw new Error("no epoca-clasica");
+    expect(blockOf(clasica).join("\n")).toContain("var(--color-accent)");
+    expect(blockOf(clasica).join("\n")).not.toContain("var(--color-primary)");
+    // A yellow accent on Clásica's surface, 1.4:1.
+    const pale = { ...clasica, theme: { ...clasica.theme, "color.accent": "#FFD60A" } };
+    expect(blockOf(pale).join("\n")).toContain("var(--color-primary)");
+    expect(blockOf(pale).join("\n")).not.toContain("var(--color-accent)");
   });
 
   it("draw ornaments that are shapes, never words: every content is empty or none", () => {

@@ -171,8 +171,6 @@ html { --rb-bar-h: calc(2 * var(--space-md) + 2 * var(--space-xs) + 1.3 * var(--
   color: var(--color-ink); font-family: var(--font-heading);
   font-size: var(--size-body); cursor: pointer; list-style: none; }
 .rb-nav-narrow > summary::-webkit-details-marker { display: none; }
-.rb-nav-narrow > summary { min-height: 24px;
-  margin-block: min(0px, calc((1.3em - 24px) / 2)); }
 .rb-nav-narrow > summary > .rb-when-open, .rb-nav-narrow[open] > summary > .rb-when-closed {
   display: none; }
 .rb-nav-narrow[open] > summary > .rb-when-open { display: inline; }
@@ -272,9 +270,9 @@ html[data-rb-js] .rb-header[data-sticky][data-bg=transparent] { position: fixed;
 
 .rb-nav-narrow { display: none; }
 @media (max-width: 720px) {
-  html { --rb-bar-h: calc(2 * var(--space-sm) + 1.3 * max(1rem, var(--size-body)) + 1px); }
+  html { --rb-bar-h: calc(2 * var(--space-sm) + 1.3 * var(--size-body) + 1px); }
   html:has(.rb-header > .rb-nav-row[data-mobile=row]) {
-    --rb-bar-h: calc(2 * var(--space-sm) + 1.3 * max(1rem, var(--size-body)) + var(--space-sm) + 3 * var(--space-xs) + 1.3 * var(--size-body) + 1px); }
+    --rb-bar-h: calc(2 * var(--space-sm) + 1.3 * var(--size-body) + var(--space-sm) + 3 * var(--space-xs) + 1.3 * var(--size-body) + 1px); }
   html { scrollbar-gutter: stable; }
   .rb-header { gap: var(--space-sm); padding: var(--space-sm) var(--space-lg); }
   .rb-nav-action { padding-inline: var(--space-md); }
@@ -354,35 +352,20 @@ html[data-rb-js] .rb-header[data-sticky][data-bg=transparent] { position: fixed;
     </span>
   </span>
   <div class="rb-nav-wide">
-    <nav aria-label="Páginas" class="rb-nav" data-part="pagesLinks">
-      <a href="./horario.html">
-        Horario
-      </a>
-    </nav>
     <nav aria-label="Secciones" class="rb-nav" data-part="sectionsLinks">
       <a href="#sec-services">
         Servicios
       </a>
-    </nav>
-  </div>
-  <details class="rb-nav-narrow">
-    <summary>
-      <span aria-hidden="true" class="rb-burger"></span>
-      <span class="rb-when-closed">
-        Menú
-      </span>
-      <span class="rb-when-open">
-        Cerrar
-      </span>
-    </summary>
-    <nav aria-label="Páginas" class="rb-nav" data-part="pagesLinks">
-      <a href="./horario.html">
-        Horario
+      <a href="#sec-horario">
+        Servicios
       </a>
     </nav>
-  </details>
+  </div>
   <nav aria-label="Secciones" class="rb-nav rb-nav-row" data-mobile="row" data-part="sectionsLinks">
     <a href="#sec-services">
+      Servicios
+    </a>
+    <a href="#sec-horario">
       Servicios
     </a>
   </nav>
@@ -421,6 +404,18 @@ html[data-rb-js] .rb-header[data-sticky][data-bg=transparent] { position: fixed;
         <p data-id="el-card-2-description" data-role="body" data-slot="description">
           Platos de ducha, alicatado y fontanería.
         </p>
+      </li>
+    </ul>
+  </section>
+  <section class="rb-section rb-services rb-stacked" data-preset="services" data-section="sec-horario" data-variant="stacked" id="sec-horario">
+    <h2 data-id="el-h2" data-role="heading" data-slot="headline" style="grid-column:1/span 12;grid-row:1/span 1">
+      Horario
+    </h2>
+    <ul class="rb-list" data-id="el-h2-list" data-role="list" data-slot="services" role="list" style="grid-column:1/span 12;grid-row:3/span 1">
+      <li class="rb-item" data-item="item-h">
+        <h3 data-id="el-h2-t" data-role="heading" data-slot="title">
+          De lunes a viernes
+        </h3>
       </li>
     </ul>
   </section>

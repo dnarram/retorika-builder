@@ -12009,6 +12009,7 @@ export function Editor({
                     announce(es["editor.background.announce.margin"]);
                   }}
                   theme={doc.theme}
+                  epoch={doc.epoch}
                   current={own}
                   currentUrl={own ? photoUrls.get(own.src) : undefined}
                   onUse={(prepared, paint) => {
@@ -12142,6 +12143,7 @@ export function Editor({
                 legend={es["editor.background.site"]}
                 scope="site"
                 theme={doc.theme}
+                epoch={doc.epoch}
                 onGiveMargin={(theme) => {
                   onSetColours?.(coloursOf(theme), doc.palette ?? originByValues(doc.theme));
                   announce(es["editor.background.announce.margin"]);

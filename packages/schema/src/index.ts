@@ -34,7 +34,13 @@ export {
   unbindList,
   usesOfCollection,
 } from "./collections.ts";
-export { AA_NORMAL_TEXT, contrastRatio, mixHex, relativeLuminance } from "./colour.ts";
+export {
+  AA_NON_TEXT,
+  AA_NORMAL_TEXT,
+  contrastRatio,
+  mixHex,
+  relativeLuminance,
+} from "./colour.ts";
 export type { TeaserFactory } from "./conversion.ts";
 export {
   canFoldPage,
@@ -99,7 +105,7 @@ export {
   sectionSchema,
 } from "./document.ts";
 export type { Epoch, EpochId } from "./epochs.ts";
-export { EPOCH_IDS, epochSchema } from "./epochs.ts";
+export { EPOCH_IDS, epochSchema, ornamentColour, ornamentKey } from "./epochs.ts";
 export type { EditableField, ElementAddress } from "./fields.ts";
 export {
   applyTextEdits,

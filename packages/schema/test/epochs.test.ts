@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { AA_NON_TEXT, contrastRatio, mixHex } from "../src/colour.ts";
 import { type RetorikaDocument, SCHEMA_VERSION } from "../src/document.ts";
-import { EPOCH_IDS } from "../src/epochs.ts";
+import { EPOCH_IDS, ornamentColour, ornamentKey } from "../src/epochs.ts";
 import { parseDocument } from "../src/parse.ts";
 import { clearEpoch, setEpoch } from "../src/setEpoch.ts";
 import { setTheme } from "../src/theme.ts";
+import { VEIL_TEXT_KEYS, type VeilColours, veilFor } from "../src/veil.ts";
 
 /**
  * **An época is a choice** (ADR 0094, sprint 45 día 7): one id from a closed list, chosen with the theme
@@ -87,5 +89,53 @@ describe("clearEpoch — «Sin época»", () => {
       },
     );
     expect(repainted.epoch).toEqual({ id: "clasica" });
+  });
+});
+
+/**
+ * **The ornaments' colour, and the veil that holds it** (sprint 45 día 8): measured in Chromium on `capas`'s
+ * motif, Clásica's fillet read 2.97 under the veil the words alone asked for; and three palettes' accents do not
+ * clear 3:1 on their own surface, which decision *c* lets an época wear.
+ */
+describe("the épocas' ornaments", () => {
+  const clasica = fixture("epoca-clasica");
+
+  it("are drawn in the accent where it clears 3:1 on the surface, and in the primary where it does not", () => {
+    expect(
+      contrastRatio(clasica.theme["color.accent"], clasica.theme["color.surface"]),
+    ).toBeGreaterThan(AA_NON_TEXT);
+    expect(ornamentKey(clasica.theme)).toBe("color.accent");
+    // «Mostaza»'s accent on «Mostaza»'s surface, 2.84.
+    const mustard = { ...clasica.theme, "color.accent": "#CA8A04", "color.surface": "#FEFCE8" };
+    expect(ornamentKey(mustard)).toBe("color.primary");
+  });
+
+  it("have a colour only on a site that wears an época", () => {
+    expect(ornamentColour(clasica.theme, undefined)).toBeUndefined();
+    expect(ornamentColour(clasica.theme, { id: "clasica" })).toBe(clasica.theme["color.accent"]);
+  });
+
+  it("join the veil at 3:1 over a motif — the least opacity that holds them — and a site without one keeps its veil", () => {
+    const background = clasica.pages[0]?.sections[0]?.background;
+    if (!background) throw new Error("epoca-clasica's cover has no background");
+    const { extremes } = background;
+    const words = Object.fromEntries(
+      ["color.surface", ...VEIL_TEXT_KEYS].map((key) => [key, clasica.theme[key as "color.ink"]]),
+    ) as VeilColours;
+    const ornament = ornamentColour(clasica.theme, clasica.epoch);
+    if (!ornament) throw new Error("no ornament");
+    const plain = veilFor(words, extremes);
+    const dressed = veilFor({ ...words, ornament }, extremes);
+    // The words alone: the 76 of the first golden of día 8.
+    expect(plain).toBe(76);
+    expect(dressed).toBeGreaterThan(plain);
+    const clears = (alpha: number) =>
+      [extremes.darkest, extremes.lightest].every(
+        (under) =>
+          contrastRatio(ornament, mixHex(clasica.theme["color.surface"], under, alpha / 100)) >=
+          AA_NON_TEXT,
+      );
+    expect(clears(dressed)).toBe(true);
+    expect(clears(dressed - 1)).toBe(false);
   });
 });

@@ -1498,9 +1498,13 @@ describe("1.12.0 — a free section is a fine grid", () => {
       }
     }
     // The two this migration converted, and `foto-con-forma` (sprint 41 día 4), written at 1.23.0
-    // from `physio-free-cover`'s layout already in units.
+    // from `physio-free-cover`'s layout already in units; and the three épocas (sprint 45 día 8),
+    // written at 1.29.0 from `capas`.
     expect(withLayout.sort()).toEqual([
       "capas.json",
+      "epoca-clasica.json",
+      "epoca-moderna.json",
+      "epoca-retro.json",
       "foto-con-forma.json",
       "hidden-and-embed.json",
       "physio-free-cover.json",
@@ -1941,9 +1945,21 @@ describe("1.15.0 — the header is the owner's", () => {
       // `fondo-con-motivos` at 1.22.0 with a fixed bar over its motif (sprint 40 día 5).
       // `letra-exacta-grande` (sprint 41 día 1a) and `foto-con-forma` (día 4) carry a header too, and
       // `capas` (día 7) a fixed bar over a stack. `cabecera-letra-exacta` (sprint 43 día 7) was
-      // written at 1.27.0 from `marca-grande`, with an exact letter in its header.
+      // written at 1.27.0 from `marca-grande`, with an exact letter in its header; the three épocas
+      // (sprint 45 día 8) at 1.29.0 from `capas`, its fixed bar included.
       expect(
-        ["1.15.0", "1.16.0", "1.17.0", "1.19.0", "1.20.0", "1.22.0", "1.23.0", "1.24.0", "1.27.0"],
+        [
+          "1.15.0",
+          "1.16.0",
+          "1.17.0",
+          "1.19.0",
+          "1.20.0",
+          "1.22.0",
+          "1.23.0",
+          "1.24.0",
+          "1.27.0",
+          "1.29.0",
+        ],
         file,
       ).toContain(raw.schemaVersion);
     }
@@ -2786,11 +2802,20 @@ describe("1.22.0 — a background with motifs", () => {
       const parsed = JSON.parse(raw) as { schemaVersion: string };
       if (!raw.includes('"background": {')) continue;
       found.push(file);
-      expect(["1.22.0", "1.24.0"], `${file} carries a background`).toContain(parsed.schemaVersion);
+      expect(["1.22.0", "1.24.0", "1.29.0"], `${file} carries a background`).toContain(
+        parsed.schemaVersion,
+      );
     }
     // `fondo-con-motivos` (sprint 40 día 5) is the one written for it; `capas` (sprint 41 día 7)
-    // carries one under its stack, which is half of what David's adjustment 1 asked to be proven.
-    expect(found.sort()).toEqual(["capas.json", "fondo-con-motivos.json"]);
+    // carries one under its stack, which is half of what David's adjustment 1 asked to be proven;
+    // and the three épocas (sprint 45 día 8), `capas` at 1.29.0, so the ornaments are measured on it.
+    expect(found.sort()).toEqual([
+      "capas.json",
+      "epoca-clasica.json",
+      "epoca-moderna.json",
+      "epoca-retro.json",
+      "fondo-con-motivos.json",
+    ]);
   });
 });
 

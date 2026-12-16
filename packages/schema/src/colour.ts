@@ -98,3 +98,7 @@ export function mixHex(color: string, under: string, weight: number): string {
 /** AA for normal text. Not «the number we picked»: the one WCAG 2.1 asks of body copy, and the
  * threshold every palette in `tokens` has been held to since sprint 1. */
 export const AA_NORMAL_TEXT = 4.5;
+
+/** AA for what is not text — a mark, a rule, an ornament (WCAG 2.1, 1.4.11): what the épocas' ornaments are
+ * held to on whatever lies under them (ADR 0094, sprint 45 día 8). */
+export const AA_NON_TEXT = 3;

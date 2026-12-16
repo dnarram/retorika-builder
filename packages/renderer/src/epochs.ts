@@ -1,4 +1,9 @@
-import type { EpochId, RetorikaDocument } from "@retorika/schema";
+import {
+  type EpochId,
+  ornamentKey,
+  type RetorikaDocument,
+  tokenToCssVariable,
+} from "@retorika/schema";
 
 /**
  * **What an época draws beyond its theme** (ADR 0094, sprint 45 día 8): its shapes and its ornaments, as
@@ -10,7 +15,9 @@ import type { EpochId, RetorikaDocument } from "@retorika/schema";
  *   before 1.29.0, and every site the generator makes, publishes exactly the bytes it did.
  * - **The ornaments are pseudo-elements with no words** — `content: ""` on every one — so they reach no
  *   reader and are no text pair; they are the first rules to read `--color-accent` (ADR 0074's note),
- *   which each época clears at 3:1 or more on its surface.
+ *   **where it clears 3:1 on the surface**, and the primary where it does not (`ornamentKey`): an época
+ *   stays when the palette changes (decision *c*), and three palettes' accents fall short. Over a motif the
+ *   veil holds that colour at 3:1 too (`veilFor`, día 8's measure).
  * - **A section's ornament is its `::after`**: its `::before` is the veil of a background with motifs
  *   (ADR 0081), and the two never share a pseudo-element. Absolutely placed, so a hand-designed section's
  *   fine grid gives it no cell, and `pointer-events: none`, so it is never what a press lands on.
@@ -30,17 +37,18 @@ const FLEURON =
 /** The button, the header's button, the photographs and the cover's panel: the shapes an época sets. */
 const SHAPED = ".rb-section img, .rb-panel, .rb-section [role=button], .rb-header .rb-nav-action";
 
-const EPOCH_CSS: Readonly<Record<EpochId, readonly string[]>> = {
-  moderna: [
+/** Each época's rules, drawn with `ink` — the custom property of the ornaments' colour. */
+const EPOCH_CSS: Readonly<Record<EpochId, (ink: string) => readonly string[]>> = {
+  moderna: (ink) => [
     // Sharp corners, capitals with tracking — the bold version's one free piece — the cover's headline a
     // step smaller so its capitals keep the line they had, and a fine rule of the accent under each title.
     `${SHAPED} { border-radius: 2px; }`,
     ".rb-section :is(h1, h2) { text-transform: uppercase; letter-spacing: 0.08em; }",
     ".rb-section h1 { font-size: calc(0.88 * var(--size-heading)); }",
     '.rb-section :is(h1, h2)::after { content: ""; display: block; width: 48px; height: 2px;',
-    "  margin-top: var(--space-sm); background: var(--color-accent); }",
+    `  margin-top: var(--space-sm); background: var(${ink}); }`,
   ],
-  clasica: [
+  clasica: (ink) => [
     // The scale's small radius, the cover's line in italic, small capitals on the titles — a free piece —
     // a fillet of the accent under the cover's headline, and a flower between sections in place of the
     // prudent version's double line.
@@ -48,22 +56,22 @@ const EPOCH_CSS: Readonly<Record<EpochId, readonly string[]>> = {
     ".rb-section p.rb-subtitle { font-style: italic; }",
     ".rb-section h2 { font-variant-caps: small-caps; letter-spacing: 0.04em; }",
     'main > .rb-cover h1::after { content: ""; display: block; width: 72px; height: 1px;',
-    "  margin-top: var(--space-sm); background: var(--color-accent); }",
+    `  margin-top: var(--space-sm); background: var(${ink}); }`,
     "main > .rb-section + .rb-section { position: relative; }",
     'main > .rb-section + .rb-section::after { content: ""; position: absolute; top: -14px; left: 50%;',
-    "  width: 28px; height: 28px; transform: translateX(-50%); background: var(--color-accent);",
+    `  width: 28px; height: 28px; transform: translateX(-50%); background: var(${ink});`,
     `  pointer-events: none; -webkit-mask: ${FLEURON} center / contain no-repeat;`,
     `  mask: ${FLEURON} center / contain no-repeat; }`,
   ],
-  retro: [
+  retro: (ink) => [
     // The generous scale's large radius and the pill are already the theme's; a band of the accent under
     // the first cover, and a dotted line opening every section after the one that follows it.
     ".rb-section :is(h1, h2) { letter-spacing: 0; }",
     "main > .rb-section { position: relative; }",
     'main > .rb-cover:first-child::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0;',
-    "  height: 12px; background: var(--color-accent); pointer-events: none; }",
+    `  height: 12px; background: var(${ink}); pointer-events: none; }`,
     'main > .rb-section + .rb-section::after { content: ""; position: absolute; top: 0; left: 50%;',
-    "  width: min(320px, 70%); transform: translateX(-50%); border-top: 4px dotted var(--color-accent);",
+    `  width: min(320px, 70%); transform: translateX(-50%); border-top: 4px dotted var(${ink});`,
     "  pointer-events: none; }",
     "main > .rb-cover:first-child + .rb-section::after { content: none; }",
   ],
@@ -74,5 +82,5 @@ export function epochCss(doc: RetorikaDocument): string[] {
   if (doc.epoch === undefined) return [];
   const rules = EPOCH_CSS[doc.epoch.id];
   if (!rules) throw new Error(`epochCss: no rules for the época "${doc.epoch.id}"`);
-  return [...rules, ""];
+  return [...rules(tokenToCssVariable(ornamentKey(doc.theme))), ""];
 }

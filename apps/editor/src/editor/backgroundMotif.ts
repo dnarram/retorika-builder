@@ -1,6 +1,8 @@
 import {
   BACKGROUND_MAX_EDGE,
+  type Epoch,
   type Extremes,
+  ornamentColour,
   relativeLuminance,
   type Theme,
   type VeilColours,
@@ -90,14 +92,17 @@ export function backgroundSrcFor(id: string, type: "image/png" | "image/jpeg"): 
   return `bg-${id}.${type === "image/png" ? "png" : "jpg"}`;
 }
 
-/** The colours `veilFor` reads, from a theme. */
-export function veilColoursOf(theme: Theme): VeilColours {
+/** The colours `veilFor` reads, from a theme — and, on a site that wears an época, its ornaments' colour,
+ * which the page holds at 3:1 over the veil (ADR 0094, sprint 45 día 8), so the preview here is the page's. */
+export function veilColoursOf(theme: Theme, epoch?: Epoch): VeilColours {
+  const ornament = ornamentColour(theme, epoch);
   return {
     "color.surface": theme["color.surface"],
     "color.ink": theme["color.ink"],
     "color.primary": theme["color.primary"],
     "color.secondary": theme["color.secondary"],
     "color.muted": theme["color.muted"],
+    ...(ornament === undefined ? {} : { ornament }),
   };
 }
 
@@ -125,9 +130,10 @@ export type VeilReason = "dark" | "light" | "margin";
  * panel offers to do it. Otherwise it is the motif: very dark parts on a light page, very light parts on
  * a dark one. `null` under the threshold.
  */
-export function veilReason(theme: Theme, extremes: Extremes): VeilReason | null {
-  if (veilFor(veilColoursOf(theme), extremes) < VEIL_NOTE_AT) return null;
-  if (veilFor(veilColoursOf(withTextMargin(theme)), extremes) < VEIL_NOTE_AT) return "margin";
+export function veilReason(theme: Theme, extremes: Extremes, epoch?: Epoch): VeilReason | null {
+  if (veilFor(veilColoursOf(theme, epoch), extremes) < VEIL_NOTE_AT) return null;
+  if (veilFor(veilColoursOf(withTextMargin(theme), epoch), extremes) < VEIL_NOTE_AT)
+    return "margin";
   return relativeLuminance(theme["color.surface"]) > LIGHT_PAGE ? "dark" : "light";
 }
 
