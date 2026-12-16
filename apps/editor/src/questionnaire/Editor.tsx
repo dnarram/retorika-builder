@@ -86,6 +86,7 @@ import {
 import { epochOrigin, type FontKey, type PaletteColors, withEpoch } from "@retorika/tokens";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import savedCiResult from "../../../../docs/design/lighthouse-ci.json" with { type: "json" };
 import { type ArrowRun, accumulate, moves, RUN_IDLE_MS } from "../editor/arrowRun.ts";
 import { BuildingScreen, type BuildingStage } from "../editor/BuildingScreen.tsx";
 import {
@@ -242,6 +243,7 @@ import {
   measureOverflow,
   NARROWEST_DESKTOP,
   NARROWEST_WIDTH,
+  type OverflowFinding,
 } from "../editor/overflowCheck.ts";
 import { type FontFileHandle, ownFontFiles, type StoredFontFile } from "../editor/ownFonts.ts";
 import {
@@ -310,6 +312,7 @@ import {
 } from "../editor/sectionSlide.ts";
 import { sheetPreviewer } from "../editor/sheetPreviewer.ts";
 import { keepsItsOwnUndo, shortcutFor } from "../editor/shortcuts.ts";
+import { ciSummaryOf, measureBundle, type SiteReport, siteReport } from "../editor/siteReport.ts";
 import { scaleOf, stretchedBox, stretchKey } from "../editor/stretchKeys.ts";
 import { reviewLogo } from "../editor/styleReview.ts";
 import { insertedTextFor, liveFrameOf, offsetFor, textFrameOf } from "../editor/textEdits.ts";
@@ -344,6 +347,7 @@ import { PagesPanel } from "./PagesPanel.tsx";
 import { PhotosPanel } from "./PhotosPanel.tsx";
 import { RevertDialog } from "./RevertDialog.tsx";
 import { SharePanel } from "./SharePanel.tsx";
+import { SiteReportSheet } from "./SiteReport.tsx";
 import { StylePanel } from "./StylePanel.tsx";
 
 /** `preparing` is the overflow measurement and the gate; `downloading` the request and the hold.
@@ -669,6 +673,13 @@ function domPointAt(el: HTMLElement, chars: number): { node: Text; offset: numbe
   }
   return last ? { node: last, offset: last.data.length } : null;
 }
+
+/**
+ * What the engine scored in CI, from the result the `lighthouse` job saves and a close commits (ADR 0096):
+ * read once, when this module loads. `undefined` for a result that did not pass or lacks its date, its
+ * commit or a median — and then the «Informe de la web» quotes no number for the engine.
+ */
+const SAVED_CI = ciSummaryOf(savedCiResult);
 
 function filenameFrom(response: Response, fallback: string): string {
   const match = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "");
@@ -1153,6 +1164,16 @@ export function Editor({
   const [buildingLeaving, setBuildingLeaving] = useState(false);
   /** When «Descargar» (or «Descargar igualmente») was pressed — what the minimum is measured from. */
   const buildingStartedAt = useRef(0);
+  /**
+   * The «Informe de la web» (ADR 0096, sprint 45 día 12): the overflow measured on this press, kept for the
+   * download it leads to — with the document it was measured on, so a download that was not measured says
+   * nothing of it — and, once the ZIP is handed over, the sheet made from it and whether it is open.
+   */
+  const measuredOverflow = useRef<{ site: RetorikaDocument; overflow: OverflowFinding[] } | null>(
+    null,
+  );
+  const [downloaded, setDownloaded] = useState<{ report: SiteReport | undefined } | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   // What `requestDownload` found the last time «Descargar» was pressed — `null` means neither
   // dialog is open. Recomputed fresh on every press rather than kept in sync with `doc`, because
   // a dialog open while the owner keeps editing behind it would go stale the moment they change
@@ -11417,6 +11438,7 @@ export function Editor({
       link.download = filenameFrom(response, "mi-web.zip");
       link.click();
       URL.revokeObjectURL(url);
+      void reportOn(blob, site);
       // The screen leaves toward «Descargar» (sprint 36 día 4), and **the state ends now**: what
       // leaves must not block (sprint 35's rule for every exit). The shell is interactive and the
       // keyboard is back on «Descargar» in this frame; the screen stays for its 400 ms only as a
@@ -11426,6 +11448,33 @@ export function Editor({
     } catch {
       setBuildingStage(null);
       setState("error");
+    }
+  }
+
+  /**
+   * **The sheet of what was downloaded** (ADR 0096): read from the very ZIP just handed over, after it is
+   * handed over — never delaying it. A sheet that cannot be made leaves the notice saying the download and
+   * offering nothing it cannot show; the reason goes to the console, never into a sentence.
+   */
+  async function reportOn(blob: Blob, site: RetorikaDocument) {
+    const measured = measuredOverflow.current;
+    const overflow = measured?.site === site ? measured.overflow : undefined;
+    setReportOpen(false);
+    try {
+      const bundle = await measureBundle(new Uint8Array(await blob.arrayBuffer()), site);
+      const report = siteReport({
+        doc: site,
+        bundle,
+        overflow,
+        photos: countPhotos(site),
+        ci: SAVED_CI,
+        at: new Date(),
+      });
+      setDownloaded({ report });
+      announce(es["report.notice"]);
+    } catch (error) {
+      console.error("siteReport: the sheet could not be made", error);
+      setDownloaded({ report: undefined });
     }
   }
 
@@ -11469,6 +11518,7 @@ export function Editor({
     // the line, then the stage runs. The walk measures the line against the request it names.
     flushSync(() => setBuildingStage("measuring"));
     const overflow = await measureOverflow(site, { hostDocument: window.document, fontUrls });
+    measuredOverflow.current = { site, overflow };
     const gate = downloadGateFor(
       countPhotos(site),
       site,
@@ -11712,6 +11762,9 @@ export function Editor({
        */
       overlay={
         <>
+          {downloaded?.report && reportOpen ? (
+            <SiteReportSheet report={downloaded.report} onClose={() => setReportOpen(false)} />
+          ) : null}
           {state === "preparing" || state === "downloading" || buildingLeaving ? (
             <BuildingScreen
               returnFocusTo="download"
@@ -11947,6 +12000,7 @@ export function Editor({
       onUndo={undoFromHistory}
       onRedo={redoFromHistory}
       saveStatus={saveStatus}
+      onOpenReport={downloaded?.report ? () => setReportOpen(true) : undefined}
       savedWhere={savedWhere}
       photosMissing={photosMissing}
       fontsMissing={fontsMissing}
