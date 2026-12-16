@@ -495,7 +495,8 @@ afterAll(() => {
  * count is the ornament's and not the motif's or the text's.
  */
 type Clip = { x: number; y: number; width: number; height: number };
-type Region = { what: string; clip: Clip; atLeast: number };
+/** `atMost`, where the shape is the point: a flower and a square of its size ink the same place. */
+type Region = { what: string; clip: Clip; atLeast: number; atMost?: number };
 
 /**
  * Each época's regions on the fixture's page, found by the elements they belong to, **in the document's
@@ -518,6 +519,7 @@ function regionsOf(page: Page, id: string): Promise<Region[]> {
       what: string;
       clip: { x: number; y: number; width: number; height: number };
       atLeast: number;
+      atMost?: number;
     }[] = [];
     if (id === "clasica") {
       const second = sections[1];
@@ -529,6 +531,8 @@ function regionsOf(page: Page, id: string): Promise<Region[]> {
         what: "the flower",
         clip: { x: cx - 14, y: box.top - 14, width: 28, height: 28 },
         atLeast: 90,
+        // A flower inks about a sixth of its square (127 px measured); without its mask, all 784.
+        atMost: 300,
       });
     } else if (id === "moderna") {
       const h2 = sections[1]?.querySelector("h2");
@@ -633,6 +637,11 @@ for (const [name, type] of ENGINES) {
               expect(control, `${name} · ${id} · ${region.what} without the época`).toBeLessThan(
                 region.atLeast / 4,
               );
+              if (region.atMost !== undefined) {
+                expect(hits, `${name} · ${id} · ${region.what}, its shape`).toBeLessThanOrEqual(
+                  region.atMost,
+                );
+              }
             }
             // And the letter's free pieces: Clásica's small capitals, Moderna's capitals.
             const title = await dressed
