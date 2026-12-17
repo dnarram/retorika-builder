@@ -338,6 +338,22 @@ properties in alphabetical order — which is what the determinism of `INV_5` re
 
 The Retorika brand palette does not live here. A document's theme is the client's, not ours.
 
+### An época is a choice, and the theme stays the theme (16 December 2026, sprint 45, schema 1.29.0, ADR 0094)
+
+`epoch?: { id }` sits beside the theme, from a closed list of three (`moderna`, `clasica`, `retro`); **absent is
+«Sin época»**, the state of every site saved before 1.29.0 and of every site the generator makes. The id is the
+only thing the document keeps of an época:
+
+- **What it writes into the theme is ordinary tokens.** Choosing an época writes its palette, its letter and its
+  scale into this namespace in the same step as the id, so one undo takes both; afterwards they are the theme's
+  values like any other, and a palette chosen over them keeps the época (rule 6 is untouched: an época adds no key).
+- **What it draws beyond the theme is derived from the id when the page is drawn** — its shapes and ornaments,
+  in the renderer — and stored nowhere (ADR 0022's principle again). «Sin época» takes the id, so the drawing goes
+  and the theme stays.
+- **No rule of the seven moves for it.** An ornament is a pseudo-element with no words, so no role is added and
+  rule 2 holds; it places nothing, so rule 4 holds; and a document without an época publishes exactly the bytes it
+  did.
+
 ---
 
 ## The five style properties

@@ -64,6 +64,23 @@ shows again (the panel is hidden, not unmounted, so `load` does not fire twice).
   frame in each opening and is red five runs of five under the new rule; a 30 ms one drops in one to four of five
   and is red under the old rule only — what the new rule tolerates on purpose.
 
+Last reviewed: 17 December 2026, **closing sprint 45 — «Ningún bug conocido, y la web cambia de época»**. Fifteen
+days in sixteen PRs: #457 to #471 (#458 apart on día 1) and the close. What it leaves, for sprint 46 (the costed table is REVIEW's
+close of sprint 45; each row points at where it is written):
+
+1. **N8, a link per card — the first day of 46, by David's word on día 5** (ADR 0040's note of 16 December): 2 days
+   and its notes.
+2. **The ideas page's recommendation, David's to choose** (`docs/design/review/2026-12-ideas/`): «Sorpréndeme»
+   1.5, three alternatives per section 2, seasons with the accent's ribbon 2.5; dark mode after (3.5), and the
+   separators' tint derived as the veil before any of that idea ships (it read 4.48:1).
+3. **A card's chrome over its title**, David's option a, b or c (the first row of this file).
+4. **What día 8 and día 12 decided for his veto**: the veil holding the ornaments at 3:1 and the primary where the
+   accent does not clear it (ADR 0094); the report opened from the top bar, not a menu (ADR 0096).
+5. **The rest of the sprint 45 plan's list, still costed there**: A5 the 21 px links (0.5), A6 the keyboard from a
+   card to a list (0.25), A7 the finger's and side grips (0.5), A8 the backgrounds in «Fotos» (0.5), B4 the
+   sprint 14 intermittent (0.25), B5 Lighthouse's sample with the carta (0.25), B6 `test:db` in CI (0.5), B7 the 84
+   lint warnings (0.25), the download read by parts (1.5, if Render asks), and N4–N7, N9, N11 and F19.
+
 Last reviewed: 15 December 2026, **sprint 45 día 3**, after the closes of sprint 43 — «Lo que se ve, y lo que se
 adjunta», 8 December — and sprint 44 — «La lista lleva fotos, y el móvil se mira antes de descargar», 15
 December. Their records are REVIEW's sections of those sprints, each ending with what it leaves to David; the

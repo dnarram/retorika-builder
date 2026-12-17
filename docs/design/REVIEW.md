@@ -14326,3 +14326,67 @@ elige la época en «Estilo» (con el dedo en el teléfono) y cierra el panel.
 | Teléfono: un panel como hoja, abrir y cerrar | sí | sí | sí |
 | Teléfono: escribir en un título | sí | sí | sí |
 
+### Día 15 — el cierre del sprint 45 (PR de `test/el-cierre-del-sprint-45`)
+
+**Lo que quedó corto, primero.** Ningún día se quedó sin entregar, pero cinco cosas quedaron distintas del plan, y
+cada una está dicha donde se decidió:
+
+- **El cromo de la tarjeta** se midió y se cortó el día 5. Las tres opciones son tuyas.
+- **El movimiento por época** se cortó, como preveía el plan y confirmó tu elección.
+- **`radius.md` sigue sin leerse.** Los dibujos que elegiste no lo usan.
+- **El informe se abre desde la barra**, no desde un menú de «Descargar», que no existe.
+- **La media jornada del día 14 para el QR no hizo falta.**
+
+Las dos decisiones del día 8 esperan tu veto: el velo que sostiene los adornos, y el principal cuando el acento no se
+ve.
+
+**El ZIP del corpus, contra `f63a35d`**, con el publicador de cada versión: **las 35 webs de antes, idénticas byte a
+byte**. Las tres nuevas son las fixtures de las épocas. Ninguna web guardada cambia de aspecto en este sprint.
+
+**Lo publicado, auditado desde disco.** Salen 1 357 filas. Las de las 35 webs de antes son idénticas a las del cierre
+del 44, y las 84 de las épocas están todas bien. Los 114 avisos conocidos son los mismos, sin uno nuevo.
+
+**La gira de motores** sobre el `main` de hoy da 19 gestos en verde en Chromium, WebKit y Firefox: 57 de 57. Con la
+Clásica puesta (día 14), también 57.
+
+**Toda la batería, en serie:**
+
+| Comprobación | Resultado |
+|---|---|
+| `pnpm test` | 5 290 |
+| `test:invariants` | 27 |
+| `test:golden` | 42 |
+| `test:a11y` | 2 452 |
+| `test:db` | 106, contra un Postgres propio |
+| `pnpm e2e` | 440, 1 saltada |
+| Lighthouse | 98–100 en las nueve muestras, la época Retro incluida (99) |
+| `typecheck`, `size`, `renderer:deps`, `schema:guard`, `secrets:scope` | en verde |
+| `lint` | los 84 avisos de siempre |
+
+**Las firmas, a 54.** El lote J lleva las ADR 0094, 0095 y 0096. Las notas del sprint quedan apuntadas en las filas de
+0052, 0062, 0074, 0081 y 0093.
+
+**Las reglas del documento:** una época es una elección. El documento guarda solo la id; lo que trae al tema son
+tokens normales, y lo que dibuja se deriva al pintar.
+
+**El backlog del 46.** N8 va primero, como quedó escrito. Después, lo que elijas de la página de ideas, con mi
+recomendación de «Sorpréndeme», las tres alternativas y las temporadas. Detrás, el resto costado.
+
+**Lo que es tuyo:**
+
+1. **La consulta de las épocas en Supabase** tiene que dar 0:
+
+   ```sql
+   select count(*) from public.sites where document ? 'epoch';
+   ```
+
+2. **El cromo de la tarjeta**: la opción a, b o c.
+3. **Los dos vetos posibles del día 8** y el del día 12.
+4. **La decisión escrita del día 9 del 44** y los tres números de su consulta.
+5. **Las nueve fotos**, antes del **21 de diciembre**.
+6. **Render**: la memoria de la descarga y la consulta de 12 MiB.
+7. **Safari, comprobado a mano** (día 2).
+8. **Las 54 firmas.**
+9. **El atajo en Windows.**
+10. **Elegir el sprint 46** desde la página de ideas.
+
